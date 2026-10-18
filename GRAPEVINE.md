@@ -9,6 +9,28 @@ Each node carries: **when · what · why · where · rollback**.
 
 ---
 
+## ▲ node 71 · agent arena: eleven strategy agents backtested over six years
+
+**when** — 2026-10-18
+**what** — new `web/src/lib/arena/` (venue cost models for Hyperliquid, DXAP,
+Papertrade and spot; a bar engine with isolated-margin liquidation, funding,
+trails, scale-ins and 1-minute exit resolution; eleven agents incl. Memory
+(nearest-neighbour recall) and Pyramid) plus `web/scripts/arena/` (Binance
+perp data fetcher, backtest runner). `technical.ts` split: the pure indicator
+vote now lives in `technical-core.ts` so the backtest scores bars exactly as
+the live trader does; live behaviour unchanged. Results published as the
+private "Pooter Agent Arena" dashboard artifact.
+**why** — the live trader is roughly break-even before Railway costs; Hugo
+wanted several strategies tested before choosing where to put money. Finding:
+on $350 over Oct 2020 to Sep 2026 only the trend followers (Runner +10%/yr,
+Pyramid +19%/yr) beat their stake; the live settings (20x, stops 0.6% price)
+went to $3; more leverage made every strategy worse; nothing beat holding.
+Live conviction override at 40x would liquidate (1.25%) before its 2% stop.
+**where** — branch `feat/agent-arena` (commit a942e10 + report). Not deployed;
+nothing touches prod. Data cache `web/.arena-data/` is gitignored (~1 GB).
+**rollback** — delete the branch; or `git revert` the arena commits (the
+technical.ts split is behaviour-neutral).
+
 ## ▲ node 70 · Anthropic balance drained: unmetered trader calls + per-render bias digest
 
 **when** — 2026-09-19 ~17:30 UTC
