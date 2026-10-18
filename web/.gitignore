@@ -44,3 +44,6 @@ next-env.d.ts
 # legacy morality.network user exports — contain PII, never commit
 scripts/out/
 web/scripts/out/
+
+# arena backtest market data cache
+/.arena-data/
