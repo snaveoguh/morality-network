@@ -383,7 +383,7 @@ function estimateKeywordSeverity(items: FeedItem[]): number {
 
 // ── Composite Score ─────────────────────────────────────────────────────────
 
-function computeCompositeScore(signals: TopicSignals): number {
+export function computeCompositeScore(signals: TopicSignals): number {
   const hasMarket = signals.marketScore !== null;
 
   // Severity is inverted: high severity (war, crisis) pulls score DOWN
