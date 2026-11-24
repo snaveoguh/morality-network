@@ -63,9 +63,9 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    if (body.length > 10_000) {
+    if (body.length > 16_000) {
       return NextResponse.json(
-        { error: "Body too long (max 10,000 chars)" },
+        { error: "Body too long (max 16,000 chars)" },
         { status: 400 },
       );
     }

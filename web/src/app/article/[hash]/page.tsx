@@ -1,5 +1,6 @@
 import { fetchAllFeeds, type FeedItem } from "@/lib/rss";
 import { computeEntityHash, buildEntityUrl } from "@/lib/entity";
+import { PublishedBody } from "@/components/article/PublishedBody";
 import {
   findRelatedArticles,
   enrichArticleEmbeds,
@@ -225,9 +226,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                 </div>
               )}
 
-              <article className="prose-pooter mt-6 whitespace-pre-wrap article-body">
-                {userArticle.body}
-              </article>
+              <PublishedBody body={userArticle.body} />
 
               <div className="mt-8">
                 <CommentThread entityHash={hash as `0x${string}`} />
