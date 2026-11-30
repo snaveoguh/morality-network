@@ -2,7 +2,8 @@ import "server-only";
 
 import path from "node:path";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
-import type { SentimentSnapshot } from "./sentiment";
+import { computeCompositeScore, type SentimentSnapshot } from "./sentiment";
+import { sql } from "./db";
 
 // ============================================================================
 // SCORE HISTORY — Lightweight time-series persistence for trend computation
@@ -53,6 +54,7 @@ const MIN_RECORD_GAP_MS = 4 * 60 * 1000; // 4 minutes
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 let saveInFlight = false;
+let lastDbPersistMs = 0;
 
 // ── Load ────────────────────────────────────────────────────────────────────
 
@@ -90,6 +92,9 @@ export async function loadHistory(): Promise<ScoreHistoryFile> {
  * Fire-and-forget — never blocks the caller, never throws.
  */
 export async function recordSnapshot(snapshot: SentimentSnapshot): Promise<void> {
+  // Durable copy first — the file below is wiped on every deploy. Never throws.
+  await persistSnapshotToDb(snapshot);
+
   if (saveInFlight) return;
 
   try {
@@ -140,6 +145,81 @@ export async function recordSnapshot(snapshot: SentimentSnapshot): Promise<void>
     console.error("[score-history] failed to record snapshot:", err);
   } finally {
     saveInFlight = false;
+  }
+}
+
+/**
+ * Write a snapshot (every topic, every signal component) to Postgres.
+ * Skips silently when DATABASE_URL is unset. Dedupes across instances via
+ * the unique taken_at plus the same minimum gap as the file history.
+ */
+export async function persistSnapshotToDb(snapshot: SentimentSnapshot): Promise<void> {
+  if (!process.env.DATABASE_URL) return;
+  // Pages call recordSnapshot on every render — skip the DB round trip when
+  // this process persisted a snapshot within the gap.
+  const takenMs = new Date(snapshot.generatedAt).getTime();
+  if (Math.abs(takenMs - lastDbPersistMs) < MIN_RECORD_GAP_MS) return;
+  lastDbPersistMs = takenMs;
+  try {
+    const exMarket = snapshot.topics.map((t) => ({
+      topic: t,
+      scoreExMarket: computeCompositeScore({ ...t.signals, marketScore: null }),
+    }));
+
+    let weighted = 0;
+    let articles = 0;
+    for (const { topic, scoreExMarket } of exMarket) {
+      if (topic.articleCount > 0) {
+        weighted += scoreExMarket * topic.articleCount;
+        articles += topic.articleCount;
+      }
+    }
+    const globalExMarket = articles > 0 ? Math.round(weighted / articles) : null;
+    const gapSeconds = Math.round(MIN_RECORD_GAP_MS / 1000);
+
+    await sql.begin(async (tx) => {
+      const inserted = await tx<{ id: string }[]>`
+        INSERT INTO pooter.score_snapshots
+          (taken_at, global_score, global_score_ex_market, feed_items_scanned,
+           corpus_mode, event_count, raw_article_count)
+        SELECT ${snapshot.generatedAt}, ${snapshot.globalScore}, ${globalExMarket},
+               ${snapshot.feedItemsScanned ?? null}, ${snapshot.corpusMode ?? null},
+               ${snapshot.eventCount ?? null}, ${snapshot.rawArticleCount ?? null}
+        WHERE NOT EXISTS (
+          SELECT 1 FROM pooter.score_snapshots
+          WHERE taken_at > ${snapshot.generatedAt}::timestamptz - make_interval(secs => ${gapSeconds})
+            AND taken_at <= ${snapshot.generatedAt}::timestamptz
+        )
+        ON CONFLICT (taken_at) DO NOTHING
+        RETURNING id
+      `;
+      if (inserted.length === 0) return;
+      const snapshotId = inserted[0].id;
+
+      const rows = exMarket.map(({ topic: t, scoreExMarket }) => ({
+        snapshot_id: snapshotId,
+        taken_at: snapshot.generatedAt,
+        slug: t.slug,
+        category: t.category,
+        score: t.score,
+        score_ex_market: scoreExMarket,
+        sentiment_score: t.signals.sentimentScore,
+        severity_score: t.signals.severityScore,
+        volume_score: t.signals.volumeScore,
+        contradiction_score: t.signals.contradictionScore,
+        contradiction_ratio: t.signals.contradictionRatio,
+        market_score: t.signals.marketScore,
+        bias_spread_score: t.signals.biasSpreadScore,
+        article_count: t.articleCount,
+        event_count: t.eventCount ?? null,
+        source_count: t.sourceCount,
+      }));
+      if (rows.length > 0) {
+        await tx`INSERT INTO pooter.score_snapshot_topics ${tx(rows)}`;
+      }
+    });
+  } catch (err) {
+    console.error("[score-history] failed to persist snapshot to Postgres:", err);
   }
 }
 
