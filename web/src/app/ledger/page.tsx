@@ -285,6 +285,17 @@ export default async function LedgerPage() {
               Prototype &middot; days to correct the record
             </p>
           </Link>
+          <Link
+            href="/ledger/markets"
+            className="group border border-l-0 border-[var(--rule-light)] p-4 transition-colors hover:bg-[var(--paper-dark)] sm:border-l"
+          >
+            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--ink)] group-hover:underline">
+              Claim Markets
+            </span>
+            <p className="mt-1 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
+              Devnet &middot; play-money forecasts
+            </p>
+          </Link>
         </div>
 
         {snapshot && (
