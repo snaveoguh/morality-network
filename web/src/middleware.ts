@@ -50,6 +50,7 @@ const CSP_DIRECTIVES = [
     "https://static.cloudflareinsights.com",     // Cloudflare analytics
     "https://*.up.railway.app",                  // Railway services
     "https://fond-woodcock-74091.upstash.io",    // Upstash Redis
+    "https://api.devnet.solana.com wss://api.devnet.solana.com", // Claim Ledger markets (Solana devnet only)
   ].join(" "),
   "object-src 'none'",
   "base-uri 'self'",
