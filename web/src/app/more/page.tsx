@@ -28,6 +28,7 @@ const READ = [
 
 const ACT = [
   { href: "/markets", label: "Markets" },
+  { href: "/coins", label: "Coins" },
   { href: "/bots", label: "Agents" },
   { href: "/proposals", label: "Governance" },
   { href: "/coop", label: "Co-op" },
