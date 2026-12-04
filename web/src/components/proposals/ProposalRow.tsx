@@ -57,7 +57,7 @@ export function ProposalRow({ proposal }: ProposalRowProps) {
 
   return (
     <Link href={href}>
-      <div className="group flex items-center gap-4 border-b border-[var(--rule-light)] px-4 py-3 transition-colors hover:bg-[var(--paper-dark)]">
+      <div className="group flex items-center gap-4 px-4 py-3 transition-colors hover:bg-[var(--paper-tint)]">
         {/* Icon / flag */}
         <div className="flex shrink-0 flex-col items-center gap-0.5">
           {flag ? (
@@ -83,7 +83,7 @@ export function ProposalRow({ proposal }: ProposalRowProps) {
 
         {/* Title + meta */}
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-headline-serif text-sm font-semibold text-[var(--ink)] transition-colors group-hover:text-[var(--accent-red)]">
+          <h3 className="truncate font-headline-serif text-sm font-semibold text-[var(--ink)] transition-colors group-hover:underline group-hover:underline-offset-2">
             {proposal.title}
           </h3>
           <div className="mt-0.5 flex items-center gap-2 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">
@@ -157,7 +157,7 @@ export function ProposalRow({ proposal }: ProposalRowProps) {
             <>
               <div className="flex h-1 overflow-hidden bg-[var(--paper-dark)]">
                 <div
-                  className="bg-[var(--accent-red)]"
+                  className="bg-[var(--ink-light)]"
                   style={{
                     width: `${
                       proposal.uk?.threshold

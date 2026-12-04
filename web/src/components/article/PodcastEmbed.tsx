@@ -78,18 +78,18 @@ export function PodcastEmbed({ episode, sourceName }: PodcastEmbedProps) {
   }, [episode.embedScriptUrl, hasDirectIframeEmbed, targetId]);
 
   return (
-    <section className="mb-8 article-section">
+    <section className="mb-8">
       <h2 className="mb-3 article-section-head">
         Listen
       </h2>
 
-      <div className="border border-[var(--rule-light)] bg-[var(--paper)] p-4">
-        <div className="flex flex-col gap-4 md:flex-row">
+      <div className="rounded-xl bg-[var(--paper-tint)] p-4">
+        <div className="flex flex-col gap-4 @md:flex-row">
           {episode.imageUrl ? (
             <img
               src={episode.imageUrl}
               alt={episode.title}
-              className="h-28 w-28 border border-[var(--rule-light)] object-cover md:h-32 md:w-32"
+              className="h-28 w-28 rounded-lg object-cover @md:h-32 @md:w-32"
             />
           ) : null}
 
@@ -114,7 +114,7 @@ export function PodcastEmbed({ episode, sourceName }: PodcastEmbedProps) {
               <iframe
                 src={spotifyEmbedUrl}
                 title={`${episode.title} on Spotify`}
-                className="mt-4 h-[232px] w-full overflow-hidden border border-[var(--rule-light)]"
+                className="mt-4 h-[232px] w-full overflow-hidden rounded-lg"
                 allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
                 loading="lazy"
               />
@@ -124,7 +124,7 @@ export function PodcastEmbed({ episode, sourceName }: PodcastEmbedProps) {
               <iframe
                 src={appleEmbedUrl}
                 title={`${episode.title} on Apple Podcasts`}
-                className="mt-4 h-[232px] w-full overflow-hidden border border-[var(--rule-light)] bg-white"
+                className="mt-4 h-[232px] w-full overflow-hidden rounded-lg bg-white"
                 allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write"
                 loading="lazy"
               />
@@ -133,7 +133,7 @@ export function PodcastEmbed({ episode, sourceName }: PodcastEmbedProps) {
             {hasEmbedScript ? (
               <div
                 id={targetId}
-                className="mt-4 min-h-[244px] overflow-hidden border border-[var(--rule-light)]"
+                className="mt-4 min-h-[244px] overflow-hidden rounded-lg"
               />
             ) : null}
 

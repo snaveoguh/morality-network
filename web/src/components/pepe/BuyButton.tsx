@@ -30,7 +30,7 @@ export function BuyButton({ orderHash, priceEth }: BuyButtonProps) {
       <button
         onClick={buy}
         disabled={isPending}
-        className="border border-[var(--ink)] bg-[var(--ink)] px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--paper)] transition-colors hover:bg-[var(--paper)] hover:text-[var(--ink)] disabled:opacity-50"
+        className="bg-[var(--ink)] px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--paper)] transition-colors hover:bg-[var(--paper)] hover:text-[var(--ink)] disabled:opacity-50 rounded-full"
       >
         {status === "switching"
           ? "Switch Chain..."

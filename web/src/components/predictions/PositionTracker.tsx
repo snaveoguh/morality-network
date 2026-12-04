@@ -26,7 +26,7 @@ export function PositionTracker({ positions }: PositionTrackerProps) {
   const resolved = positions.filter((p) => p.outcome !== 0);
 
   return (
-    <div className="border-2 border-[var(--rule)] bg-[var(--paper)] p-4">
+    <div className="p-4 bg-[var(--paper-tint)] rounded-xl">
       <h3 className="mb-3 font-mono text-[11px] font-bold uppercase tracking-[0.3em] text-[var(--ink)]">
         Your Positions
       </h3>
@@ -40,7 +40,7 @@ export function PositionTracker({ positions }: PositionTrackerProps) {
             {open.map((p) => (
               <div
                 key={`${p.dao}-${p.proposalId}`}
-                className="flex items-center justify-between border-b border-[var(--rule-light)] pb-1 font-mono text-[9px]"
+                className="flex items-center justify-between pb-1 font-mono text-[9px]"
               >
                 <span className="text-[var(--ink-light)]">
                   {p.title.slice(0, 40)}
@@ -74,7 +74,7 @@ export function PositionTracker({ positions }: PositionTrackerProps) {
               return (
                 <div
                   key={`${p.dao}-${p.proposalId}`}
-                  className="flex items-center justify-between border-b border-[var(--rule-light)] pb-1 font-mono text-[9px]"
+                  className="flex items-center justify-between pb-1 font-mono text-[9px]"
                 >
                   <span className="text-[var(--ink-light)]">
                     {p.title.slice(0, 40)}

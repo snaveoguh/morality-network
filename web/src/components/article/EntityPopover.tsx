@@ -47,33 +47,27 @@ export function EntityPopover({ entity, children }: EntityPopoverProps) {
       onMouseEnter={handleEnter}
       onMouseLeave={handleLeave}
     >
-      <span className="cursor-help border-b border-dotted border-[var(--rule)] transition-colors hover:border-[var(--ink)]">
+      <span className="cursor-help underline decoration-[var(--ink-faint)] decoration-dotted underline-offset-4 transition-colors hover:decoration-[var(--ink)]">
         {children}
       </span>
 
       {show && (
         <div
           ref={popoverRef}
-          className="absolute bottom-full left-1/2 z-50 mb-2 w-72 -translate-x-1/2 glass rounded-[var(--radius-card)] p-3 shadow-lg"
+          className="absolute bottom-full left-1/2 z-50 mb-2 w-72 -translate-x-1/2 glass rounded-[var(--radius-card)] p-4"
           onMouseEnter={() => {
             if (timeoutRef.current) clearTimeout(timeoutRef.current);
           }}
           onMouseLeave={handleLeave}
         >
-          {/* Top rule */}
-          <div className="mb-1.5 h-px w-full bg-[var(--rule)]" />
-
           {/* Name + type badge */}
           <div className="flex items-center justify-between gap-2">
             <span className="font-headline text-sm font-bold text-[var(--ink)]">
               {entity.name}
             </span>
             <span
-              className="shrink-0 border px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-wider"
-              style={{
-                borderColor: badge.color,
-                color: badge.color,
-              }}
+              className="shrink-0 font-mono text-[8px] uppercase tracking-wider"
+              style={{ color: badge.color }}
             >
               {badge.label}
             </span>
@@ -88,7 +82,7 @@ export function EntityPopover({ entity, children }: EntityPopoverProps) {
 
           {/* Bias note */}
           {entity.biasContext && (
-            <p className="mt-1.5 border-t border-[var(--rule-light)] pt-1.5 font-mono text-[9px] text-[var(--ink-faint)]">
+            <p className="mt-2 rounded-lg bg-[var(--paper-tint)] px-2 py-1.5 font-mono text-[9px] text-[var(--ink-faint)]">
               <span className="font-bold uppercase tracking-wider">Bias:</span>{" "}
               {entity.biasContext.length > 80
                 ? entity.biasContext.slice(0, 77) + "..."
@@ -103,7 +97,7 @@ export function EntityPopover({ entity, children }: EntityPopoverProps) {
           </p>
 
           {/* Entity profile link */}
-          <div className="mt-2 border-t border-[var(--rule-light)] pt-2">
+          <div className="mt-3">
             <Link
               href={buildEntityUrl(entityHash, { url: entity.canonicalName, title: entity.name, source: "article-mention", type: entity.type })}
               className="font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)] transition-colors hover:text-[var(--ink)]"
@@ -111,9 +105,6 @@ export function EntityPopover({ entity, children }: EntityPopoverProps) {
               View Entity Profile &rarr;
             </Link>
           </div>
-
-          {/* Bottom rule */}
-          <div className="mt-1.5 h-px w-full bg-[var(--rule)]" />
         </div>
       )}
     </span>

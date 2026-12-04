@@ -81,7 +81,7 @@ function RiskFlags({ flags }: { flags: string[] }) {
       {flags.map((flag) => (
         <span
           key={flag}
-          className="border border-[var(--accent-red)] px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.1em] text-[var(--accent-red)]"
+          className="px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.1em] text-[var(--accent-red)] bg-[var(--paper-tint)] rounded-xl"
         >
           {flag}
         </span>
@@ -95,7 +95,7 @@ export function EntityScoreCard({ score }: { score: EntityScore }) {
   const chainLabel = score.chain ? ` (${score.chain.toUpperCase()})` : "";
 
   return (
-    <div className="border border-[var(--rule)] p-4 space-y-3">
+    <div className="p-4 space-y-3 bg-[var(--paper-tint)] rounded-xl">
       {/* Header */}
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
@@ -110,7 +110,7 @@ export function EntityScoreCard({ score }: { score: EntityScore }) {
             {score.entityHash.slice(0, 14)}...
           </p>
         </div>
-        <span className="shrink-0 border border-[var(--rule)] px-2 py-0.5 font-mono text-[8px] uppercase tracking-[0.12em] text-[var(--ink-faint)]">
+        <span className="shrink-0 px-2 py-0.5 font-mono text-[8px] uppercase tracking-[0.12em] text-[var(--ink-faint)] bg-[var(--paper-tint)] rounded-xl">
           {typeLabel}
           {chainLabel}
         </span>
@@ -144,7 +144,7 @@ export function EntityScoreCard({ score }: { score: EntityScore }) {
       <RiskFlags flags={score.riskFlags} />
 
       {/* AI reasoning */}
-      <div className="border-t border-[var(--rule-light)] pt-2">
+      <div className="pt-2">
         <p className="font-body-serif text-[12px] italic leading-relaxed text-[var(--ink)]">
           &ldquo;{score.reasoning}&rdquo;
         </p>
@@ -159,7 +159,7 @@ export function EntityScoreCard({ score }: { score: EntityScore }) {
         </span>
         <Link
           href={`/entity/${score.entityHash}?${new URLSearchParams({ title: score.identifier })}`}
-          className="border border-[var(--rule-light)] px-2 py-1 font-mono text-[8px] uppercase tracking-[0.12em] text-[var(--ink-faint)] hover:border-[var(--rule)] hover:text-[var(--ink)]"
+          className="px-2 py-1 font-mono text-[8px] uppercase tracking-[0.12em] text-[var(--ink-faint)] hover:text-[var(--ink)] ctl"
         >
           Rate Onchain
         </Link>

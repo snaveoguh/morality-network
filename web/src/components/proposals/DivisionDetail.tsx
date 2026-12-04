@@ -83,7 +83,7 @@ export function DivisionDetail({ division }: DivisionDetailProps) {
           {division.title}
         </h1>
 
-        <div className="mt-3 flex flex-wrap items-center gap-3 border-b border-[var(--rule-light)] pb-3">
+        <div className="mt-3 flex flex-wrap items-center gap-3 pb-3">
           <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--ink-faint)]">
             Division #{division.id}
           </span>
@@ -97,7 +97,7 @@ export function DivisionDetail({ division }: DivisionDetailProps) {
           </a>
         </div>
 
-        <div className="mt-5 border-b border-t border-[var(--rule)] py-4">
+        <div className="mt-5 py-4">
           <h2 className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
             Division Result
           </h2>
@@ -156,14 +156,14 @@ export function DivisionDetail({ division }: DivisionDetailProps) {
         </div>
 
         {allParties.length > 0 && (
-          <div className="mt-5 border-b border-[var(--rule)] pb-4">
+          <div className="mt-5 pb-4">
             <h2 className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
               Party Breakdown
             </h2>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-[var(--rule-light)] text-left">
+                  <tr className="text-left">
                     <th className="pb-2 pr-3 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">
                       Party
                     </th>
@@ -182,7 +182,7 @@ export function DivisionDetail({ division }: DivisionDetailProps) {
                   {allParties.map((party) => (
                     <tr
                       key={party.party}
-                      className="border-b border-[var(--rule-light)] last:border-0"
+                      className=""
                     >
                       <td className="py-2 pr-3 font-body-serif text-[var(--ink)]">
                         {party.party}
@@ -206,29 +206,26 @@ export function DivisionDetail({ division }: DivisionDetailProps) {
 
         {(ayeMembers.length > 0 || noeMembers.length > 0) && (
           <div className="mt-4">
-            <div className="flex items-center gap-0 font-mono text-[10px] uppercase tracking-wider">
-              {(["ayes", "noes"] as const).map((tab, index) => (
-                <span key={tab} className="flex items-center">
-                  {index > 0 && (
-                    <span className="mx-2 text-[var(--rule-light)]">|</span>
-                  )}
-                  <button
+            <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
+              {(["ayes", "noes"] as const).map((tab) => (
+                <button
+                  key={tab}
                     onClick={() => setActiveTab(tab)}
-                    className={`transition-colors ${
-                      activeTab === tab
-                        ? "font-bold text-[var(--ink)] underline underline-offset-4"
-                        : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
-                    }`}
+                  aria-pressed={activeTab === tab}
+                  className={`h-8 rounded-full px-3.5 transition-colors ${
+                    activeTab === tab
+                      ? "bg-[var(--ink)] text-[var(--paper)]"
+                      : "ctl text-[var(--ink-light)]"
+                  }`}
                   >
                     {tab === "ayes"
                       ? `Ayes (${ayeMembers.length})`
                       : `Noes (${noeMembers.length})`}
                   </button>
-                </span>
               ))}
             </div>
 
-            <div className="mt-4 border-t border-[var(--rule)] pt-4">
+            <div className="mt-4 pt-4">
               {activeTab === "ayes" ? (
                 <MemberList members={ayeByParty} isAye />
               ) : (
@@ -240,7 +237,7 @@ export function DivisionDetail({ division }: DivisionDetailProps) {
       </div>
 
       <div className="space-y-5">
-        <div className="border-t border-[var(--rule)] pt-4">
+        <div className="pt-4">
           <h3 className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
             Details
           </h3>
@@ -303,14 +300,14 @@ function MemberList({
     <div className="space-y-4">
       {members.map(({ party, members: mps }, partyIndex) => (
         <div key={party}>
-          <h4 className="mb-2 border-b border-[var(--rule-light)] pb-1 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">
+          <h4 className="mb-2 pb-1 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">
             {party} ({mps.length})
           </h4>
           <div className="flex flex-wrap gap-1.5">
             {mps.map((mp, index) => (
               <span
                 key={`${partyIndex}-${mp.memberId}-${index}`}
-                className={`border px-2 py-0.5 font-mono text-[10px] ${
+                className={`px-2 py-0.5 font-mono text-[10px] bg-[var(--paper-tint)] rounded-xl ${
                   isAye
                     ? "border-[var(--rule)] text-[var(--ink)]"
                     : "border-[var(--rule-light)] text-[var(--ink-faint)]"

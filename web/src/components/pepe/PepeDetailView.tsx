@@ -72,7 +72,7 @@ export function PepeDetailView({ asset }: { asset: string }) {
       <div className="grid gap-8 lg:grid-cols-2">
         {/* Card image — full color */}
         <div className="flex items-start justify-center">
-          <div className="w-full max-w-md overflow-hidden border border-[var(--rule-light)] bg-[var(--paper-dark)]">
+          <div className="w-full max-w-md overflow-hidden bg-[var(--paper-dark)] rounded-xl">
             <img
               src={detail.imageUrl}
               alt={asset}
@@ -113,7 +113,7 @@ export function PepeDetailView({ asset }: { asset: string }) {
           </div>
 
           {/* Price / Buy */}
-          <div className="mt-6 border-t border-b border-[var(--rule)] py-4">
+          <div className="mt-6 py-4">
             {detail.listedPriceEth ? (
               <div className="flex items-center gap-4">
                 <div>
@@ -167,7 +167,7 @@ export function PepeDetailView({ asset }: { asset: string }) {
                 {detail.dispensers.map((d, i) => (
                   <div
                     key={i}
-                    className="flex items-center justify-between border border-[var(--rule-light)] px-2 py-1 font-mono text-[9px] text-[var(--ink-light)]"
+                    className="flex items-center justify-between px-2 py-1 font-mono text-[9px] text-[var(--ink-light)] bg-[var(--paper-tint)] rounded-xl"
                   >
                     <span className="truncate">{d.source}</span>
                     <span className="shrink-0 ml-2">

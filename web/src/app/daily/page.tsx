@@ -58,15 +58,14 @@ export default async function DailyEditionsPage() {
   return (
     <section className="mx-auto max-w-5xl py-8">
       {/* Masthead-style header */}
-      <header className="mb-8 border-b-2 border-[var(--rule)] pb-6">
+      <header className="mb-8">
         <div className="mb-3 flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.25em] text-[var(--ink-faint)]">
           <Link
             href="/"
-            className="transition-colors hover:text-[var(--ink)]"
+            className="ctl px-3 py-1 tracking-[0.15em]"
           >
             &larr; Front Page
           </Link>
-          <span className="text-[var(--rule-light)]">|</span>
           <span>Daily Editions</span>
         </div>
         <h1 className="font-masthead text-5xl text-[var(--ink)] md:text-7xl">
@@ -77,13 +76,11 @@ export default async function DailyEditionsPage() {
           chronological order. {editions.length}{" "}
           {editions.length === 1 ? "edition" : "editions"} preserved.
         </p>
-        <div className="mt-4 h-px bg-[var(--rule)]" />
-        <div className="mt-px h-[2px] bg-[var(--rule)]" />
       </header>
 
       {/* Empty state */}
       {editions.length === 0 && (
-        <div className="border border-[var(--rule-light)] bg-[var(--paper-dark)]/30 p-8 text-center">
+        <div className="card card-pad py-10 text-center">
           <p className="font-headline-serif text-xl text-[var(--ink)]">
             No daily editions cached yet.
           </p>
@@ -97,7 +94,7 @@ export default async function DailyEditionsPage() {
       <div className="space-y-12">
         {Array.from(byMonth.entries()).map(([month, items]) => (
           <section key={month}>
-            <div className="mb-4 flex items-baseline justify-between border-b border-[var(--rule-light)] pb-2">
+            <div className="mb-3 flex items-baseline justify-between">
               <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.3em] text-[var(--ink)]">
                 {month}
               </h2>
@@ -106,17 +103,17 @@ export default async function DailyEditionsPage() {
               </span>
             </div>
 
-            <ul className="divide-y divide-[var(--rule-light)]">
+            <ul className="space-y-3">
               {items.map((edition) => {
                 const { day, month: mo, weekday } = formatDateParts(edition.generatedAt);
                 return (
-                  <li key={edition.hash}>
+                  <li key={edition.hash} className="card lift">
                     <Link
                       href={`/article/${edition.hash}`}
-                      className="group flex flex-col gap-3 py-5 transition-colors md:flex-row md:gap-6"
+                      className="group flex flex-col gap-3 px-5 py-5 transition-colors @2xl:flex-row @2xl:gap-6 @2xl:px-6"
                     >
                       {/* Date stamp */}
-                      <div className="flex shrink-0 flex-col items-start gap-0.5 md:w-32">
+                      <div className="flex shrink-0 flex-col items-start gap-0.5 @2xl:w-32">
                         <span className="font-mono text-[9px] uppercase tracking-[0.25em] text-[var(--ink-faint)]">
                           {weekday}
                         </span>
@@ -133,11 +130,11 @@ export default async function DailyEditionsPage() {
                       {/* Edition content */}
                       <div className="min-w-0 flex-1">
                         {edition.dailyTitle && (
-                          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--accent-red)]">
+                          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--ink-light)]">
                             {edition.dailyTitle}
                           </p>
                         )}
-                        <h3 className="mt-1 font-headline text-2xl leading-tight text-[var(--ink)] transition-colors group-hover:text-[var(--accent-red)] md:text-3xl">
+                        <h3 className="mt-1 font-headline text-2xl leading-tight text-[var(--ink)] group-hover:underline group-hover:decoration-[var(--ink-faint)] group-hover:decoration-1 group-hover:underline-offset-4 @2xl:text-3xl">
                           {edition.title}
                         </h3>
                         {edition.subheadline && (
@@ -149,14 +146,14 @@ export default async function DailyEditionsPage() {
                           {edition.hasIllustration && (
                             <>
                               <span>Illustrated</span>
-                              <span className="text-[var(--rule-light)]">|</span>
+                              <span aria-hidden>&middot;</span>
                             </>
                           )}
                           {edition.tags.slice(0, 4).map((tag, idx) => (
                             <span key={tag}>
                               {idx > 0 && (
-                                <span className="mr-2 text-[var(--rule-light)]">
-                                  |
+                                <span aria-hidden className="mr-2">
+                                  &middot;
                                 </span>
                               )}
                               {tag}
@@ -166,7 +163,7 @@ export default async function DailyEditionsPage() {
                       </div>
 
                       {/* Arrow */}
-                      <span className="hidden shrink-0 self-center font-mono text-xs text-[var(--ink-faint)] transition-colors group-hover:text-[var(--ink)] md:inline">
+                      <span className="hidden shrink-0 self-center font-mono text-xs text-[var(--ink-faint)] transition-colors group-hover:text-[var(--ink)] @2xl:inline">
                         Read &rsaquo;
                       </span>
                     </Link>
@@ -179,7 +176,7 @@ export default async function DailyEditionsPage() {
       </div>
 
       {/* Colophon */}
-      <footer className="mt-12 border-t-2 border-[var(--rule)] pt-4 pb-8 text-center">
+      <footer className="mt-12 pb-8 text-center">
         <p className="font-mono text-[8px] uppercase tracking-[0.3em] text-[var(--ink-faint)]">
           {BRAND_NAME} &bull; daily editions &bull; cached every 2h by the newsroom cron
         </p>

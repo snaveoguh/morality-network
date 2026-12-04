@@ -10,7 +10,7 @@ export function PepeCard({ pepe }: { pepe: PepeFeedItem }) {
   const displayName = pepe.asset.replace(/([A-Z])/g, " $1").trim();
 
   return (
-    <article className="group flex flex-col border border-[var(--rule-light)] bg-[var(--paper)] transition-colors hover:border-[var(--rule)]">
+    <article className="group flex flex-col transition-colors bg-[var(--paper-tint)] rounded-xl">
       {/* Card image — full color, no grayscale */}
       <Link href={`/pepe/${pepe.asset}`} className="block">
         <div className="relative aspect-square overflow-hidden bg-[var(--paper-dark)]">
@@ -79,7 +79,7 @@ export function PepeCard({ pepe }: { pepe: PepeFeedItem }) {
         )}
 
         {/* Actions */}
-        <div className="mt-auto flex items-center gap-2 border-t border-[var(--rule-light)] pt-2 mt-2">
+        <div className="mt-auto flex items-center gap-2 pt-2 mt-2">
           {pepe.listedPriceEth && pepe.orderHash ? (
             <BuyButton
               orderHash={pepe.orderHash}

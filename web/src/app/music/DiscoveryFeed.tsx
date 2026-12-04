@@ -92,7 +92,7 @@ export function DiscoveryFeed({ onPlayTrack, activeVideoId }: DiscoveryFeedProps
 
   return (
     <section className="mt-8">
-      <div className="mb-4 border-b border-[var(--rule)] pb-3">
+      <div className="mb-4 pb-3">
         <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-[var(--ink)]">
           Discovery
         </h2>
@@ -106,7 +106,7 @@ export function DiscoveryFeed({ onPlayTrack, activeVideoId }: DiscoveryFeedProps
         type="button"
         onClick={handleDigDeeper}
         disabled={loading}
-        className="mb-4 w-full border border-[var(--rule)] py-2.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)] disabled:opacity-40"
+        className="mb-4 w-full py-2.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)] transition-colors hover:text-[var(--ink)] disabled:opacity-40 ctl"
       >
         {loading ? "Digging..." : hasSearched ? "Dig Again" : "Dig Deeper"}
       </button>
@@ -119,7 +119,7 @@ export function DiscoveryFeed({ onPlayTrack, activeVideoId }: DiscoveryFeedProps
 
       {/* Results */}
       {tracks.length > 0 && (
-        <div className="divide-y divide-[var(--rule-light)] border border-[var(--rule-light)]">
+        <div className="bg-[var(--paper-tint)] rounded-xl">
           {tracks.map((track, i) => {
             const isActive = track.videoId === activeVideoId;
             const signal = getSignalForTrack(track.id);
@@ -145,7 +145,7 @@ export function DiscoveryFeed({ onPlayTrack, activeVideoId }: DiscoveryFeedProps
                   <button
                     type="button"
                     onClick={() => onPlayTrack(track)}
-                    className="shrink-0 overflow-hidden border border-[var(--rule-light)]"
+                    className="shrink-0 overflow-hidden ctl"
                     aria-label={`Play ${track.artist} — ${track.title}`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -188,7 +188,7 @@ export function DiscoveryFeed({ onPlayTrack, activeVideoId }: DiscoveryFeedProps
                   {track.genres.slice(0, 2).map((g) => (
                     <span
                       key={g}
-                      className="border border-[var(--rule-light)] px-1 py-0.5 font-mono text-[7px] uppercase tracking-wider text-[var(--ink-faint)]"
+                      className="px-1 py-0.5 font-mono text-[7px] uppercase tracking-wider text-[var(--ink-faint)] bg-[var(--paper-tint)] rounded-xl"
                     >
                       {g}
                     </span>

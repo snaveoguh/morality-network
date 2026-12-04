@@ -1,5 +1,5 @@
-import { ArticleSkeleton } from "@/components/shared/Skeleton";
+import { ListSkeleton } from "@/components/shared/Skeleton";
 
 export default function Loading() {
-  return <ArticleSkeleton label="edition" />;
+  return <ListSkeleton label="editions" count={6} />;
 }

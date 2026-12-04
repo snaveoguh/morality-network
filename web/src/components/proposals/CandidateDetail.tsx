@@ -92,7 +92,7 @@ export function CandidateDetail({ candidate }: CandidateDetailProps) {
         </h1>
 
         {/* ── Byline ── */}
-        <div className="mt-3 flex flex-wrap items-center gap-3 border-b border-[var(--rule-light)] pb-3">
+        <div className="mt-3 flex flex-wrap items-center gap-3 pb-3">
           <div className="flex items-center gap-1.5 font-mono text-[10px] text-[var(--ink-faint)]">
             <span>Proposed by</span>
             <Link href={`/entity/${proposerHash}`}>
@@ -131,7 +131,7 @@ export function CandidateDetail({ candidate }: CandidateDetailProps) {
         )}
 
         {/* ── Sponsor progress ── */}
-        <div className="mt-5 border-b border-t border-[var(--rule)] py-4">
+        <div className="mt-5 py-4">
           <h2 className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
             Sponsor Progress
           </h2>
@@ -198,25 +198,22 @@ export function CandidateDetail({ candidate }: CandidateDetailProps) {
         </div>
 
         {/* ── Tabs ── */}
-        <div className="mt-4 flex items-center gap-0 font-mono text-[10px] uppercase tracking-wider">
-          {(["description", "sponsors"] as const).map((tab, i) => (
-            <span key={tab} className="flex items-center">
-              {i > 0 && (
-                <span className="mx-2 text-[var(--rule-light)]">|</span>
-              )}
-              <button
+        <div className="mt-4 flex flex-wrap items-center gap-1.5 text-[12px]">
+          {(["description", "sponsors"] as const).map((tab) => (
+            <button
+              key={tab}
                 onClick={() => setActiveTab(tab)}
-                className={`transition-colors ${
-                  activeTab === tab
-                    ? "font-bold text-[var(--ink)] underline underline-offset-4"
-                    : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
-                }`}
+              aria-pressed={activeTab === tab}
+              className={`h-8 rounded-full px-3.5 transition-colors ${
+                activeTab === tab
+                  ? "bg-[var(--ink)] text-[var(--paper)]"
+                  : "ctl text-[var(--ink-light)]"
+              }`}
               >
                 {tab === "description"
                   ? "Description"
                   : `Sponsors (${candidate.signatureCount})`}
               </button>
-            </span>
           ))}
         </div>
 
@@ -251,7 +248,7 @@ export function CandidateDetail({ candidate }: CandidateDetailProps) {
                   {candidate.sponsorSignatures.map((sig, i) => (
                     <div
                       key={`${sig.signer}-${i}`}
-                      className="flex items-start gap-2 border-b border-[var(--rule-light)] pb-2 text-[11px] last:border-0 last:pb-0"
+                      className="flex items-start gap-2 pb-2 text-[11px] last:pb-0"
                     >
                       <Link
                         href={`/entity/${computeEntityHash(sig.signer)}`}
@@ -283,7 +280,7 @@ export function CandidateDetail({ candidate }: CandidateDetailProps) {
         </div>
 
         {/* ── Discussion ── */}
-        <div className="mt-8 border-t border-[var(--rule)] pt-4">
+        <div className="mt-8 pt-4">
           <h2 className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
             Discussion
           </h2>
@@ -300,7 +297,7 @@ export function CandidateDetail({ candidate }: CandidateDetailProps) {
         {candidate.isPromotable && <PromoteButton candidate={candidate} />}
 
         {/* Candidate metadata */}
-        <div className="border-t border-[var(--rule)] pt-4">
+        <div className="pt-4">
           <h3 className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
             Details
           </h3>
@@ -327,7 +324,7 @@ export function CandidateDetail({ candidate }: CandidateDetailProps) {
 
           {/* Targets */}
           {candidate.targets && candidate.targets.length > 0 && (
-            <div className="mt-3 border-t border-[var(--rule-light)] pt-2">
+            <div className="mt-3 pt-2">
               <p className="mb-1 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">
                 Targets ({candidate.targets.length})
               </p>

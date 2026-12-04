@@ -355,7 +355,7 @@ export default function BotsPage() {
   return (
     <div>
       {/* ── Header ───────────────────────────────────────── */}
-      <div className="mb-4 border-b-2 border-[var(--rule)] pb-4">
+      <div className="mb-4 pb-4">
         <h1 className="font-headline text-3xl text-[var(--ink)]">
           Bot Telemetry
         </h1>
@@ -386,7 +386,7 @@ export default function BotsPage() {
       <HealthStrip dots={healthDots} sentence={statusSentence} />
 
       {/* ── Tab Switcher ────────────────────────────────── */}
-      <div className="mb-4 flex gap-0 border-b border-[var(--rule-light)]">
+      <div className="mb-4 flex gap-0">
         {(["overview", "console", "agents", "scanner", "bus", "logs"] as const).map((tab) => (
           <button
             key={tab}
@@ -608,7 +608,7 @@ function HealthStrip({ dots, sentence }: { dots: HealthDot[]; sentence: string }
   };
 
   return (
-    <div className="mb-4 border border-[var(--rule-light)] bg-[var(--bg-alt)] px-4 py-3">
+    <div className="mb-4 bg-[var(--bg-alt)] px-4 py-3 rounded-xl">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
         {dots.map((dot) => (
           <div key={dot.label} className="flex items-center gap-1.5" title={dot.detail}>
@@ -695,7 +695,7 @@ function TraderCard({
   );
 
   return (
-    <div className="border border-[var(--rule-light)] p-4">
+    <div className="p-4 bg-[var(--paper-tint)] rounded-xl">
       <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
         Trader
         {dryRun && (
@@ -747,7 +747,7 @@ function TraderCard({
       </div>
 
       {/* Last cycle */}
-      <div className="mt-3 border-t border-[var(--rule-light)] pt-2">
+      <div className="mt-3 pt-2">
         <p className="font-mono text-[8px] text-[var(--ink-faint)]">
           Last cycle:{" "}
           {lastCycle == null ? (
@@ -783,7 +783,7 @@ function OverviewMetric({
   valueClass?: string;
 }) {
   return (
-    <div className="border border-[var(--rule-light)] p-2">
+    <div className="p-2 bg-[var(--paper-tint)] rounded-xl">
       <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
         {label}
       </p>
@@ -801,8 +801,8 @@ function OpenPositionsTable({ metricsV2 }: { metricsV2: MetricsV2Response | null
   const fullAccess = metricsV2?.access?.fullAccess ?? false;
 
   return (
-    <div className="border border-[var(--rule-light)]">
-      <div className="flex items-baseline justify-between border-b border-[var(--rule-light)] px-4 py-2">
+    <div className="bg-[var(--paper-tint)] rounded-xl">
+      <div className="flex items-baseline justify-between px-4 py-2">
         <h3 className="font-mono text-[10px] uppercase tracking-[0.15em] text-[var(--ink)]">
           Open Positions
         </h3>
@@ -827,7 +827,7 @@ function OpenPositionsTable({ metricsV2 }: { metricsV2: MetricsV2Response | null
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-[var(--rule-light)]">
+              <tr className="">
                 {["Coin", "Side", "Entry", "Current", "Unreal PnL", "Notional", "Age", "Signal"].map((h) => (
                   <th
                     key={h}
@@ -850,7 +850,7 @@ function OpenPositionsTable({ metricsV2 }: { metricsV2: MetricsV2Response | null
                 return (
                   <tr
                     key={row.position.id}
-                    className="border-b border-[var(--rule-light)] last:border-0"
+                    className=""
                   >
                     <td className="px-3 py-1.5 font-mono text-[10px] font-bold text-[var(--ink)]">
                       {row.position.marketSymbol}
@@ -984,12 +984,12 @@ function SignalPipelineFlow({ consoleState, nowMs }: { consoleState: SwarmConsol
   const stageBorder: Record<DotStatus, string> = {
     green: "border-[#2d6a2e]/40",
     amber: "border-[#b8860b]/40",
-    red: "border-[var(--accent-red)]/60",
-    unknown: "border-[var(--rule-light)]",
+    red: "",
+    unknown: "",
   };
 
   return (
-    <div className="border border-[var(--rule-light)] p-4">
+    <div className="p-4 bg-[var(--paper-tint)] rounded-xl">
       <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
         Signal Pipeline
       </p>
@@ -1000,7 +1000,7 @@ function SignalPipelineFlow({ consoleState, nowMs }: { consoleState: SwarmConsol
         {stages.map((stage, i) => (
           <div key={stage.label} className="flex items-center">
             <div
-              className={`border ${stageBorder[stage.status]} px-3 py-2 min-w-[100px]`}
+              className={`bg-[var(--paper-tint)] rounded-xl ${stageBorder[stage.status]} px-3 py-2 min-w-[100px]`}
               title={stage.lastRun ? `Last: ${stage.lastRun}` : undefined}
             >
               <div className="flex items-center gap-1">
@@ -1032,8 +1032,8 @@ function RecentDecisions({ consoleState }: { consoleState: SwarmConsoleState | n
   const decisions = consoleState?.trader?.decisions?.slice(0, 10) ?? [];
 
   return (
-    <div className="border border-[var(--rule-light)]">
-      <div className="flex items-baseline justify-between border-b border-[var(--rule-light)] px-4 py-2">
+    <div className="bg-[var(--paper-tint)] rounded-xl">
+      <div className="flex items-baseline justify-between px-4 py-2">
         <h3 className="font-mono text-[10px] uppercase tracking-[0.15em] text-[var(--ink)]">
           Recent Decisions
         </h3>
@@ -1051,7 +1051,7 @@ function RecentDecisions({ consoleState }: { consoleState: SwarmConsoleState | n
           {decisions.map((d) => (
             <div
               key={d.id}
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 border-b border-[var(--rule-light)] px-4 py-2 last:border-0"
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 px-4 py-2"
             >
               <div className="min-w-0">
                 <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--ink)]">
@@ -1095,7 +1095,7 @@ function RecentDecisions({ consoleState }: { consoleState: SwarmConsoleState | n
 function SwarmConsolePanel({ state }: { state: SwarmConsoleState | null }) {
   if (!state) {
     return (
-      <div className="border border-[var(--rule-light)] p-4 space-y-2">
+      <div className="p-4 space-y-2 bg-[var(--paper-tint)] rounded-xl">
         <p className="font-mono text-[10px] text-[var(--ink-faint)]">
           Console aggregate view is gated on operator access — sign in with an operator
           wallet (or hit <span className="font-mono">/api/agents/console</span> with a bearer
@@ -1160,7 +1160,7 @@ function SwarmConsolePanel({ state }: { state: SwarmConsoleState | null }) {
               state.throughput.topics.slice(0, 10).map((topic) => (
                 <div
                   key={topic.topic}
-                  className="flex items-center gap-3 border-b border-[var(--rule-light)] py-2"
+                  className="flex items-center gap-3 py-2"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-[var(--ink)]">
@@ -1231,7 +1231,7 @@ function SwarmConsolePanel({ state }: { state: SwarmConsoleState | null }) {
               state.trader.decisions.slice(0, 8).map((decision) => (
                 <div
                   key={decision.id}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-b border-[var(--rule-light)] py-2"
+                  className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2"
                 >
                   <div className="min-w-0">
                     <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--ink)]">
@@ -1275,7 +1275,7 @@ function SwarmConsolePanel({ state }: { state: SwarmConsoleState | null }) {
               const cap = budget.providerUsd;
               const ratio = cap && cap > 0 ? Math.min(1, spend / cap) : 0;
               return (
-                <div key={budget.provider} className="border-b border-[var(--rule-light)] pb-2">
+                <div key={budget.provider} className="pb-2">
                   <div className="flex items-center justify-between gap-3">
                     <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--ink)]">
                       {budget.provider}
@@ -1323,7 +1323,7 @@ function SwarmConsolePanel({ state }: { state: SwarmConsoleState | null }) {
 
 function AgentCard({ agent }: { agent: AgentSnapshot }) {
   return (
-    <div className="border border-[var(--rule-light)] p-4">
+    <div className="p-4 bg-[var(--paper-tint)] rounded-xl">
       {/* Header */}
       <div className="flex items-start justify-between">
         <div>
@@ -1365,7 +1365,7 @@ function AgentCard({ agent }: { agent: AgentSnapshot }) {
 
       {/* Errors */}
       {agent.errors.length > 0 && (
-        <div className="mt-3 border-t border-[var(--rule-light)] pt-2">
+        <div className="mt-3 pt-2">
           <span className="font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--accent-red)]">
             Recent Errors
           </span>
@@ -1402,7 +1402,7 @@ function ScannerStatsBar({ stats }: { stats: Record<string, number> }) {
   if (Object.keys(stats).length === 0) return null;
 
   return (
-    <div className="flex flex-wrap gap-6 border border-[var(--rule-light)] p-3">
+    <div className="flex flex-wrap gap-6 p-3 bg-[var(--paper-tint)] rounded-xl">
       {Object.entries(stats).map(([key, val]) => (
         <div key={key} className="flex flex-col">
           <span className="font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
@@ -1431,7 +1431,7 @@ function LaunchRow({ launch }: { launch: TokenLaunch }) {
   const age = timeSince(launch.discoveredAt * 1000);
 
   return (
-    <div className="border-b border-[var(--rule-light)]">
+    <div className="">
       <button
         onClick={() => setExpanded(!expanded)}
         className="flex w-full items-center gap-3 px-2 py-2.5 text-left hover:bg-[var(--paper-tint)]"
@@ -1509,7 +1509,7 @@ function LaunchRow({ launch }: { launch: TokenLaunch }) {
 
       {/* Expanded detail */}
       {expanded && (
-        <div className="border-t border-dashed border-[var(--rule-light)] bg-[var(--paper)] px-4 py-3">
+        <div className="bg-[var(--paper)] px-4 py-3">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {/* Addresses */}
             <div>
@@ -1564,7 +1564,7 @@ function LaunchRow({ launch }: { launch: TokenLaunch }) {
 
           {/* Token metadata */}
           {launch.tokenMeta && (
-            <div className="mt-3 flex gap-6 border-t border-[var(--rule-light)] pt-2">
+            <div className="mt-3 flex gap-6 pt-2">
               <div>
                 <DetailLabel>Decimals</DetailLabel>
                 <DetailMono>{launch.tokenMeta.decimals}</DetailMono>
@@ -1620,7 +1620,7 @@ function BusMessageRow({ message }: { message: BusMessage }) {
   const bridgeTrusted = Boolean(message.meta?.bridge?.trusted);
 
   return (
-    <div className="border-b border-[var(--rule-light)]">
+    <div className="">
       <button
         onClick={() => setExpanded(!expanded)}
         className="flex w-full items-center gap-3 px-2 py-2 text-left hover:bg-[var(--paper-tint)]"
@@ -1657,7 +1657,7 @@ function BusMessageRow({ message }: { message: BusMessage }) {
       </button>
 
       {expanded && (
-        <div className="border-t border-dashed border-[var(--rule-light)] bg-[var(--paper)] px-4 py-3">
+        <div className="bg-[var(--paper)] px-4 py-3">
           <DetailLabel>Message ID</DetailLabel>
           <DetailMono>{message.id}</DetailMono>
           {message.meta?.humanPrompt && (
@@ -1757,7 +1757,7 @@ function ConsoleMetricCard({
   detail: string;
 }) {
   return (
-    <div className="border border-[var(--rule-light)] p-3">
+    <div className="p-3 bg-[var(--paper-tint)] rounded-xl">
       <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
         {label}
       </p>
@@ -1777,7 +1777,7 @@ function ConsolePanel({
   children: React.ReactNode;
 }) {
   return (
-    <div className="border border-[var(--rule-light)] p-4">
+    <div className="p-4 bg-[var(--paper-tint)] rounded-xl">
       <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
         {eyebrow}
       </p>

@@ -15,7 +15,7 @@ export default function ArticleError({
 
   return (
     <section className="mx-auto max-w-3xl py-10">
-      <div className="border-b-2 border-[var(--rule)] pb-4 mb-6">
+      <div className="card card-pad mb-4">
         <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[var(--ink-faint)]">
           Rendering Error
         </p>
@@ -34,14 +34,14 @@ export default function ArticleError({
       <div className="flex flex-wrap gap-4">
         <button
           onClick={reset}
-          className="border border-[var(--rule)] px-4 py-2 font-mono text-[10px] uppercase tracking-wider text-[var(--ink)] transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)]"
+          className="ctl px-4 py-2 font-mono text-[10px] uppercase tracking-wider"
         >
           Try Again
         </button>
         {hash && (
           <Link
             href={`/entity/${hash}`}
-            className="border border-[var(--rule-light)] px-4 py-2 font-mono text-[10px] uppercase tracking-wider text-[var(--ink-faint)] transition-colors hover:text-[var(--ink)]"
+            className="ctl px-4 py-2 font-mono text-[10px] uppercase tracking-wider text-[var(--ink-faint)]"
           >
             Open Entity Ledger
           </Link>

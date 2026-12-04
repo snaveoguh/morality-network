@@ -7,10 +7,10 @@ import type { PooterNotification } from "@/lib/notification-types";
 // Border colour per type
 // ---------------------------------------------------------------------------
 const BORDER_COLORS: Record<PooterNotification["type"], string> = {
-  info: "border-l-[var(--ink-light)]",
+  info: "",
   warning: "border-l-amber-600",
-  error: "border-l-[var(--accent-red)]",
-  signal: "border-l-[var(--ink)]",
+  error: "",
+  signal: "",
 };
 
 const TYPE_LABELS: Record<PooterNotification["type"], string> = {
@@ -49,7 +49,7 @@ export function NotificationToast({ notification, onDismiss }: Props) {
 
   return (
     <div
-      className={`${exiting ? "toast-exit" : "toast-enter"} flex w-72 items-start gap-2 border-l-4 ${borderColor} bg-[var(--paper)] px-3 py-2.5 shadow-lg lg:w-80`}
+      className={`${exiting ? "toast-exit" : "toast-enter"} flex w-72 items-start gap-2 ${borderColor} bg-[var(--paper)] px-3 py-2.5 shadow-lg lg:w-80`}
       role="alert"
     >
       <div className="min-w-0 flex-1">
@@ -80,7 +80,7 @@ export function NotificationToast({ notification, onDismiss }: Props) {
 
         {/* Signal badge */}
         {notification.signalData?.suggestedAction && (
-          <span className="mt-1 inline-block border border-[var(--ink-faint)] px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase tracking-wider text-[var(--ink)]">
+          <span className="mt-1 inline-block px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase tracking-wider text-[var(--ink)] bg-[var(--paper-tint)] rounded-xl">
             {notification.signalData.suggestedAction}
           </span>
         )}

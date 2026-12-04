@@ -173,11 +173,15 @@ export function PredictionMarket({ proposal }: PredictionMarketProps) {
       chainId: PREDICTION_MARKET_CHAIN_ID,
     });
   };
+  // Not eligible / resolver not configured: hide the panel rather than show
+  // a box that can't be used. (Still shown while the resolver check loads.)
+  if (!isEligible && !isDaoResolvableLoading) return null;
+
   return (
-    <div className="border-t border-[var(--rule)] pt-4">
+    <div className="card card-pad">
       {/* Header */}
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
+        <h3 className="news-label text-[17px] leading-tight text-[var(--ink)]">
           Prediction Market
         </h3>
         {isResolved && (
@@ -192,7 +196,7 @@ export function PredictionMarket({ proposal }: PredictionMarketProps) {
       </div>
 
       {!isEligible && (
-        <p className="mb-3 border border-[var(--rule-light)] px-2 py-2 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">
+        <p className="mb-3 px-2 py-2 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)] bg-[var(--paper-tint)] rounded-xl">
           {!isOnchainProposal
             ? "Only available for onchain proposals."
             : !isSupportedDao
@@ -208,7 +212,7 @@ export function PredictionMarket({ proposal }: PredictionMarketProps) {
       )}
 
       {isEligible && !marketExists && (
-        <p className="mb-3 border border-[var(--rule-light)] px-2 py-2 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">
+        <p className="mb-3 px-2 py-2 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)] bg-[var(--paper-tint)] rounded-xl">
           Market not opened yet. An operator must create it on Ethereum mainnet
           before staking starts.
         </p>
@@ -231,7 +235,7 @@ export function PredictionMarket({ proposal }: PredictionMarketProps) {
           </div>
 
           {/* Monochrome odds bar */}
-          <div className="flex h-1.5 overflow-hidden bg-[var(--paper-dark)]">
+          <div className="flex h-2 overflow-hidden rounded-full bg-[var(--paper-dark)]">
             <div
               className="bg-[var(--ink)] transition-all duration-500"
               style={{ width: `${forPct}%` }}
@@ -254,7 +258,7 @@ export function PredictionMarket({ proposal }: PredictionMarketProps) {
 
       {/* User position */}
       {hasPosition && (
-        <div className="mb-3 border border-[var(--rule-light)] px-2 py-1.5">
+        <div className="mb-3 px-2 py-1.5 bg-[var(--paper-tint)] rounded-xl">
           <p className="font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
             Your Position
           </p>
@@ -283,7 +287,7 @@ export function PredictionMarket({ proposal }: PredictionMarketProps) {
           <button
             onClick={handleClaim}
             disabled={isBusy}
-            className="w-full border-2 border-[var(--ink)] py-2 font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-[var(--ink)] transition-all hover:bg-[var(--ink)] hover:text-[var(--paper)] disabled:cursor-wait disabled:opacity-50"
+            className="w-full py-2 font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-[var(--ink)] transition-all disabled:cursor-wait disabled:opacity-50 ctl"
           >
             {isBusy ? "Claiming..." : "Claim Winnings"}
           </button>
@@ -303,19 +307,17 @@ export function PredictionMarket({ proposal }: PredictionMarketProps) {
       ) : (
         <>
           {/* Side selection — pipe style */}
-          <div className="mb-2 flex gap-0 font-mono text-[10px] uppercase tracking-wider">
-            {(["for", "against"] as const).map((side, i) => (
-              <span key={side} className="flex items-center">
-                {i > 0 && (
-                  <span className="mx-2 text-[var(--rule-light)]">|</span>
-                )}
-                <button
+          <div className="mb-2 flex flex-wrap items-center gap-1.5 text-[12px]">
+            {(["for", "against"] as const).map((side) => (
+              <button
+                key={side}
                   onClick={() => setSelectedSide(side)}
-                  className={`transition-colors ${
-                    selectedSide === side
-                      ? "font-bold text-[var(--ink)] underline underline-offset-4"
-                      : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
-                  }`}
+                aria-pressed={selectedSide === side}
+                className={`h-8 rounded-full px-3.5 transition-colors ${
+                  selectedSide === side
+                    ? "bg-[var(--ink)] text-[var(--paper)]"
+                    : "ctl text-[var(--ink-light)]"
+                }`}
                 >
                   {side}
                   {selectedSide === side && stakeNum > 0 && (
@@ -329,12 +331,11 @@ export function PredictionMarket({ proposal }: PredictionMarketProps) {
                     </span>
                   )}
                 </button>
-              </span>
             ))}
           </div>
 
           {/* Amount input */}
-          <div className="mb-2 flex items-center border border-[var(--rule-light)] bg-[var(--paper)]">
+          <div className="mb-2 flex items-center rounded-full bg-[var(--surface)] px-2 shadow-[var(--shadow-1)]">
             <input
               type="number"
               min="0.001"
@@ -350,23 +351,20 @@ export function PredictionMarket({ proposal }: PredictionMarketProps) {
           </div>
 
           {/* Quick amounts */}
-          <div className="mb-3 flex gap-0 font-mono text-[9px] uppercase tracking-wider">
-            {["0.005", "0.01", "0.05", "0.1"].map((amt, i) => (
-              <span key={amt} className="flex items-center">
-                {i > 0 && (
-                  <span className="mx-1 text-[var(--rule-light)]">·</span>
-                )}
-                <button
+          <div className="mb-3 flex flex-wrap items-center gap-1.5 text-[12px]">
+            {["0.005", "0.01", "0.05", "0.1"].map((amt) => (
+              <button
+                key={amt}
                   onClick={() => setStakeAmount(amt)}
-                  className={`transition-colors ${
-                    stakeAmount === amt
-                      ? "font-bold text-[var(--ink)]"
-                      : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
-                  }`}
+                aria-pressed={stakeAmount === amt}
+                className={`h-8 rounded-full px-3.5 transition-colors ${
+                  stakeAmount === amt
+                    ? "bg-[var(--ink)] text-[var(--paper)]"
+                    : "ctl text-[var(--ink-light)]"
+                }`}
                 >
                   {amt}Ξ
                 </button>
-              </span>
             ))}
           </div>
 
@@ -374,12 +372,12 @@ export function PredictionMarket({ proposal }: PredictionMarketProps) {
           <button
             onClick={handleStake}
             disabled={!canStake}
-            className={`w-full border-2 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.15em] transition-all ${
+            className={`w-full py-2 font-mono text-[10px] font-bold uppercase tracking-[0.15em] transition-all rounded-full ${
               !isEligible || !marketExists || !selectedSide || stakeNum <= 0
-                ? "cursor-not-allowed border-[var(--rule-light)] text-[var(--ink-faint)]"
+                ? "cursor-not-allowed bg-[var(--paper-dark)] text-[var(--ink-faint)]"
                 : isBusy
-                  ? "cursor-wait border-[var(--rule)] text-[var(--ink-faint)]"
-                  : "border-[var(--ink)] text-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--paper)]"
+                  ? "cursor-wait bg-[var(--paper-dark)] text-[var(--ink-faint)]"
+                  : "bg-[var(--ink)] text-[var(--paper)] hover:opacity-85"
             }`}
           >
             {isBusy

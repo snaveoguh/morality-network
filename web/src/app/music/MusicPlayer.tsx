@@ -172,7 +172,7 @@ export function MusicPlayer() {
         <button
           type="button"
           onClick={dig}
-          className="border border-[var(--rule)] px-6 py-2 font-mono text-[10px] uppercase tracking-wider text-[var(--ink-faint)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
+          className="px-6 py-2 font-mono text-[10px] uppercase tracking-wider text-[var(--ink-faint)] transition-colors hover:text-[var(--ink)] ctl"
         >
           Try Again
         </button>
@@ -189,7 +189,7 @@ export function MusicPlayer() {
             Now Playing
           </h2>
           <div
-            className="relative w-full overflow-hidden border border-[var(--rule-light)] bg-black"
+            className="relative w-full overflow-hidden bg-black rounded-xl"
             style={{ paddingBottom: "56.25%" }}
           >
             <iframe
@@ -271,7 +271,7 @@ export function MusicPlayer() {
               {activeTrack.genres.slice(0, 5).map((g) => (
                 <span
                   key={g}
-                  className="border border-[var(--rule-light)] px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-wider text-[var(--ink-faint)]"
+                  className="px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-wider text-[var(--ink-faint)] bg-[var(--paper-tint)] rounded-xl"
                 >
                   {g}
                 </span>
@@ -286,14 +286,14 @@ export function MusicPlayer() {
         type="button"
         onClick={dig}
         disabled={loading}
-        className="mb-4 w-full border border-[var(--rule)] py-2.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)] disabled:opacity-40"
+        className="mb-4 w-full py-2.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)] transition-colors hover:text-[var(--ink)] disabled:opacity-40 ctl"
       >
         {loading ? "Digging..." : "Shuffle"}
       </button>
 
       {/* ── Track List ──────────────────────────────────────────────── */}
       {tracks.length > 0 && (
-        <div className="divide-y divide-[var(--rule-light)] border border-[var(--rule-light)]">
+        <div className="bg-[var(--paper-tint)] rounded-xl">
           {tracks.map((track, i) => {
             const isActive = activeTrack?.id === track.id;
             const signal = getSignalForTrack(track.id);
@@ -319,7 +319,7 @@ export function MusicPlayer() {
                   <button
                     type="button"
                     onClick={() => handlePlay(track)}
-                    className="shrink-0 overflow-hidden border border-[var(--rule-light)]"
+                    className="shrink-0 overflow-hidden ctl"
                     aria-label={`Play ${track.artist} — ${track.title}`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -364,7 +364,7 @@ export function MusicPlayer() {
                   {track.genres.slice(0, 2).map((g) => (
                     <span
                       key={g}
-                      className="border border-[var(--rule-light)] px-1 py-0.5 font-mono text-[7px] uppercase tracking-wider text-[var(--ink-faint)]"
+                      className="px-1 py-0.5 font-mono text-[7px] uppercase tracking-wider text-[var(--ink-faint)] bg-[var(--paper-tint)] rounded-xl"
                     >
                       {g}
                     </span>

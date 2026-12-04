@@ -47,7 +47,7 @@ export async function RoomList() {
 
   if (rooms.length === 0) {
     return (
-      <div className="py-8 text-center">
+      <div className="card card-pad py-8 text-center">
         <p className="font-body-serif text-sm italic text-[var(--ink-faint)]">
           No active discussion rooms yet.
         </p>
@@ -56,7 +56,7 @@ export async function RoomList() {
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       {rooms.map((room) => {
         const timeAgoStr = (() => {
           const now = Math.floor(Date.now() / 1000);
@@ -71,11 +71,11 @@ export async function RoomList() {
           <Link
             key={room.entityHash}
             href={`/discuss/${room.entityHash}`}
-            className="block border border-[var(--rule-light)] p-3 transition-colors hover:border-[var(--rule)]"
+            className="card card-pad lift block"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="inline-block h-1.5 w-1.5 rounded-full bg-green-500" />
+                <span className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--ink)]" />
                 <span className="font-mono text-[11px] font-bold text-[var(--ink)]">
                   {room.entityHash.slice(0, 10)}...{room.entityHash.slice(-6)}
                 </span>

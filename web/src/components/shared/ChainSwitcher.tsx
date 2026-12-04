@@ -81,7 +81,7 @@ export function ChainSwitcher() {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="inline-flex h-5 items-center gap-1 border border-[var(--rule)] bg-[var(--paper)] px-1.5 font-mono text-[7px] uppercase tracking-[0.12em] text-[var(--ink)] transition-colors hover:bg-[var(--paper-dark)]"
+        className="inline-flex h-5 items-center gap-1 bg-[var(--paper)] px-1.5 font-mono text-[7px] uppercase tracking-[0.12em] text-[var(--ink)] transition-colors hover:bg-[var(--paper-dark)] rounded-full"
         title={current.name}
       >
         <CurrentIcon className="h-2.5 w-2.5 text-[var(--ink)]" />

@@ -140,11 +140,11 @@ export function ReviewQueue() {
             confirmation would vanish and the reviewer would not know their
             vote landed. */}
         {notice && (
-          <p className="border-l-4 border-[var(--ink)] bg-[var(--paper-tint)] py-3 pl-4 text-sm">
+          <p className="bg-[var(--paper-tint)] py-3 pl-4 text-sm">
             {notice}
           </p>
         )}
-        <div className="border-2 border-[var(--ink)] bg-[var(--paper-tint)] p-6">
+        <div className="bg-[var(--paper-tint)] p-6 rounded-xl">
           <p className="font-headline text-lg leading-tight">Nothing assigned right now</p>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--ink-light)]">
             Assignments are handed out at random — you can&apos;t pick your own claims, because
@@ -159,7 +159,7 @@ export function ReviewQueue() {
   return (
     <div className="mt-6 space-y-8">
       {notice && (
-        <p className="border-l-4 border-[var(--ink)] bg-[var(--paper-tint)] py-3 pl-4 text-sm">
+        <p className="bg-[var(--paper-tint)] py-3 pl-4 text-sm">
           {notice}
         </p>
       )}
@@ -172,7 +172,7 @@ export function ReviewQueue() {
         const isBusy = busy === a.assignmentId;
 
         return (
-          <article key={a.assignmentId} className="border-2 border-[var(--ink)] bg-[var(--paper-tint)] p-6">
+          <article key={a.assignmentId} className="bg-[var(--paper-tint)] p-6 rounded-xl">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <p className="text-[11px] uppercase tracking-[0.18em] text-[var(--accent-red)]">
                 Proposed: {VERDICT_LABEL[a.verdict] ?? a.verdict}
@@ -187,7 +187,7 @@ export function ReviewQueue() {
               {a.party ? ` · ${a.party}` : ""}
             </p>
 
-            <blockquote className="mt-2 border-l-4 border-[var(--ink)] pl-4 text-lg leading-snug">
+            <blockquote className="mt-2 pl-4 text-lg leading-snug">
               &ldquo;{a.verbatimQuote}&rdquo;
             </blockquote>
 
@@ -213,7 +213,7 @@ export function ReviewQueue() {
               <ul className="mt-2 space-y-2">
                 {a.evidence.map((e, i) => (
                   <li key={`${a.assignmentId}-${i}`}>
-                    <label className="flex cursor-pointer items-start gap-3 border border-[var(--rule-light)] p-3 text-sm">
+                    <label className="flex cursor-pointer items-start gap-3 p-3 text-sm ctl">
                       <input
                         type="radio"
                         name={`evidence-${a.assignmentId}`}
@@ -277,7 +277,7 @@ export function ReviewQueue() {
                   value={draft.basis}
                   onChange={(e) => setDraft({ basis: e.target.value })}
                   placeholder="Say which source settles this and why. A vote without a reason isn't a review."
-                  className="mt-1 w-full border-2 border-[var(--ink)] bg-[var(--paper)] px-3 py-2 text-sm outline-none focus:border-[var(--accent-red)]"
+                  className="mt-1 w-full px-3 py-2 text-sm outline-none rounded-2xl bg-[var(--surface)] shadow-[var(--shadow-1)]"
                 />
                 <p className="mt-1 text-xs text-[var(--ink-faint)]">
                   Nobody else&apos;s vote is shown until every reviewer has voted — so this is
@@ -297,7 +297,7 @@ export function ReviewQueue() {
                     type="button"
                     disabled={isBusy}
                     onClick={() => vote(a, "reject")}
-                    className="border-2 border-[var(--accent-red)] px-5 py-3 text-xs uppercase tracking-[0.16em] text-[var(--accent-red)] transition-colors hover:bg-[var(--accent-red)] hover:text-[var(--paper)] disabled:opacity-40"
+                    className="px-5 py-3 text-xs uppercase tracking-[0.16em] text-[var(--accent-red)] transition-colors hover:bg-[var(--accent-red)] hover:text-[var(--paper)] disabled:opacity-40 ctl"
                   >
                     Reject it
                   </button>
@@ -305,7 +305,7 @@ export function ReviewQueue() {
                     type="button"
                     disabled={isBusy}
                     onClick={() => vote(a, "more_evidence")}
-                    className="border-2 border-[var(--ink)] px-5 py-3 text-xs uppercase tracking-[0.16em] transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)] disabled:opacity-40"
+                    className="px-5 py-3 text-xs uppercase tracking-[0.16em] transition-colors disabled:opacity-40 ctl"
                   >
                     Not enough evidence
                   </button>

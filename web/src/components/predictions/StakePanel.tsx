@@ -61,7 +61,7 @@ export function StakePanel({ dao, proposalId, market }: StakePanelProps) {
 
   if (isSuccess) {
     return (
-      <div className="border border-[var(--rule-light)] p-3 text-center">
+      <div className="p-3 text-center bg-[var(--paper-tint)] rounded-xl">
         <p className="font-mono text-[11px] font-bold text-[var(--ink)]">
           Stake placed successfully.
         </p>
@@ -75,7 +75,7 @@ export function StakePanel({ dao, proposalId, market }: StakePanelProps) {
       <div className="flex gap-2">
         <button
           onClick={() => setSide("for")}
-          className={`flex-1 border py-1.5 font-mono text-[9px] uppercase tracking-wider transition-colors ${
+          className={`flex-1 py-1.5 font-mono text-[9px] uppercase tracking-wider transition-colors rounded-full ${
             side === "for"
               ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
               : "border-[var(--rule-light)] text-[var(--ink-faint)] hover:border-[var(--rule)]"
@@ -85,7 +85,7 @@ export function StakePanel({ dao, proposalId, market }: StakePanelProps) {
         </button>
         <button
           onClick={() => setSide("against")}
-          className={`flex-1 border py-1.5 font-mono text-[9px] uppercase tracking-wider transition-colors ${
+          className={`flex-1 py-1.5 font-mono text-[9px] uppercase tracking-wider transition-colors rounded-full ${
             side === "against"
               ? "border-[var(--accent-red)] bg-[var(--accent-red)] text-[var(--paper)]"
               : "border-[var(--rule-light)] text-[var(--ink-faint)] hover:border-[var(--rule)]"
@@ -102,14 +102,14 @@ export function StakePanel({ dao, proposalId, market }: StakePanelProps) {
           value={amount}
           onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
           placeholder="ETH amount"
-          className="w-full border border-[var(--rule-light)] bg-[var(--paper)] px-3 py-2 font-mono text-sm text-[var(--ink)] placeholder-[var(--ink-faint)] focus:border-[var(--rule)] focus:outline-none"
+          className="w-full px-3 py-2 font-mono text-sm text-[var(--ink)] placeholder-[var(--ink-faint)] focus:outline-none rounded-full bg-[var(--surface)] shadow-[var(--shadow-1)]"
         />
         <div className="mt-1 flex gap-1">
           {QUICK_AMOUNTS.map((qa) => (
             <button
               key={qa}
               onClick={() => setAmount(qa)}
-              className="border border-[var(--rule-light)] px-2 py-0.5 font-mono text-[8px] text-[var(--ink-faint)] transition-colors hover:border-[var(--rule)] hover:text-[var(--ink)]"
+              className="px-2 py-0.5 font-mono text-[8px] text-[var(--ink-faint)] transition-colors hover:text-[var(--ink)] ctl"
             >
               {qa}
             </button>
@@ -119,7 +119,7 @@ export function StakePanel({ dao, proposalId, market }: StakePanelProps) {
 
       {/* Payout preview */}
       {amountWei > BigInt(0) && (
-        <div className="border border-[var(--rule-light)] p-2 font-mono text-[9px]">
+        <div className="p-2 font-mono text-[9px] bg-[var(--paper-tint)] rounded-xl">
           <div className="flex justify-between">
             <span className="text-[var(--ink-faint)]">Potential payout:</span>
             <span className="font-bold text-[var(--ink)]">{formatEth(payout)}</span>
@@ -135,7 +135,7 @@ export function StakePanel({ dao, proposalId, market }: StakePanelProps) {
       <button
         onClick={handleStake}
         disabled={!amount || isPending || isConfirming}
-        className="w-full border border-[var(--rule)] bg-[var(--ink)] py-2 font-mono text-[9px] uppercase tracking-wider text-[var(--paper)] transition-colors hover:bg-[var(--paper)] hover:text-[var(--ink)] disabled:opacity-50"
+        className="w-full bg-[var(--ink)] py-2 font-mono text-[9px] uppercase tracking-wider text-[var(--paper)] transition-colors hover:bg-[var(--paper)] hover:text-[var(--ink)] disabled:opacity-50 rounded-full"
       >
         {isPending
           ? "Signing..."

@@ -31,7 +31,7 @@ export function NounCard({ noun }: { noun: NounMarketItem }) {
   const svgHtml = seed ? buildNounSvg(seed) : null;
 
   return (
-    <article className="group flex flex-col border border-[var(--rule-light)] bg-[var(--paper)] transition-colors hover:border-[var(--rule)]">
+    <article className="group flex flex-col transition-colors bg-[var(--paper-tint)] rounded-xl">
       {/* Noun image */}
       <Link href={`/nouns/${noun.nounId}`} className="block">
         <div className="relative aspect-square overflow-hidden bg-[var(--paper-dark)]">
@@ -70,7 +70,7 @@ export function NounCard({ noun }: { noun: NounMarketItem }) {
         )}
 
         {/* Actions */}
-        <div className="mt-auto flex items-center gap-2 border-t border-[var(--rule-light)] pt-2 mt-2">
+        <div className="mt-auto flex items-center gap-2 pt-2 mt-2">
           {noun.listedPriceEth && noun.orderHash ? (
             <NounsBuyButton
               orderHash={noun.orderHash}

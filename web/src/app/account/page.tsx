@@ -39,7 +39,7 @@ export default async function AccountPage({
 
   return (
     <main className="mx-auto w-full max-w-3xl px-5 py-12 sm:px-8 sm:py-16">
-      <header className="border-b-4 border-[var(--ink)] pb-4">
+      <header className="pb-4">
         <p className="text-[11px] uppercase tracking-[0.22em] text-[var(--accent-red)]">
           pooter.world
         </p>
@@ -51,7 +51,7 @@ export default async function AccountPage({
       {!account ? (
         <section className="mt-10">
           {error === "link_invalid" && (
-            <p className="mb-6 border-l-4 border-[var(--accent-red)] bg-[var(--paper-tint)] py-3 pl-4 text-sm leading-relaxed">
+            <p className="mb-6 bg-[var(--paper-tint)] py-3 pl-4 text-sm leading-relaxed">
               That sign-in link has expired or was already used. Request a new one below.
             </p>
           )}
@@ -66,7 +66,7 @@ export default async function AccountPage({
         <SignedIn account={account} />
       )}
 
-      <footer className="mt-14 border-t border-[var(--rule-light)] pt-5">
+      <footer className="mt-14 pt-5">
         <Link
           href="/"
           className="text-[11px] uppercase tracking-[0.16em] text-[var(--ink-faint)] underline underline-offset-4 transition-colors hover:text-[var(--accent-red)]"
@@ -97,7 +97,7 @@ async function SignedIn({
           <SignOutButton />
         </div>
 
-        <div className="mt-4 border-2 border-[var(--ink)] bg-[var(--paper-tint)] p-7">
+        <div className="mt-4 bg-[var(--paper-tint)] p-7 rounded-xl">
           <p className="text-[11px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
             MO balance
           </p>
@@ -120,7 +120,7 @@ async function SignedIn({
       {(ethClaim || account.legacyAddress) && (
         <section className="mt-8">
           <h2 className="font-headline text-lg">From the old platform</h2>
-          <dl className="mt-3 divide-y divide-[var(--rule-light)] border-y border-[var(--rule-light)]">
+          <dl className="mt-3">
             {ethClaim && (
               <div className="flex flex-wrap items-baseline justify-between gap-2 py-3">
                 <dt className="text-sm text-[var(--ink-light)]">
@@ -153,7 +153,7 @@ async function SignedIn({
             No movements recorded yet.
           </p>
         ) : (
-          <ul className="mt-3 divide-y divide-[var(--rule-light)] border-y border-[var(--rule-light)]">
+          <ul className="mt-3">
             {ledger.map((entry) => {
               const delta = Number.parseFloat(entry.delta);
               return (

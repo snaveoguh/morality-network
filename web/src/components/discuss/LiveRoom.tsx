@@ -87,9 +87,9 @@ export function LiveRoom({ entityHash, entityName }: LiveRoomProps) {
   }
 
   return (
-    <div className="flex h-full flex-col border-2 border-[var(--rule)] bg-[var(--paper)]">
+    <div className="card flex h-full flex-col">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-[var(--rule)] px-4 py-2">
+      <div className="flex items-center justify-between px-4 pt-4 pb-2">
         <div className="flex items-center gap-2">
           <h2 className="font-headline text-sm font-bold text-[var(--ink)]">
             {entityName || `Room ${entityHash.slice(0, 10)}...`}
@@ -97,7 +97,7 @@ export function LiveRoom({ entityHash, entityName }: LiveRoomProps) {
           <span className="flex items-center gap-1 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
             <span
               className={`inline-block h-1.5 w-1.5 rounded-full ${
-                connected ? "bg-green-500" : "bg-[var(--accent-red)]"
+                connected ? "bg-[var(--ink)]" : "bg-[var(--ink-faint)]"
               }`}
             />
             {connected ? "Live" : "Offline"}
@@ -125,7 +125,7 @@ export function LiveRoom({ entityHash, entityName }: LiveRoomProps) {
           {comments.map((c) => (
             <div
               key={c.id}
-              className="border-b border-[var(--rule-light)] pb-2"
+              className="rounded-xl bg-[var(--paper-tint)] px-3 py-2"
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -174,14 +174,14 @@ export function LiveRoom({ entityHash, entityName }: LiveRoomProps) {
 
       {/* Error */}
       {error && (
-        <div className="border-t border-[var(--accent-red)] bg-red-50 px-4 py-1 font-mono text-[9px] text-[var(--accent-red)]">
+        <div className="mx-4 mb-2 rounded-lg bg-[var(--paper-dark)] px-3 py-1.5 font-mono text-[9px] text-[var(--ink)]">
           {error}
         </div>
       )}
 
       {/* Input — full StructuredCommentForm with claims/evidence/sources */}
       {isConnected ? (
-        <div className="border-t border-[var(--rule)] px-4 py-2">
+        <div className="bg-[var(--paper-tint)] px-4 py-3">
           <StructuredCommentForm
             entityHash={entityHash as `0x${string}`}
             parentId={replyingTo ? BigInt(replyingTo.id) : undefined}
@@ -191,7 +191,7 @@ export function LiveRoom({ entityHash, entityName }: LiveRoomProps) {
           />
         </div>
       ) : (
-        <div className="border-t border-[var(--rule)] px-4 py-3 text-center font-body-serif text-sm italic text-[var(--ink-faint)]">
+        <div className="bg-[var(--paper-tint)] px-4 py-3 text-center font-body-serif text-sm italic text-[var(--ink-faint)]">
           Connect wallet to post.
         </div>
       )}

@@ -45,29 +45,29 @@ async function loadSnapshot(): Promise<SentimentSnapshot | null> {
 function SentimentFallback() {
   return (
     <div>
-      <div className="mb-6 border-b-2 border-[var(--rule)] pb-4">
-        <h1 className="font-headline text-3xl text-[var(--ink)]">
+      <div className="mb-5">
+        <h1 className="news-label text-[28px] leading-tight text-[var(--ink)] sm:text-[34px]">
           The Morality Index
         </h1>
-        <p className="mt-1 font-body-serif text-sm italic text-[var(--ink-light)]">
+        <p className="mt-1 text-sm leading-normal text-[var(--ink-light)]">
           A provisional world-state index, not divine truth: it scores how the
           news graph is interpreting harm, agency, truth clarity, and power
           asymmetry across markets and events.
         </p>
       </div>
 
-      <div className="mb-6 border border-[var(--rule-light)] p-4">
-        <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--ink-faint)]">
+      <div className="card card-pad mb-4">
+        <p className="text-[13px] text-[var(--ink-light)]">
           <span className="font-bold text-[var(--ink)]">Morality, defined</span>{" "}
           = {POOTER_SOUL_V1.moralityDefinition.summary}
         </p>
         <p className="mt-2 font-body-serif text-sm italic text-[var(--ink-light)]">
           {POOTER_SOUL_V1.moralityDefinition.longform}
         </p>
-        <div className="mt-3 grid gap-2 md:grid-cols-2">
+        <div className="mt-3 grid gap-2 @xl:grid-cols-2">
           {POOTER_SOUL_V1.moralityDefinition.axes.map((axis) => (
-            <div key={axis.key} className="border border-[var(--rule-light)] px-3 py-2">
-              <p className="font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--ink)]">
+            <div key={axis.key} className="rounded-xl bg-[var(--paper-tint)] px-3 py-2.5">
+              <p className="text-[13px] font-bold text-[var(--ink)]">
                 {axis.label}
               </p>
               <p className="mt-1 font-body-serif text-xs text-[var(--ink-light)]">
@@ -78,8 +78,8 @@ function SentimentFallback() {
         </div>
       </div>
 
-      <div className="border border-[var(--rule-light)] p-6 text-center">
-        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--accent-red)]">
+      <div className="card card-pad py-10 text-center">
+        <p className="news-label text-[20px] text-[var(--ink)]">
           Index Temporarily Unavailable
         </p>
         <p className="mt-2 font-body-serif text-sm text-[var(--ink-light)]">
@@ -103,16 +103,16 @@ export default async function SentimentPage() {
   return (
     <div>
       {/* Page header — newspaper style */}
-      <div className="mb-6 border-b-2 border-[var(--rule)] pb-4">
-        <h1 className="font-headline text-3xl text-[var(--ink)]">
+      <div className="mb-5">
+        <h1 className="news-label text-[28px] leading-tight text-[var(--ink)] sm:text-[34px]">
           The Morality Index
         </h1>
-        <p className="mt-1 font-body-serif text-sm italic text-[var(--ink-light)]">
+        <p className="mt-1 text-sm leading-normal text-[var(--ink-light)]">
           A provisional world-state index, not divine truth: it scores how the
           news graph is interpreting harm, agency, truth clarity, and power
           asymmetry across markets and events.
         </p>
-        <p className="mt-2 max-w-4xl font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--ink-faint)]">
+        <p className="mt-2 max-w-4xl text-[12px] text-[var(--ink-faint)]">
           Current build: canonical event corpus + market tape, computed from{" "}
           {snapshot.eventCount ?? snapshot.feedItemsScanned} clustered events
           distilled out of {snapshot.feedItemsScanned} raw articles. It is
@@ -121,45 +121,8 @@ export default async function SentimentPage() {
         </p>
       </div>
 
-      {/* Definition */}
-      <div className="mb-6 border border-[var(--rule-light)] p-4">
-        <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--ink-faint)]">
-          <span className="font-bold text-[var(--ink)]">Morality, defined</span>{" "}
-          = {POOTER_SOUL_V1.moralityDefinition.summary}
-        </p>
-        <p className="mt-2 font-body-serif text-sm italic text-[var(--ink-light)]">
-          {POOTER_SOUL_V1.moralityDefinition.longform}
-        </p>
-        <div className="mt-3 grid gap-2 md:grid-cols-2">
-          {POOTER_SOUL_V1.moralityDefinition.axes.map((axis) => (
-            <div key={axis.key} className="border border-[var(--rule-light)] px-3 py-2">
-              <p className="font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--ink)]">
-                {axis.label}
-              </p>
-              <p className="mt-1 font-body-serif text-xs text-[var(--ink-light)]">
-                {axis.description}
-              </p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Scoring methodology */}
-      <div className="mb-6 border border-[var(--rule-light)] p-4">
-        <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--ink-faint)]">
-          <span className="font-bold text-[var(--ink)]">Composite Score</span> ={" "}
-          Editorial Sentiment (30%) + Human Impact Severity (15%) + Coverage Velocity (15%) + Contradiction
-          Density (10%) + Market Movement (20%) + Bias Spread (10%)
-        </p>
-        <p className="mt-1 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
-          Sentiment and severity are scored by Claude AI (keyword fallback when unavailable).
-          Thematic topics redistribute market weight across editorial signals.
-          High severity events pull the index toward fear. High contradiction density dampens scores toward neutral.
-        </p>
-      </div>
-
       {/* Global index hero */}
-      <div className="mb-8">
+      <div className="mb-4">
         <GlobalIndexCard
           globalScore={snapshot.globalScore}
           globalTrend={snapshot.globalTrend}
@@ -172,9 +135,46 @@ export default async function SentimentPage() {
         />
       </div>
 
+      {/* Definition */}
+      <div className="card card-pad mb-4">
+        <p className="text-[13px] text-[var(--ink-light)]">
+          <span className="font-bold text-[var(--ink)]">Morality, defined</span>{" "}
+          = {POOTER_SOUL_V1.moralityDefinition.summary}
+        </p>
+        <p className="mt-2 font-body-serif text-sm italic text-[var(--ink-light)]">
+          {POOTER_SOUL_V1.moralityDefinition.longform}
+        </p>
+        <div className="mt-3 grid gap-2 @xl:grid-cols-2">
+          {POOTER_SOUL_V1.moralityDefinition.axes.map((axis) => (
+            <div key={axis.key} className="rounded-xl bg-[var(--paper-tint)] px-3 py-2.5">
+              <p className="text-[13px] font-bold text-[var(--ink)]">
+                {axis.label}
+              </p>
+              <p className="mt-1 font-body-serif text-xs text-[var(--ink-light)]">
+                {axis.description}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Scoring methodology */}
+      <div className="mb-6 rounded-[var(--radius-card)] bg-[var(--paper-tint)] px-4 py-3">
+        <p className="font-mono text-[11px] text-[var(--ink-light)]">
+          <span className="font-bold text-[var(--ink)]">Composite Score</span> ={" "}
+          Editorial Sentiment (30%) + Human Impact Severity (15%) + Coverage Velocity (15%) + Contradiction
+          Density (10%) + Market Movement (20%) + Bias Spread (10%)
+        </p>
+        <p className="mt-1 text-[11px] text-[var(--ink-faint)]">
+          Sentiment and severity are scored by Claude AI (keyword fallback when unavailable).
+          Thematic topics redistribute market weight across editorial signals.
+          High severity events pull the index toward fear. High contradiction density dampens scores toward neutral.
+        </p>
+      </div>
+
       {/* Topic grid */}
-      <div className="mb-6 border-b border-[var(--rule)] pb-2">
-        <h2 className="font-headline text-xl text-[var(--ink)]">
+      <div className="mb-3 px-1">
+        <h2 className="news-label text-[22px] leading-tight text-[var(--ink)]">
           Topic Breakdown
         </h2>
         <p className="mt-0.5 font-body-serif text-xs italic text-[var(--ink-light)]">

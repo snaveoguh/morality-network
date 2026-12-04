@@ -99,7 +99,7 @@ export function StructuredCommentForm({
 
   if (!isConnected) {
     return (
-      <p className="border border-[var(--rule-light)] p-4 text-center font-body-serif text-sm italic text-[var(--ink-faint)]">
+      <p className="rounded-xl bg-[var(--paper-tint)] p-4 text-center font-body-serif text-sm italic text-[var(--ink-faint)]">
         Connect your wallet to join the discussion.
       </p>
     );
@@ -114,18 +114,17 @@ export function StructuredCommentForm({
   ];
 
   return (
-    <div className={compact ? "" : "border border-[var(--rule-light)] p-3"}>
+    <div className={compact ? "" : "rounded-xl bg-[var(--paper-tint)] p-3"}>
       {/* Argument type selector -- pipe-separated */}
-      <div className="mb-2 flex items-center gap-0 font-mono text-[9px] uppercase tracking-wider">
-        {argTypes.map((at, i) => (
+      <div className="mb-2 flex flex-wrap items-center gap-1 font-mono text-[9px] uppercase tracking-wider">
+        {argTypes.map((at) => (
           <span key={at.value} className="flex items-center">
-            {i > 0 && <span className="mx-1.5 text-[var(--rule-light)]">|</span>}
             <button
               onClick={() => setArgumentType(at.value)}
-              className={`transition-colors ${
+              className={`rounded-full px-2.5 py-1 transition-colors ${
                 argumentType === at.value
-                  ? "font-bold text-[var(--ink)] underline underline-offset-2"
-                  : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
+                  ? "bg-[var(--ink)] font-bold text-[var(--paper)]"
+                  : "text-[var(--ink-faint)] hover:bg-[var(--paper-dark)] hover:text-[var(--ink)]"
               }`}
             >
               {at.label}
@@ -146,7 +145,7 @@ export function StructuredCommentForm({
           {onCancel && (
             <button
               onClick={onCancel}
-              className="font-bold text-[var(--accent-red)] transition-colors hover:text-[var(--ink)]"
+              className="font-bold text-[var(--ink)] transition-colors hover:text-[var(--ink)]"
             >
               Cancel
             </button>
@@ -163,7 +162,7 @@ export function StructuredCommentForm({
             ? `Enter your ${ArgumentType[argumentType].toLowerCase()}...`
             : "Share your thoughts onchain..."
         }
-        className="w-full resize-none border border-[var(--rule-light)] bg-[var(--paper)] p-2.5 font-body-serif text-sm text-[var(--ink)] placeholder-[var(--ink-faint)] focus:border-[var(--rule)] focus:outline-none"
+        className="w-full resize-none rounded-[var(--radius-ctl)] bg-[var(--surface)] p-3 font-body-serif text-sm text-[var(--ink)] shadow-[var(--shadow-1)] placeholder-[var(--ink-faint)] transition-shadow focus:shadow-[var(--shadow-2)] focus:outline-none"
         rows={compact ? 2 : 3}
         maxLength={2000}
       />
@@ -176,17 +175,17 @@ export function StructuredCommentForm({
             value={evidenceUrl}
             onChange={(e) => setEvidenceUrl(e.target.value)}
             placeholder="Paste evidence URL (https://...)"
-            className="w-full border border-[var(--rule-light)] bg-[var(--paper)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--ink)] placeholder-[var(--ink-faint)] focus:border-[var(--rule)] focus:outline-none"
+            className="w-full rounded-full bg-[var(--surface)] px-3.5 py-2 font-mono text-[11px] text-[var(--ink)] shadow-[var(--shadow-1)] placeholder-[var(--ink-faint)] transition-shadow focus:shadow-[var(--shadow-2)] focus:outline-none"
           />
           {parsedEvidence && (
             <div className="mt-1 flex items-center gap-2 font-mono text-[8px]">
               <span
                 className={`uppercase tracking-wider ${
                   parsedEvidence.qualityTier === "high"
-                    ? "text-green-700"
+                    ? "text-[var(--ink)]"
                     : parsedEvidence.qualityTier === "medium"
-                      ? "text-yellow-700"
-                      : "text-[var(--accent-red)]"
+                      ? "text-[var(--ink-light)]"
+                      : "text-[var(--ink-faint)]"
                 }`}
               >
                 {parsedEvidence.sourceType}
@@ -195,7 +194,7 @@ export function StructuredCommentForm({
                 Quality: {parsedEvidence.qualityTier}
               </span>
               {parsedEvidence.warnings.map((w, i) => (
-                <span key={i} className="text-[var(--accent-red)]">{w}</span>
+                <span key={i} className="text-[var(--ink)]">{w}</span>
               ))}
             </div>
           )}
@@ -210,7 +209,7 @@ export function StructuredCommentForm({
             value={referenceId}
             onChange={(e) => setReferenceId(e.target.value.replace(/\D/g, ""))}
             placeholder="Reference comment # (optional)"
-            className="w-full border border-[var(--rule-light)] bg-[var(--paper)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--ink)] placeholder-[var(--ink-faint)] focus:border-[var(--rule)] focus:outline-none"
+            className="w-full rounded-full bg-[var(--surface)] px-3.5 py-2 font-mono text-[11px] text-[var(--ink)] shadow-[var(--shadow-1)] placeholder-[var(--ink-faint)] transition-shadow focus:shadow-[var(--shadow-2)] focus:outline-none"
           />
         </div>
       )}
@@ -224,14 +223,14 @@ export function StructuredCommentForm({
         <button
           onClick={handleSubmit}
           disabled={!content.trim() || isPending || isConfirming}
-          className="border border-[var(--rule)] bg-[var(--ink)] px-3 py-1 font-mono text-[9px] uppercase tracking-wider text-[var(--paper)] transition-colors hover:bg-[var(--paper)] hover:text-[var(--ink)] disabled:opacity-50"
+          className="rounded-full bg-[var(--ink)] px-4 py-1.5 font-mono text-[9px] uppercase tracking-wider text-[var(--paper)] transition-opacity hover:opacity-85 disabled:opacity-50"
         >
           {isPending ? "Signing\u2026" : isConfirming ? "Confirming\u2026" : "Post Onchain"}
         </button>
       </div>
 
       {writeError && (
-        <p className="mt-1 font-mono text-[9px] text-[var(--accent-red)]">
+        <p className="mt-1 font-mono text-[9px] text-[var(--ink)]">
           {(writeError as { shortMessage?: string }).shortMessage || writeError.message}
         </p>
       )}

@@ -48,7 +48,7 @@ export default async function ReviewPage() {
 
       {profile ? (
         <>
-          <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2 border-y border-[var(--rule-light)] py-3 text-sm">
+          <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2 py-3 text-sm">
             <div>
               <dt className="text-[11px] uppercase tracking-[0.16em] text-[var(--ink-faint)]">
                 Reviews
@@ -86,14 +86,14 @@ export default async function ReviewPage() {
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <main className="mx-auto w-full max-w-3xl px-5 py-12 sm:px-8 sm:py-16">
-      <header className="border-b-4 border-[var(--ink)] pb-4">
+      <header className="pb-4">
         <p className="text-[11px] uppercase tracking-[0.22em] text-[var(--accent-red)]">
           The Claim Ledger
         </p>
         <h1 className="font-masthead mt-2 text-4xl leading-[0.95] sm:text-5xl">Review queue</h1>
       </header>
       {children}
-      <footer className="mt-14 border-t border-[var(--rule-light)] pt-5">
+      <footer className="mt-14 pt-5">
         <Link
           href="/ledger"
           className="text-[11px] uppercase tracking-[0.16em] text-[var(--ink-faint)] underline underline-offset-4 transition-colors hover:text-[var(--accent-red)]"

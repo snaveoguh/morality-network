@@ -69,29 +69,28 @@ export function LeaderboardTable({ entries }: LeaderboardTableProps) {
         Tap any row to rate it onchain.
       </p>
 
-      <div className="mb-5 flex items-center gap-0 font-mono text-[10px] uppercase tracking-wider">
-        {FILTERS.map((f, i) => (
-          <span key={f.value} className="flex items-center">
-            {i > 0 && <span className="mx-1.5 text-[var(--rule-light)]">|</span>}
-            <button
+      <div className="mb-5 flex flex-wrap items-center gap-1.5 text-[12px]">
+        {FILTERS.map((f) => (
+          <button
+            key={f.value}
               onClick={() => setFilter(f.value)}
-              className={`transition-colors ${
-                filter === f.value
-                  ? "font-bold text-[var(--ink)] underline underline-offset-4 decoration-[var(--rule)]"
-                  : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
-              }`}
+            aria-pressed={filter === f.value}
+            className={`h-8 rounded-full px-3.5 transition-colors ${
+              filter === f.value
+                ? "bg-[var(--ink)] text-[var(--paper)]"
+                : "ctl text-[var(--ink-light)]"
+            }`}
             >
               {f.label}
             </button>
-          </span>
         ))}
         <span className="ml-auto text-[var(--ink-faint)]">{filtered.length} tracked</span>
       </div>
 
-      <div className="overflow-x-auto border-t-2 border-[var(--rule)]">
+      <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
-            <tr className="border-b-2 border-[var(--rule)]">
+            <tr className="">
               <th className={TH}>Name</th>
               <th className={TH}>Bias</th>
               <th className={TH}>Factuality</th>
@@ -104,7 +103,7 @@ export function LeaderboardTable({ entries }: LeaderboardTableProps) {
               return (
                 <tr
                   key={entry.entityHash}
-                  className="border-b border-[var(--rule-light)] transition-colors hover:bg-[var(--paper-dark)]"
+                  className="transition-colors hover:bg-[var(--paper-dark)]"
                 >
                   <td className="px-3 py-2.5">
                     <Link href={buildEntityHref(entry)} className="group flex items-center gap-2">

@@ -50,7 +50,7 @@ export function PepeMarketplace() {
   return (
     <div>
       {/* ── Masthead ── */}
-      <div className="mb-6 border-b-2 border-[var(--rule)] pb-4">
+      <div className="mb-6 pb-4">
         <h1 className="font-headline text-4xl sm:text-5xl text-[var(--ink)]">
           Rare Pepe Exchange
         </h1>
@@ -61,7 +61,7 @@ export function PepeMarketplace() {
       </div>
 
       {/* ── Filters ── */}
-      <div className="mb-4 flex flex-wrap items-center gap-0 border-b border-[var(--rule-light)] pb-3 font-mono text-[10px] uppercase tracking-wider">
+      <div className="mb-4 flex flex-wrap items-center gap-0 pb-3 font-mono text-[10px] uppercase tracking-wider">
         {/* Series */}
         <span className="mr-2 shrink-0 text-[var(--ink-faint)]">Series</span>
         <button
@@ -139,7 +139,7 @@ export function PepeMarketplace() {
           {Array.from({ length: 12 }).map((_, i) => (
             <div
               key={i}
-              className="aspect-square animate-pulse border border-[var(--rule-light)] bg-[var(--paper-dark)]"
+              className="aspect-square animate-pulse bg-[var(--paper-dark)] rounded-xl"
             />
           ))}
         </div>

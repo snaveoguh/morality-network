@@ -94,7 +94,7 @@ export function LogViewer() {
   return (
     <div className="space-y-3">
       {/* ── Toolbar ───────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center gap-3 border border-[var(--rule-light)] p-2">
+      <div className="flex flex-wrap items-center gap-3 p-2 bg-[var(--paper-tint)] rounded-xl">
         <span
           className={`font-mono text-[9px] uppercase tracking-[0.2em] ${
             status === "live"
@@ -126,7 +126,7 @@ export function LogViewer() {
         <select
           value={sourceFilter}
           onChange={(e) => setSourceFilter(e.target.value)}
-          className="border border-[var(--rule-light)] bg-transparent px-2 py-1 font-mono text-[9px] uppercase tracking-[0.15em] text-[var(--ink-light)]"
+          className="px-2 py-1 font-mono text-[9px] uppercase tracking-[0.15em] text-[var(--ink-light)] rounded-full bg-[var(--surface)] shadow-[var(--shadow-1)]"
         >
           <option value="">All sources</option>
           {sources.map((s) => (
@@ -172,7 +172,7 @@ export function LogViewer() {
       {/* ── Log lines ─────────────────────────────────────── */}
       <div
         ref={scrollRef}
-        className="h-[60vh] overflow-y-auto border border-[var(--rule-light)] bg-[var(--paper)] p-2 font-mono text-[10px] leading-relaxed"
+        className="h-[60vh] overflow-y-auto p-2 font-mono text-[10px] leading-relaxed bg-[var(--paper-tint)] rounded-xl"
       >
         {filtered.length === 0 ? (
           <p className="text-[var(--ink-faint)]">
@@ -206,7 +206,7 @@ function LogLine({ entry }: { entry: AgentLogEntry }) {
 
   return (
     <div
-      className={`group border-b border-dashed border-[var(--rule-light)]/40 py-0.5 ${
+      className={`group py-0.5 ${
         hasMeta ? "cursor-pointer hover:bg-[var(--paper-tint)]" : ""
       }`}
       onClick={() => hasMeta && setExpanded((v) => !v)}

@@ -19,7 +19,7 @@ const colors: Record<EntityType, string> = {
 export function EntityBadge({ entityType }: EntityBadgeProps) {
   return (
     <span
-      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${colors[entityType]}`}
+      className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium bg-[var(--paper-tint)] ${colors[entityType]}`}
     >
       {entityTypeLabel(entityType)}
     </span>

@@ -104,7 +104,7 @@ export default function EquityCurve({ data }: EquityCurveProps) {
 
   if (!hasData) {
     return (
-      <div className="flex h-full w-full items-center justify-center border border-[var(--rule-light)]">
+      <div className="flex h-full w-full items-center justify-center bg-[var(--paper-tint)] rounded-xl">
         <div className="text-center">
           <div className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--ink-faint)]">
             No Trade Data

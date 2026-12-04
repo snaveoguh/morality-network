@@ -144,7 +144,7 @@ export function UnifiedFeed({
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-3 font-mono text-[10px] uppercase tracking-wider">
-        <span className="flex items-center gap-1.5 border border-[var(--rule-light)] px-3 py-1.5">
+        <span className="flex items-center gap-1.5 rounded-full bg-[var(--surface)] px-3 py-1.5 shadow-[var(--shadow-1)]">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--ink)]" />
           <span className="font-bold text-[var(--ink)]">{activeCount} Active</span>
         </span>
@@ -153,7 +153,7 @@ export function UnifiedFeed({
         </span>
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center gap-0 border-b border-[var(--rule-light)] pb-3 font-mono text-[10px] uppercase tracking-wider">
+      <div className="mb-4 flex flex-wrap items-center gap-1.5 text-[12px]">
         {(
           [
             ["all", "All"],
@@ -161,20 +161,19 @@ export function UnifiedFeed({
             ["lilnouns", "Lil Nouns"],
             ["snapshot", "DAOs"],
           ] as const
-        ).map(([value, label], index) => (
-          <span key={value} className="flex items-center">
-            {index > 0 && <span className="mx-1.5 text-[var(--rule-light)]">|</span>}
-            <button
-              onClick={() => setFilter(value)}
-              className={`transition-colors ${
-                filter === value
-                  ? "font-bold text-[var(--ink)] underline underline-offset-4 decoration-[var(--rule)]"
-                  : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
-              }`}
-            >
-              {label}
-            </button>
-          </span>
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            onClick={() => setFilter(value)}
+            aria-pressed={filter === value}
+            className={`h-8 rounded-full px-3 transition-colors ${
+              filter === value
+                ? "bg-[var(--ink)] text-[var(--paper)]"
+                : "ctl text-[var(--ink-light)]"
+            }`}
+          >
+            {label}
+          </button>
         ))}
 
         <input
@@ -182,11 +181,11 @@ export function UnifiedFeed({
           placeholder="Search..."
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          className="ml-auto border border-[var(--rule-light)] bg-[var(--paper)] px-3 py-1.5 font-mono text-[10px] text-[var(--ink)] placeholder-[var(--ink-faint)] outline-none transition-colors focus:border-[var(--rule)]"
+          className="ml-auto h-9 w-full rounded-full bg-[var(--surface)] px-4 text-[13px] text-[var(--ink)] shadow-[var(--shadow-1)] outline-none transition-shadow placeholder:text-[var(--ink-faint)] focus:shadow-[var(--shadow-2)] sm:w-56"
         />
       </div>
 
-      <div className="border-t-2 border-[var(--rule)]">
+      <div className="card">
         {filtered.length === 0 ? (
           <div className="py-12 text-center font-body-serif text-sm italic text-[var(--ink-faint)]">
             No proposals found.
@@ -206,7 +205,7 @@ function FeedRow({ item }: { item: FeedItem }) {
 
   return (
     <Link href={href}>
-      <div className="group flex items-center gap-4 border-b border-[var(--rule-light)] px-4 py-3 transition-colors hover:bg-[var(--paper-dark)]">
+      <div className="group flex items-center gap-4 px-4 py-3 transition-colors hover:bg-[var(--paper-tint)]">
         <img
           src={item.daoLogo}
           alt={item.dao}

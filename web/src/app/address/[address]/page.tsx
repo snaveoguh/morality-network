@@ -112,7 +112,7 @@ export default function AddressPage() {
             <img
               src={ensAvatar}
               alt=""
-              className="mt-0.5 h-10 w-10 rounded-full border border-[var(--rule-light)] object-cover"
+              className="mt-0.5 h-10 w-10 rounded-full object-cover bg-[var(--paper-tint)]"
             />
           )}
 
@@ -123,7 +123,7 @@ export default function AddressPage() {
                 {displayName ?? shortAddr}
               </h1>
               <span
-                className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase tracking-[0.2em] ${
+                className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase tracking-[0.2em] bg-[var(--paper-tint)] ${
                   isContract
                     ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
                     : "border-[var(--rule)] bg-[var(--paper-dark)] text-[var(--ink-light)]"
@@ -151,7 +151,7 @@ export default function AddressPage() {
       </div>
 
       {/* Divider */}
-      <div className="mt-3 border-t border-[var(--rule)]" />
+      <div className="mt-3" />
 
       {/* Overview — additional tabs (Read / Interact / Code / Activity) will
           land here once the corresponding components are built. */}

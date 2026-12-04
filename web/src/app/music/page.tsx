@@ -11,7 +11,7 @@ export default function MusicPage() {
   return (
     <main className="mx-auto max-w-4xl px-4 py-8">
       {/* Header */}
-      <header className="mb-8 border-b border-[var(--rule)] pb-6">
+      <header className="mb-8 pb-6">
         <p className="mb-1 font-mono text-[9px] uppercase tracking-[0.24em] text-[var(--ink-faint)]">
           Music &middot; Discovery
         </p>

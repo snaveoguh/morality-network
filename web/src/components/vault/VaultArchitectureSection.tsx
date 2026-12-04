@@ -148,7 +148,7 @@ export function VaultArchitectureSection() {
     <div className="space-y-10">
       {/* Capital Sleeves */}
       <section>
-        <h2 className="mb-4 border-b-2 border-[var(--rule)] pb-2 font-headline text-xl tracking-wide">
+        <h2 className="mb-4 pb-2 font-headline text-xl tracking-wide">
           Capital Allocation Sleeves
         </h2>
         <p className="mb-4 font-body-serif text-sm leading-relaxed text-[var(--ink-light)]">
@@ -162,7 +162,7 @@ export function VaultArchitectureSection() {
             { label: "Bridge", color: "border-amber-700 text-amber-700", desc: "In transit between Base and Arbitrum. Tracked by BridgeRouter state machine." },
             { label: "Strategy", color: "border-red-700 text-red-700", desc: "Deployed to HyperLiquid via hot wallet. Illiquid until strategy returns." },
           ].map((s) => (
-            <div key={s.label} className={`border-2 ${s.color} p-4`}>
+            <div key={s.label} className={`bg-[var(--paper-tint)] rounded-xl ${s.color} p-4`}>
               <div className={`mb-2 font-headline text-sm uppercase tracking-widest ${s.color}`}>
                 {s.label}
               </div>
@@ -176,13 +176,13 @@ export function VaultArchitectureSection() {
 
       {/* Smart Contracts Table */}
       <section>
-        <h2 className="mb-4 border-b-2 border-[var(--rule)] pb-2 font-headline text-xl tracking-wide">
+        <h2 className="mb-4 pb-2 font-headline text-xl tracking-wide">
           Smart Contracts
         </h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead>
-              <tr className="border-b-2 border-[var(--ink)]">
+              <tr className="">
                 <th className="py-2 pr-4 font-mono text-[9px] uppercase tracking-widest text-[var(--ink-faint)]">Contract</th>
                 <th className="py-2 pr-4 font-mono text-[9px] uppercase tracking-widest text-[var(--ink-faint)]">Chain</th>
                 <th className="py-2 pr-4 font-mono text-[9px] uppercase tracking-widest text-[var(--ink-faint)]">Sleeve</th>
@@ -191,7 +191,7 @@ export function VaultArchitectureSection() {
             </thead>
             <tbody>
               {CONTRACTS.map((c) => (
-                <tr key={c.name} className="border-b border-[var(--rule-light)]">
+                <tr key={c.name} className="">
                   <td className="py-2.5 pr-4">
                     <span className="font-mono text-xs font-bold" style={{ color: c.color }}>
                       {c.name}
@@ -215,7 +215,7 @@ export function VaultArchitectureSection() {
 
       {/* Trust Model */}
       <section>
-        <h2 className="mb-4 border-b-2 border-[var(--rule)] pb-2 font-headline text-xl tracking-wide">
+        <h2 className="mb-4 pb-2 font-headline text-xl tracking-wide">
           Trust Model &amp; Privileged Roles
         </h2>
         <p className="mb-4 font-body-serif text-sm leading-relaxed text-[var(--ink-light)]">
@@ -225,13 +225,13 @@ export function VaultArchitectureSection() {
         </p>
         <div className="space-y-3">
           {ROLES.map((r) => (
-            <div key={r.role} className="flex items-start gap-4 border-b border-[var(--rule-light)] pb-3">
+            <div key={r.role} className="flex items-start gap-4 pb-3">
               <div className="flex w-32 shrink-0 items-center gap-2">
                 <span className="font-mono text-xs font-bold text-[var(--ink)]">{r.role}</span>
               </div>
               <div className="shrink-0">
                 <span
-                  className={`inline-block rounded border px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider ${
+                  className={`inline-block rounded px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider bg-[var(--paper-tint)] ${
                     r.trust === "Critical"
                       ? "border-red-700 text-red-700"
                       : r.trust === "Full admin"
@@ -254,7 +254,7 @@ export function VaultArchitectureSection() {
 
       {/* Solana Programs */}
       <section>
-        <h2 className="mb-4 border-b-2 border-[var(--rule)] pb-2 font-headline text-xl tracking-wide">
+        <h2 className="mb-4 pb-2 font-headline text-xl tracking-wide">
           Solana Programs
         </h2>
         <p className="mb-4 font-body-serif text-sm leading-relaxed text-[var(--ink-light)]">
@@ -262,10 +262,10 @@ export function VaultArchitectureSection() {
           The Solana program underwent the same security audit process as the EVM contracts.
         </p>
         {SOLANA_PROGRAMS.map((p) => (
-          <div key={p.name} className="border-2 border-[var(--rule)] p-4">
+          <div key={p.name} className="p-4 bg-[var(--paper-tint)] rounded-xl">
             <div className="mb-1 flex items-center gap-3">
               <span className="font-mono text-xs font-bold text-[var(--ink)]">{p.name}</span>
-              <span className="rounded border border-[var(--rule-light)] px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
+              <span className="rounded px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)] bg-[var(--paper-tint)]">
                 {p.chain} &middot; {p.status}
               </span>
             </div>
@@ -274,7 +274,7 @@ export function VaultArchitectureSection() {
             </p>
             <div className="flex flex-wrap gap-1.5">
               {p.modules.map((m) => (
-                <span key={m} className="border border-[var(--rule-light)] px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
+                <span key={m} className="px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)] bg-[var(--paper-tint)] rounded-xl">
                   {m}
                 </span>
               ))}
@@ -285,7 +285,7 @@ export function VaultArchitectureSection() {
 
       {/* Audit Summary */}
       <section>
-        <h2 className="mb-4 border-b-2 border-[var(--rule)] pb-2 font-headline text-xl tracking-wide">
+        <h2 className="mb-4 pb-2 font-headline text-xl tracking-wide">
           Security Audit &amp; Hardening
         </h2>
         <p className="mb-4 font-body-serif text-sm leading-relaxed text-[var(--ink-light)]">
@@ -320,7 +320,7 @@ export function VaultArchitectureSection() {
         </div>
 
         {/* Critical fixes */}
-        <div className="mb-4 border-2 border-emerald-700 p-4">
+        <div className="mb-4 border-emerald-700 p-4 bg-[var(--paper-tint)] rounded-xl">
           <div className="mb-2 font-mono text-[9px] uppercase tracking-widest text-emerald-700">
             Critical Fixes Applied
           </div>
@@ -335,7 +335,7 @@ export function VaultArchitectureSection() {
         </div>
 
         {/* High fixes */}
-        <div className="mb-4 border-2 border-[var(--rule)] p-4">
+        <div className="mb-4 p-4 bg-[var(--paper-tint)] rounded-xl">
           <div className="mb-2 font-mono text-[9px] uppercase tracking-widest text-[var(--ink-faint)]">
             High Severity Fixes
           </div>
@@ -350,7 +350,7 @@ export function VaultArchitectureSection() {
         </div>
 
         {/* Remaining risks */}
-        <div className="border-2 border-[var(--rule)] p-4">
+        <div className="p-4 bg-[var(--paper-tint)] rounded-xl">
           <div className="mb-2 font-mono text-[9px] uppercase tracking-widest text-[var(--ink-faint)]">
             Remaining Architectural Risks (Pre-Mainnet)
           </div>
@@ -364,7 +364,7 @@ export function VaultArchitectureSection() {
           </ul>
         </div>
 
-        <div className="mt-4 border border-[var(--rule-light)] bg-[var(--paper)] p-4">
+        <div className="mt-4 p-4 bg-[var(--paper-tint)] rounded-xl">
           <p className="font-body-serif text-xs italic leading-relaxed text-[var(--ink-faint)]">
             This was an automated static analysis, not a formal audit by a professional security firm.
             All critical and high findings have been patched. Before deploying contracts that manage real

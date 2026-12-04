@@ -1,13 +1,13 @@
 /** CSS/SVG flow diagram showing vault fund path: Base → Arbitrum → HyperLiquid */
 
 const BOX =
-  "border-2 border-[var(--ink)] bg-[var(--paper)] px-4 py-3 text-center transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)]";
+  "px-4 py-3 text-center transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)] bg-[var(--paper-tint)] rounded-xl";
 const BOX_ACCENT =
-  "border-2 border-[var(--accent-red)] bg-[var(--paper)] px-4 py-3 text-center transition-colors hover:bg-[var(--accent-red)] hover:text-[var(--paper)]";
+  "px-4 py-3 text-center transition-colors hover:bg-[var(--accent-red)] hover:text-[var(--paper)] bg-[var(--paper-tint)] rounded-xl";
 const LABEL = "font-headline text-sm tracking-wide";
 const SUB = "font-mono text-[9px] uppercase tracking-widest text-[var(--ink-faint)] mt-1";
-const ARROW = "mx-auto flex h-8 w-px border-l-2 border-dashed border-[var(--ink-faint)]";
-const ARROW_H = "flex h-px w-8 border-t-2 border-dashed border-[var(--ink-faint)]";
+const ARROW = "mx-auto flex h-8 w-px";
+const ARROW_H = "flex h-px w-8";
 
 function ArrowDown() {
   return (
@@ -48,7 +48,7 @@ export function VaultFlowDiagram() {
             <div className={LABEL}>Morpho Reserve</div>
             <div className={SUB}>Idle yield (ERC-4626)</div>
           </div>
-          <div className="mt-2 rounded border border-[var(--rule-light)] px-3 py-1.5">
+          <div className="mt-2 rounded px-3 py-1.5 bg-[var(--paper-tint)]">
             <span className="font-mono text-[9px] uppercase tracking-wider text-blue-700">
               Reserve sleeve
             </span>
@@ -64,16 +64,16 @@ export function VaultFlowDiagram() {
 
           {/* Sleeve indicators */}
           <div className="mt-3 flex flex-wrap justify-center gap-2">
-            <span className="rounded border border-emerald-700 px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-emerald-700">
+            <span className="rounded border-emerald-700 px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-emerald-700 bg-[var(--paper-tint)]">
               Liquid
             </span>
-            <span className="rounded border border-blue-700 px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-blue-700">
+            <span className="rounded border-blue-700 px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-blue-700 bg-[var(--paper-tint)]">
               Reserve
             </span>
-            <span className="rounded border border-amber-700 px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-amber-700">
+            <span className="rounded border-amber-700 px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-amber-700 bg-[var(--paper-tint)]">
               Bridge
             </span>
-            <span className="rounded border border-red-700 px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-red-700">
+            <span className="rounded border-red-700 px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-red-700 bg-[var(--paper-tint)]">
               Strategy
             </span>
           </div>
@@ -85,7 +85,7 @@ export function VaultFlowDiagram() {
             <div className={LABEL}>NAV Reporter</div>
             <div className={SUB}>Daily share price oracle</div>
           </div>
-          <div className="mt-2 rounded border border-[var(--rule-light)] px-3 py-1.5">
+          <div className="mt-2 rounded px-3 py-1.5 bg-[var(--paper-tint)]">
             <span className="font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">
               Reconciliation
             </span>
@@ -139,7 +139,7 @@ export function VaultFlowDiagram() {
       </div>
 
       {/* Return path annotation */}
-      <div className="mt-6 border-t-2 border-dashed border-[var(--rule-light)] pt-4 text-center">
+      <div className="mt-6 pt-4 text-center">
         <span className="font-mono text-[9px] uppercase tracking-widest text-[var(--ink-faint)]">
           &#8593; Returns flow back: HL &rarr; Escrow &rarr; Bridge &rarr; Vault &rarr; NAV settlement &rarr; Share price update
         </span>

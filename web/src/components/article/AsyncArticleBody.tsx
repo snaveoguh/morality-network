@@ -148,8 +148,8 @@ export async function AsyncArticleBody({ hash }: { hash: string }) {
 
   if (!primary) {
     return (
-      <section className="mx-auto max-w-4xl py-10">
-        <div className="border-b border-[var(--rule)] pb-4">
+      <section className="mx-auto max-w-3xl space-y-4 py-6">
+        <div className="card card-pad">
           <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[var(--ink-faint)]">
             Not Yet Archived
           </p>
@@ -175,7 +175,7 @@ export async function AsyncArticleBody({ hash }: { hash: string }) {
             </Link>
           </div>
         </div>
-        <div className="mt-8 border border-[var(--rule-light)] p-4">
+        <div className="card card-pad">
           <CommentThread entityHash={hash as `0x${string}`} />
         </div>
       </section>
@@ -237,8 +237,8 @@ export async function AsyncArticleBody({ hash }: { hash: string }) {
     });
 
     return (
-      <section className="mx-auto max-w-3xl py-10">
-        <div className="border-b-2 border-[var(--rule)] pb-4 mb-6">
+      <section className="mx-auto max-w-3xl space-y-4 py-6">
+        <div className="card card-pad">
           <div className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
             <span className="article-kicker">{primary.category}</span>
             <span className="mx-2">&middot;</span>

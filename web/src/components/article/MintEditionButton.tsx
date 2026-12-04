@@ -93,7 +93,7 @@ export function MintEditionButton({
           href={`https://basescan.org/token/${POOTER_EDITIONS_ADDRESS}?a=${editionNumber}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-mono text-[9px] uppercase tracking-wider text-[var(--accent-red)] underline underline-offset-2 hover:text-[var(--ink)]"
+          className="font-mono text-[9px] uppercase tracking-wider text-[var(--ink)] underline underline-offset-2 hover:text-[var(--ink)]"
         >
           View &rsaquo;
         </a>
@@ -112,7 +112,7 @@ export function MintEditionButton({
           href={`https://sepolia.basescan.org/tx/${txHash}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-mono text-[9px] uppercase tracking-wider text-[var(--accent-red)] underline underline-offset-2 hover:text-[var(--ink)]"
+          className="font-mono text-[9px] uppercase tracking-wider text-[var(--ink)] underline underline-offset-2 hover:text-[var(--ink)]"
         >
           Basescan &rsaquo;
         </a>
@@ -156,12 +156,12 @@ export function MintEditionButton({
     <div className="flex items-center gap-2">
       <button
         onClick={handleMint}
-        className="border border-[var(--ink)] px-3 py-1 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--ink)] transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)]"
+        className="rounded-full bg-[var(--ink)] px-4 py-1.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--paper)] transition-opacity hover:opacity-85"
       >
         Mint Edition #{editionNumber}
       </button>
       {writeError && (
-        <span className="font-mono text-[9px] text-[var(--accent-red)]">
+        <span className="font-mono text-[9px] text-[var(--ink)]">
           {writeError.message.slice(0, 60)}
         </span>
       )}

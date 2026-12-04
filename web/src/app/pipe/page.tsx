@@ -267,7 +267,7 @@ export default function PipePage() {
   return (
     <div className="min-h-screen bg-[var(--paper)]">
       {/* ─── Top Metrics Strip ─── */}
-      <div className="border-b border-[var(--rule)] bg-[var(--paper-dark)]">
+      <div className="bg-[var(--paper-dark)]">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between px-4 py-1.5">
           <div className="flex items-center gap-2">
             <PulseIndicator />
@@ -294,7 +294,7 @@ export default function PipePage() {
       </div>
 
       {/* ─── Equity Curve + Globe ─── */}
-      <div className="border-b border-[var(--rule)]">
+      <div className="">
         <div className="mx-auto max-w-[1600px] px-4 py-2">
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             {/* Left: Equity info + chart */}
@@ -314,7 +314,7 @@ export default function PipePage() {
                 <button
                   type="button"
                   onClick={refresh}
-                  className="border border-[var(--rule)] px-3 py-1 font-mono text-[8px] uppercase tracking-[0.16em] text-[var(--ink-faint)] transition-colors hover:bg-[var(--paper-dark)] hover:text-[var(--ink)]"
+                  className="px-3 py-1 font-mono text-[8px] uppercase tracking-[0.16em] text-[var(--ink-faint)] transition-colors hover:text-[var(--ink)] ctl"
                 >
                   Refresh
                 </button>
@@ -340,7 +340,7 @@ export default function PipePage() {
       {/* ─── 3-Column Dashboard ─── */}
       <div className="mx-auto grid max-w-[1600px] grid-cols-1 gap-0 lg:grid-cols-3">
         {/* Column 1: Scan Log */}
-        <div className="border-r border-[var(--rule-light)] lg:border-r">
+        <div className="">
           <PanelHeader title="Scan Log" subtitle={`${feed.length} items scanned`} />
           <div className="h-[calc(100vh-380px)] overflow-y-auto px-3 py-2 space-y-1">
             {feed.map((item, i) => (
@@ -348,7 +348,7 @@ export default function PipePage() {
             ))}
             {events.length > 0 && (
               <>
-                <div className="border-t border-[var(--rule-light)] pt-2 mt-2">
+                <div className="pt-2 mt-2">
                   <div className="font-mono text-[7px] uppercase tracking-[0.2em] text-[var(--ink-faint)] mb-1">
                     Agent Bus
                   </div>
@@ -362,7 +362,7 @@ export default function PipePage() {
         </div>
 
         {/* Column 2: Signals + Narratives */}
-        <div className="border-r border-[var(--rule-light)]">
+        <div className="">
           <PanelHeader title="Edge Scanner" subtitle={`${signals.length} signals / ${clusters.length} clusters`} />
           <div className="h-[calc(100vh-380px)] overflow-y-auto px-3 py-2 space-y-1">
             {signals.map((sig, i) => (
@@ -370,7 +370,7 @@ export default function PipePage() {
             ))}
             {deliberations.length > 0 && (
               <>
-                <div className="border-t border-[var(--rule-light)] pt-2 mt-2">
+                <div className="pt-2 mt-2">
                   <div className="font-mono text-[7px] uppercase tracking-[0.2em] text-[var(--ink-faint)] mb-1">
                     Council Deliberation
                   </div>
@@ -382,7 +382,7 @@ export default function PipePage() {
             )}
             {clusters.length > 0 && (
               <>
-                <div className="border-t border-[var(--rule-light)] pt-2 mt-2">
+                <div className="pt-2 mt-2">
                   <div className="font-mono text-[7px] uppercase tracking-[0.2em] text-[var(--ink-faint)] mb-1">
                     Emerging Narratives
                   </div>
@@ -406,7 +406,7 @@ export default function PipePage() {
               <PositionEntry key={`open-${i}`} position={pos} />
             ))}
             {openPositions.length === 0 && (
-              <div className="border border-[var(--rule-light)] p-3 text-center">
+              <div className="p-3 text-center bg-[var(--paper-tint)] rounded-xl">
                 <span className="font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
                   Flat — Awaiting Signal Consensus
                 </span>
@@ -416,7 +416,7 @@ export default function PipePage() {
             {/* Closed trades */}
             {closedPositions.length > 0 && (
               <>
-                <div className="border-t border-[var(--rule-light)] pt-2 mt-3">
+                <div className="pt-2 mt-3">
                   <div className="font-mono text-[7px] uppercase tracking-[0.2em] text-[var(--ink-faint)] mb-1">
                     Recent Closed ({closedPositions.length})
                   </div>
@@ -430,7 +430,7 @@ export default function PipePage() {
             {/* Agents strip */}
             {agents.length > 0 && (
               <>
-                <div className="border-t border-[var(--rule-light)] pt-2 mt-3">
+                <div className="pt-2 mt-3">
                   <div className="font-mono text-[7px] uppercase tracking-[0.2em] text-[var(--ink-faint)] mb-1">
                     Agents ({agents.length})
                   </div>
@@ -473,7 +473,7 @@ function PulseIndicator() {
 
 function PanelHeader({ title, subtitle }: { title: string; subtitle: string }) {
   return (
-    <div className="sticky top-9 z-10 border-b border-[var(--rule)] bg-[var(--paper)] px-3 py-2">
+    <div className="sticky top-9 z-10 bg-[var(--paper)] px-3 py-2">
       <div className="flex items-center justify-between">
         <span className="font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--ink)]">
           {title}
@@ -532,7 +532,7 @@ function SignalEntry({ signal }: { signal: TradingSignal }) {
   const isBullish = signal.direction === "bullish";
   const color = isBullish ? "var(--accent-green)" : "var(--accent-red)";
   return (
-    <div className="flex items-center gap-2 py-1 border-b border-[var(--rule-light)] last:border-0">
+    <div className="flex items-center gap-2 py-1">
       <span className="font-mono text-[9px] font-bold uppercase" style={{ color }}>
         {isBullish ? "LONG" : "SHRT"}
       </span>
@@ -548,7 +548,7 @@ function SignalEntry({ signal }: { signal: TradingSignal }) {
 function NarrativeEntry({ cluster }: { cluster: SwarmCluster }) {
   const hasConflict = cluster.contradictionFlags.length > 0;
   return (
-    <div className="py-1 border-b border-[var(--rule-light)] last:border-0">
+    <div className="py-1">
       <div className="font-mono text-[8px] leading-tight text-[var(--ink)]">
         {cluster.canonicalClaim.slice(0, 120)}{cluster.canonicalClaim.length > 120 ? "..." : ""}
       </div>
@@ -574,7 +574,7 @@ function DeliberationCard({ deliberation: d }: { deliberation: DeliberationData 
   const qualityPct = Math.round(d.winningThesis.argumentQuality * 100);
 
   return (
-    <div className="border border-[var(--rule-light)] p-2 mb-1">
+    <div className="p-2 mb-1 bg-[var(--paper-tint)] rounded-xl">
       {/* Header row */}
       <div className="flex items-center gap-2">
         <span className="font-mono text-[10px] font-bold text-[var(--ink)]">{d.symbol}</span>
@@ -622,7 +622,7 @@ function DeliberationCard({ deliberation: d }: { deliberation: DeliberationData 
               arg.position === "SHORT" ? "var(--accent-red)" :
               "var(--ink-faint)";
             return (
-              <div key={i} className="border-l-2 pl-2" style={{ borderColor: argColor }}>
+              <div key={i} className="pl-2" style={{ borderColor: argColor }}>
                 <div className="flex items-center gap-1">
                   <span className="font-mono text-[7px] font-bold uppercase text-[var(--ink)]">
                     {arg.persona.split(" ")[0]}
@@ -660,7 +660,7 @@ function DeliberationCard({ deliberation: d }: { deliberation: DeliberationData 
 
           {/* Winning summary */}
           {d.winningThesis.summary && (
-            <div className="border-t border-[var(--rule-light)] pt-1 mt-1">
+            <div className="pt-1 mt-1">
               <div className="font-mono text-[7px] font-bold uppercase text-[var(--ink-faint)]">Verdict</div>
               <div className="font-mono text-[7px] leading-tight text-[var(--ink)]">
                 {d.winningThesis.summary}
@@ -693,7 +693,7 @@ function PositionEntry({ position }: { position: OpenPosition }) {
   const levRaw = p.leverage ?? position.leverage;
   const lev = typeof levRaw === "number" ? levRaw : levRaw?.value;
   return (
-    <div className="flex items-center gap-2 border border-[var(--rule-light)] p-2">
+    <div className="flex items-center gap-2 p-2 bg-[var(--paper-tint)] rounded-xl">
       <span className="font-mono text-[10px] font-bold text-[var(--ink)]">{symbol}</span>
       <span className="font-mono text-[8px] font-bold uppercase" style={{ color: isLong ? "var(--accent-green)" : "var(--accent-red)" }}>
         {isLong ? "Long" : "Short"}{lev ? ` ${lev}x` : ""}

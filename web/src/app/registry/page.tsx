@@ -37,7 +37,7 @@ export default async function RegistryPage() {
   return (
     <div>
       {/* Page header */}
-      <div className="mb-6 border-b-2 border-[var(--rule)] pb-4">
+      <div className="mb-6 pb-4">
         <h1 className="font-headline text-3xl text-[var(--ink)]">
           The Universal Registry
         </h1>
@@ -48,7 +48,7 @@ export default async function RegistryPage() {
       </div>
 
       {/* Entity search + scoring */}
-      <div className="mb-8 border border-[var(--rule)] p-4">
+      <div className="mb-8 p-4 bg-[var(--paper-tint)] rounded-xl">
         <h2 className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
           Morality Oracle
         </h2>
@@ -63,7 +63,7 @@ export default async function RegistryPage() {
       {/* Analyst Discovery and Ideas That Aged Best only appear once
           prediction markets have resolved; empty panels read as dummy data. */}
       {analystSnapshot && topAnalysts.length > 0 && (
-        <div className="mb-6 border border-[var(--rule-light)] p-4">
+        <div className="mb-6 p-4 bg-[var(--paper-tint)] rounded-xl">
           <h2 className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
             Analyst Discovery
           </h2>
@@ -77,7 +77,7 @@ export default async function RegistryPage() {
             {topAnalysts.map((analyst, index) => (
               <div
                 key={analyst.address}
-                className="grid grid-cols-[28px_1fr_auto] items-center gap-3 border-b border-[var(--rule-light)] pb-2 last:border-0"
+                className="grid grid-cols-[28px_1fr_auto] items-center gap-3 pb-2"
               >
                 <span className="font-mono text-[10px] text-[var(--ink-faint)]">
                   {index + 1}
@@ -106,7 +106,7 @@ export default async function RegistryPage() {
       )}
 
       {topInterpretations.length > 0 && (
-        <div className="mb-6 border border-[var(--rule-light)] p-4">
+        <div className="mb-6 p-4 bg-[var(--paper-tint)] rounded-xl">
           <h2 className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
             Ideas That Aged Best
           </h2>
@@ -117,7 +117,7 @@ export default async function RegistryPage() {
             {topInterpretations.map((row) => (
               <div
                 key={row.id}
-                className="border-b border-[var(--rule-light)] pb-3 last:border-0"
+                className="pb-3"
               >
                 <p className="line-clamp-2 font-body-serif text-sm text-[var(--ink)]">
                   &ldquo;{row.interpretation}&rdquo;

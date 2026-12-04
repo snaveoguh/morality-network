@@ -81,7 +81,7 @@ export function NounDetailView({ nounId }: { nounId: number }) {
         {/* Noun image */}
         <div className="flex items-start justify-center">
           <div
-            className="w-full max-w-md overflow-hidden border border-[var(--rule-light)]"
+            className="w-full max-w-md overflow-hidden bg-[var(--paper-tint)] rounded-xl"
             style={{ backgroundColor: bgColor }}
           >
             {svgHtml ? (
@@ -134,7 +134,7 @@ export function NounDetailView({ nounId }: { nounId: number }) {
           )}
 
           {/* Price / Buy */}
-          <div className="mt-6 border-t border-b border-[var(--rule)] py-4">
+          <div className="mt-6 py-4">
             {detail?.listedPriceEth ? (
               <div className="flex items-center gap-4">
                 <div>

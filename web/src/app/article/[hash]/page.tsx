@@ -204,8 +204,8 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
         const userArticle = await pubRes.json();
         if (userArticle && userArticle.title) {
           return (
-            <section className="mx-auto max-w-4xl py-10">
-              <div className="border-b-2 border-[var(--rule)] pb-6">
+            <section className="mx-auto max-w-3xl space-y-4 py-6">
+              <div className="card -mx-4 px-5 py-6 max-sm:rounded-none sm:mx-0 sm:px-8 sm:py-8">
                 <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[var(--ink-faint)]">
                   {userArticle.source || "pooter.world"} · {userArticle.category?.toUpperCase() || "GENERAL"}
                 </p>
@@ -215,21 +215,21 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                 <p className="mt-2 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">
                   By {userArticle.author} · {new Date(userArticle.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
                 </p>
+
+                {userArticle.media?.length > 0 && (
+                  <div className="mt-5 flex gap-3 overflow-x-auto">
+                    {userArticle.media.map((url: string, i: number) => (
+                      <img key={i} src={url} alt="" className="h-48 rounded-xl object-cover grayscale" />
+                    ))}
+                  </div>
+                )}
+
+                <article className="prose-pooter mt-6 whitespace-pre-wrap article-body">
+                  {userArticle.body}
+                </article>
               </div>
 
-              {userArticle.media?.length > 0 && (
-                <div className="mt-4 flex gap-3 overflow-x-auto">
-                  {userArticle.media.map((url: string, i: number) => (
-                    <img key={i} src={url} alt="" className="h-48 object-cover grayscale" />
-                  ))}
-                </div>
-              )}
-
-              <article className="prose-pooter mt-6 whitespace-pre-wrap article-body">
-                {userArticle.body}
-              </article>
-
-              <div className="mt-8">
+              <div className="card card-pad">
                 <CommentThread entityHash={hash as `0x${string}`} />
               </div>
             </section>
@@ -243,8 +243,8 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
     // Editorial was already checked in parallel above — no need to re-fetch
 
     return (
-      <section className="mx-auto max-w-4xl py-10">
-        <div className="border-b-2 border-[var(--rule)] pb-6">
+      <section className="mx-auto max-w-3xl space-y-4 py-6">
+        <div className="card -mx-4 px-5 py-6 max-sm:rounded-none sm:mx-0 sm:px-8 sm:py-8">
           <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[var(--ink-faint)]">
             Permanent Record
           </p>
@@ -258,7 +258,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
           </p>
 
           {/* Hash — always visible, always selectable */}
-          <div className="mt-4 border border-[var(--rule-light)] bg-[var(--paper-dark,var(--paper))] px-3 py-2">
+          <div className="mt-4 rounded-xl bg-[var(--paper-tint)] px-3 py-2">
             <p className="font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">
               Entity Hash
             </p>
@@ -290,7 +290,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
         </div>
 
         {/* Discussion — the hash is permanent, so comments always work */}
-        <div className="mt-6">
+        <div className="card card-pad">
           <CommentThread entityHash={hash as `0x${string}`} />
         </div>
       </section>
@@ -312,13 +312,13 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   if (!article) {
     const dateline = formatDateline(primary.pubDate);
     return (
-      <section className="mx-auto max-w-3xl py-10">
-        <div className="border-b-2 border-[var(--rule)] pb-4 mb-6">
+      <section className="mx-auto max-w-3xl space-y-4 py-6">
+        <div className="card -mx-4 px-5 py-6 max-sm:rounded-none sm:mx-0 sm:px-8 sm:py-8">
           <div className="mb-3 flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
             <span className="article-kicker">{primary.category}</span>
             <span>&middot;</span>
             <span>{primary.source}</span>
-            <span className="ml-auto border border-[var(--ink-faint)] px-1.5 py-0.5 text-[8px]">
+            <span className="ml-auto text-[8px]">
               Editorial Pending
             </span>
           </div>
@@ -345,7 +345,9 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
             </Link>
           </div>
         </div>
-        <CommentThread entityHash={hash as `0x${string}`} />
+        <div className="card card-pad">
+          <CommentThread entityHash={hash as `0x${string}`} />
+        </div>
       </section>
     );
   }

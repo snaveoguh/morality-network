@@ -20,7 +20,7 @@ const LABELS: Record<ArgumentType, string> = {
 const STYLES: Record<ArgumentType, { bg: string; text: string; border: string }> = {
   [ArgumentType.Discussion]: { bg: "transparent", text: "var(--ink-faint)", border: "var(--rule-light)" },
   [ArgumentType.Claim]: { bg: "var(--ink)", text: "var(--paper)", border: "var(--ink)" },
-  [ArgumentType.Counterclaim]: { bg: "var(--accent-red)", text: "var(--paper)", border: "var(--accent-red)" },
+  [ArgumentType.Counterclaim]: { bg: "var(--ink-light)", text: "var(--paper)", border: "var(--ink-light)" },
   [ArgumentType.Evidence]: { bg: "transparent", text: "var(--ink-light)", border: "var(--rule)" },
   [ArgumentType.Source]: { bg: "transparent", text: "var(--ink-faint)", border: "var(--rule-light)" },
 };
@@ -39,11 +39,10 @@ export function ArgumentBadge({ argumentType }: ArgumentBadgeProps) {
 
   return (
     <span
-      className="inline-block border px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-wider"
+      className="inline-block rounded-full px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider"
       style={{
-        backgroundColor: style.bg,
+        backgroundColor: style.bg === "transparent" ? "var(--paper-dark)" : style.bg,
         color: style.text,
-        borderColor: style.border,
       }}
     >
       {label}

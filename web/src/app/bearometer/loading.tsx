@@ -1,5 +1,13 @@
-import { DashboardSkeleton } from "@/components/shared/Skeleton";
+import { SignalsSkeleton } from "@/components/trading/SignalsSkeleton";
+import { SkelPageHead } from "@/components/shared/Skeleton";
 
+// /bearometer redirects to /signals; show the same skeleton meanwhile.
 export default function Loading() {
-  return <DashboardSkeleton label="bearometer" stats={4} cards={4} />;
+  return (
+    <div role="status" aria-busy="true">
+      <span className="sr-only">Loading bearometer…</span>
+      <SkelPageHead />
+      <SignalsSkeleton />
+    </div>
+  );
 }

@@ -38,7 +38,7 @@ export function NounsMarketplace() {
   return (
     <div>
       {/* ── Masthead ── */}
-      <div className="mb-6 border-b-2 border-[var(--rule)] pb-4">
+      <div className="mb-6 pb-4">
         <h1 className="font-headline text-4xl sm:text-5xl text-[var(--ink)]">
           Nouns Marketplace
         </h1>
@@ -52,14 +52,14 @@ export function NounsMarketplace() {
       <YourNouns />
 
       {/* ── Listed Nouns ── */}
-      <div className="mb-2 border-b border-[var(--rule-light)] pb-2">
+      <div className="mb-2 pb-2">
         <h2 className="font-headline text-xl text-[var(--ink)]">
           Listed for Sale
         </h2>
       </div>
 
       {/* ── Sort / Count ── */}
-      <div className="mb-4 flex flex-wrap items-center gap-0 border-b border-[var(--rule-light)] pb-3 font-mono text-[10px] uppercase tracking-wider">
+      <div className="mb-4 flex flex-wrap items-center gap-0 pb-3 font-mono text-[10px] uppercase tracking-wider">
         {SORT_OPTIONS.map((opt, i) => (
           <span key={opt.value} className="flex shrink-0 items-center">
             {i > 0 && <span className="mx-1 text-[var(--rule-light)]">|</span>}
@@ -87,7 +87,7 @@ export function NounsMarketplace() {
           {Array.from({ length: 10 }).map((_, i) => (
             <div
               key={i}
-              className="aspect-square animate-pulse border border-[var(--rule-light)] bg-[var(--paper-dark)]"
+              className="aspect-square animate-pulse bg-[var(--paper-dark)] rounded-xl"
             />
           ))}
         </div>

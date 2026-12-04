@@ -116,8 +116,8 @@ export function InterpretationPanel({ proposal, onSuccess }: InterpretationPanel
   }
 
   return (
-    <div className="border-t border-[var(--rule)] pt-4">
-      <h3 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
+    <div className="card card-pad">
+      <h3 className="news-label text-[17px] leading-tight text-[var(--ink)]">
         Post Interpretation
       </h3>
       <p className="mt-0.5 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
@@ -130,7 +130,7 @@ export function InterpretationPanel({ proposal, onSuccess }: InterpretationPanel
           onChange={(e) => setClaim(e.target.value)}
           rows={3}
           placeholder="Claim: This proposal will fail due to whale voting alignment..."
-          className="w-full resize-none border border-[var(--rule-light)] bg-[var(--paper)] px-2 py-1.5 font-body-serif text-xs text-[var(--ink)] placeholder-[var(--ink-faint)] outline-none transition-colors focus:border-[var(--rule)]"
+          className="w-full resize-none px-2 py-1.5 font-body-serif text-xs text-[var(--ink)] placeholder-[var(--ink-faint)] outline-none transition-colors rounded-2xl bg-[var(--surface)] shadow-[var(--shadow-1)]"
           maxLength={600}
           disabled={isBusy}
         />
@@ -140,11 +140,11 @@ export function InterpretationPanel({ proposal, onSuccess }: InterpretationPanel
           value={evidence}
           onChange={(e) => setEvidence(e.target.value)}
           placeholder="https://example.com/source"
-          className="w-full border border-[var(--rule-light)] bg-[var(--paper)] px-2 py-1.5 font-mono text-[10px] text-[var(--ink)] placeholder-[var(--ink-faint)] outline-none transition-colors focus:border-[var(--rule)]"
+          className="w-full px-2 py-1.5 font-mono text-[10px] text-[var(--ink)] placeholder-[var(--ink-faint)] outline-none transition-colors rounded-full bg-[var(--surface)] shadow-[var(--shadow-1)]"
           disabled={isBusy}
         />
         {evidence.trim().length > 0 && (
-          <div className="border border-[var(--rule-light)] p-2">
+          <div className="p-2 bg-[var(--paper-tint)] rounded-xl">
             {evidencePreview.isValidUrl ? (
               <>
                 <div className="mb-1 flex items-center gap-2 font-mono text-[8px] uppercase tracking-wider">
@@ -176,32 +176,31 @@ export function InterpretationPanel({ proposal, onSuccess }: InterpretationPanel
           </div>
         )}
 
-        <div className="flex items-center gap-0 font-mono text-[10px] uppercase tracking-wider">
-          {["for", "against"].map((side, i) => (
-            <span key={side} className="flex items-center">
-              {i > 0 && <span className="mx-2 text-[var(--rule-light)]">|</span>}
-              <button
+        <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
+          {["for", "against"].map((side) => (
+            <button
+              key={side}
                 onClick={() => setSelectedSide(side as "for" | "against")}
-                className={`transition-colors ${
-                  selectedSide === side
-                    ? "font-bold text-[var(--ink)] underline underline-offset-4"
-                    : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
-                }`}
+              aria-pressed={selectedSide === side}
+              className={`h-8 rounded-full px-3.5 transition-colors ${
+                selectedSide === side
+                  ? "bg-[var(--ink)] text-[var(--paper)]"
+                  : "ctl text-[var(--ink-light)]"
+              }`}
                 disabled={isBusy}
               >
                 {side === "for" ? "supports proposal" : "opposes proposal"}
               </button>
-            </span>
           ))}
         </div>
 
         <button
           onClick={handleSubmit}
           disabled={!canSubmit}
-          className={`w-full border-2 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.15em] transition-all ${
+          className={`w-full py-2 font-mono text-[10px] font-bold uppercase tracking-[0.15em] transition-all rounded-full ${
             !canSubmit
-              ? "cursor-not-allowed border-[var(--rule-light)] text-[var(--ink-faint)]"
-              : "border-[var(--ink)] text-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--paper)]"
+              ? "cursor-not-allowed bg-[var(--paper-dark)] text-[var(--ink-faint)]"
+              : "bg-[var(--ink)] text-[var(--paper)] hover:opacity-85"
           }`}
         >
           {flowStep === "posting" || isInterpretationConfirming

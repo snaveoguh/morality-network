@@ -64,7 +64,7 @@ export function YourNouns() {
 
   return (
     <div className="mb-8">
-      <div className="mb-4 border-b border-[var(--rule-light)] pb-2">
+      <div className="mb-4 pb-2">
         <h2 className="font-headline text-xl text-[var(--ink)]">
           Your Nouns
         </h2>
@@ -86,7 +86,7 @@ export function YourNouns() {
           {Array.from({ length: Math.min(balance, 5) }).map((_, i) => (
             <div
               key={i}
-              className="aspect-square animate-pulse border border-[var(--rule-light)] bg-[var(--paper-dark)]"
+              className="aspect-square animate-pulse bg-[var(--paper-dark)] rounded-xl"
             />
           ))}
         </div>

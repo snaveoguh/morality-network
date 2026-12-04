@@ -120,18 +120,25 @@ export default async function PolymarketArbPage() {
     ? Math.max(...opportunities.map((o) => o.netProfitPct))
     : 0;
 
+  const stats: [string, string][] = [
+    ["Live Opportunities", String(opportunities.length)],
+    ["Best Spread", bestSpread > 0 ? formatPct(bestSpread) : "—"],
+    ["Total Scans", String(totalScans)],
+    ["Last Scan", lastScan ? timeAgo(lastScan.getTime()) : "—"],
+  ];
+
   return (
     <div className="mx-auto max-w-5xl px-4 py-6">
-      {/* Masthead */}
-      <div className="mb-8 border-b-2 border-[var(--rule)] pb-4">
-        <h1 className="font-masthead text-3xl text-[var(--ink)] sm:text-4xl">
+      {/* Masthead: title + dek, no rule */}
+      <div className="mb-5">
+        <h1 className="news-label text-[28px] leading-tight text-[var(--ink)] sm:text-[34px]">
           Polymarket Arbitrage Scanner
         </h1>
-        <p className="mt-2 font-body-serif text-sm italic text-[var(--ink-light)]">
+        <p className="mt-1 text-sm leading-normal text-[var(--ink-light)]">
           Risk-free prediction market spreads detected by Polypooter &mdash; buying all
           outcomes for less than the guaranteed $1.00 payout.
         </p>
-        <div className="mt-2 flex items-center gap-3 font-mono text-[8px] uppercase tracking-[0.25em] text-[var(--ink-faint)]">
+        <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-[var(--ink-faint)]">
           <span>Polymarket CLOB</span>
           <span>&middot;</span>
           <span>Binary + Multi-Outcome</span>
@@ -140,150 +147,105 @@ export default async function PolymarketArbPage() {
         </div>
       </div>
 
-      {/* Stats Banner */}
-      <div className="mb-8 border border-[var(--rule)] bg-[var(--paper-dark)] p-4">
-        <div className="mb-3 font-mono text-[8px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
-          Scanner Status
-        </div>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
-          <div>
-            <div className="font-headline text-lg text-[var(--ink)]">{opportunities.length}</div>
-            <div className="font-mono text-[7px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
-              Live Opportunities
+      {/* Scanner status — hidden when the scanner isn't connected (all blanks) */}
+      {data && (
+        <section aria-label="Scanner Status" className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {stats.map(([label, value]) => (
+            <div key={label} className="card card-pad">
+              <p className="text-[12px] text-[var(--ink-faint)]">{label}</p>
+              <p className="mt-0.5 font-mono text-[22px] leading-tight text-[var(--ink)] @[12rem]:text-[28px]">{value}</p>
             </div>
-          </div>
-          <div>
-            <div className="font-headline text-lg text-[var(--ink)]">
-              {bestSpread > 0 ? formatPct(bestSpread) : "—"}
-            </div>
-            <div className="font-mono text-[7px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
-              Best Spread
-            </div>
-          </div>
-          <div>
-            <div className="font-headline text-lg text-[var(--ink)]">{totalScans}</div>
-            <div className="font-mono text-[7px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
-              Total Scans
-            </div>
-          </div>
-          <div>
-            <div className="font-headline text-lg text-[var(--ink)]">
-              {lastScan ? timeAgo(lastScan.getTime()) : "—"}
-            </div>
-            <div className="font-mono text-[7px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
-              Last Scan
-            </div>
-          </div>
-        </div>
-      </div>
+          ))}
+        </section>
+      )}
 
       {/* Opportunities Table */}
       {!data ? (
-        <div className="border border-[var(--rule-light)] p-8 text-center">
+        <div className="card card-pad py-12 text-center">
           <p className="font-mono text-xs text-[var(--ink-faint)]">
             Polypooter service not connected. Configure POLYPOOTER_URL to enable.
           </p>
         </div>
       ) : opportunities.length === 0 ? (
-        <div className="border border-[var(--rule-light)] p-8 text-center">
+        <div className="card card-pad py-12 text-center">
           <p className="font-body-serif text-sm text-[var(--ink-light)]">
             No arbitrage opportunities detected in the current scan.
           </p>
-          <p className="mt-2 font-mono text-[9px] text-[var(--ink-faint)]">
+          <p className="mt-2 text-[12px] text-[var(--ink-faint)]">
             Markets are scanned every 5 minutes. Opportunities are fleeting — spreads
             close quickly once detected.
           </p>
         </div>
       ) : (
-        <div className="border border-[var(--rule-light)]">
-          {/* Header */}
-          <div className="flex items-center gap-3 border-b border-[var(--rule)] bg-[var(--paper-dark)] px-3 py-2">
-            <span className="w-[45%] font-mono text-[8px] font-bold uppercase tracking-[0.15em] text-[var(--ink)]">
-              Event
-            </span>
-            <span className="w-[10%] text-center font-mono text-[8px] font-bold uppercase tracking-[0.15em] text-[var(--ink)]">
-              Type
-            </span>
-            <span className="w-[12%] text-right font-mono text-[8px] font-bold uppercase tracking-[0.15em] text-[var(--ink)]">
-              Cost
-            </span>
-            <span className="w-[12%] text-right font-mono text-[8px] font-bold uppercase tracking-[0.15em] text-[var(--ink)]">
-              Spread
-            </span>
-            <span className="w-[12%] text-right font-mono text-[8px] font-bold uppercase tracking-[0.15em] text-green-700">
-              Net Profit
-            </span>
-            <span className="w-[9%] text-right font-mono text-[8px] font-bold uppercase tracking-[0.15em] text-[var(--ink)]">
-              Liq.
-            </span>
-          </div>
+        <div className="card overflow-x-auto">
+          <table className="w-full min-w-[420px] border-collapse text-sm">
+            <thead className="text-left text-[12px] text-[var(--ink-faint)]">
+              <tr>
+                <th scope="col" className="px-3 py-2.5 font-medium">Event</th>
+                <th scope="col" className="hidden px-2 py-2.5 text-center font-medium @xl:table-cell">Type</th>
+                <th scope="col" className="hidden px-2 py-2.5 text-right font-medium @lg:table-cell">Cost</th>
+                <th scope="col" className="hidden px-2 py-2.5 text-right font-medium @2xl:table-cell">Spread</th>
+                <th scope="col" className="px-2 py-2.5 text-right font-medium">Net Profit</th>
+                <th scope="col" className="px-3 py-2.5 text-right font-medium">Liq.</th>
+              </tr>
+            </thead>
+            <tbody>
+              {opportunities.map((opp) => (
+                <tr key={opp.id} className="transition-colors hover:bg-[var(--paper-tint)]">
+                  {/* Event title + legs */}
+                  <td className="max-w-0 px-3 py-2.5 @xl:w-[45%]">
+                    <div className="truncate text-[13px] font-bold text-[var(--ink)]">
+                      {opp.eventTitle}
+                    </div>
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {opp.markets.map((leg) => (
+                        <span
+                          key={leg.tokenId}
+                          className="inline-block rounded-full bg-[var(--paper-tint)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink-faint)]"
+                        >
+                          {leg.side} @ ${leg.bestAsk.toFixed(3)}
+                        </span>
+                      ))}
+                    </div>
+                  </td>
 
-          {/* Rows */}
-          {opportunities.map((opp, i) => (
-            <div
-              key={opp.id}
-              className={`flex items-center gap-3 px-3 py-2.5 ${
-                i > 0 ? "border-t border-[var(--rule-light)]" : ""
-              }`}
-            >
-              {/* Event title + legs */}
-              <div className="w-[45%] min-w-0">
-                <div className="truncate font-mono text-[10px] font-bold text-[var(--ink)]">
-                  {opp.eventTitle}
-                </div>
-                <div className="mt-0.5 flex flex-wrap gap-1">
-                  {opp.markets.map((leg) => (
-                    <span
-                      key={leg.tokenId}
-                      className="inline-block border border-[var(--rule-light)] px-1 py-0.5 font-mono text-[7px] text-[var(--ink-faint)]"
-                    >
-                      {leg.side} @ ${leg.bestAsk.toFixed(3)}
-                    </span>
-                  ))}
-                </div>
-              </div>
+                  {/* Strategy type — plain text */}
+                  <td className="hidden px-2 py-2.5 text-center text-[12px] text-[var(--ink-light)] @xl:table-cell">
+                    {strategyLabel(opp.strategy)}
+                  </td>
 
-              {/* Strategy type */}
-              <div className="w-[10%] text-center">
-                <span className={`inline-block border px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-wider ${
-                  opp.strategy === "completeness"
-                    ? "border-[var(--ink)] text-[var(--ink)]"
-                    : "border-amber-600 text-amber-600"
-                }`}>
-                  {strategyLabel(opp.strategy)}
-                </span>
-              </div>
+                  {/* Cost */}
+                  <td className="hidden px-2 py-2.5 text-right font-mono text-[12px] text-[var(--ink)] @lg:table-cell">
+                    ${opp.totalCost.toFixed(4)}
+                  </td>
 
-              {/* Cost */}
-              <div className="w-[12%] text-right font-mono text-[10px] text-[var(--ink)]">
-                ${opp.totalCost.toFixed(4)}
-              </div>
+                  {/* Spread */}
+                  <td className="hidden px-2 py-2.5 text-right font-mono text-[12px] text-[var(--ink-light)] @2xl:table-cell">
+                    {formatPct(opp.spreadPct)}
+                  </td>
 
-              {/* Spread */}
-              <div className="w-[12%] text-right font-mono text-[10px] text-[var(--ink-light)]">
-                {formatPct(opp.spreadPct)}
-              </div>
+                  {/* Net Profit */}
+                  <td className="px-2 py-2.5 text-right font-mono text-[13px] font-bold text-[var(--ink)]">
+                    {formatPct(opp.netProfitPct)}
+                  </td>
 
-              {/* Net Profit */}
-              <div className="w-[12%] text-right font-mono text-[10px] font-bold text-green-700">
-                {formatPct(opp.netProfitPct)}
-              </div>
-
-              {/* Liquidity */}
-              <div className="w-[9%] text-right font-mono text-[9px] text-[var(--ink-faint)]">
-                ${opp.liquidity >= 1000 ? `${(opp.liquidity / 1000).toFixed(0)}k` : opp.liquidity.toFixed(0)}
-              </div>
-            </div>
-          ))}
+                  {/* Liquidity */}
+                  <td className="px-3 py-2.5 text-right font-mono text-[12px] text-[var(--ink-faint)]">
+                    ${opp.liquidity >= 1000 ? `${(opp.liquidity / 1000).toFixed(0)}k` : opp.liquidity.toFixed(0)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
 
       {/* How it works */}
-      <div className="mt-8 border border-[var(--rule-light)] p-4">
-        <div className="mb-2 font-mono text-[8px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
+      <div className="card card-pad mt-6">
+        <h2 className="news-label mb-2 text-[17px] text-[var(--ink)]">
           How It Works
-        </div>
-        <div className="space-y-2 font-mono text-[9px] text-[var(--ink-faint)]">
+        </h2>
+        <div className="space-y-2 text-[13px] leading-relaxed text-[var(--ink-light)]">
           <p>
             <strong className="text-[var(--ink)]">Binary Arb:</strong> In a YES/NO market,
             outcomes are mutually exclusive. If bestAsk(YES) + bestAsk(NO) &lt; $1.00,
@@ -304,8 +266,8 @@ export default async function PolymarketArbPage() {
       </div>
 
       {/* Footer */}
-      <footer className="mt-8 border-t border-[var(--rule-light)] pt-3 text-center">
-        <p className="font-mono text-[7px] uppercase tracking-[0.3em] text-[var(--ink-faint)]">
+      <footer className="mt-6 text-center">
+        <p className="text-[11px] text-[var(--ink-faint)]">
           Polypooter v0.1.0 &bull; {BRAND_NAME} &bull; scanning polymarket every 5 min
         </p>
       </footer>

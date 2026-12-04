@@ -29,7 +29,7 @@ export default function CoopPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
       {/* Header */}
-      <div className="mb-8 border-b-2 border-[var(--rule)] pb-6">
+      <div className="mb-8 pb-6">
         <h1 className="font-headline text-3xl text-[var(--ink)]">
           Morality Co-operative
         </h1>
@@ -46,7 +46,7 @@ export default function CoopPage() {
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 border border-[var(--rule)] px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--ink)] transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--ink)] transition-colors ctl"
             >
               {label} {"\u2197"}
               <span className="font-mono text-[7px] normal-case tracking-normal text-[var(--ink-faint)]">
@@ -68,7 +68,7 @@ export default function CoopPage() {
           <Link
             key={href}
             href={href}
-            className="group border border-[var(--rule-light)] p-5 transition-colors hover:bg-[var(--paper-dark)]"
+            className="group p-5 transition-colors ctl"
           >
             <div className="flex items-center justify-between">
               <span className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--ink)] group-hover:underline">

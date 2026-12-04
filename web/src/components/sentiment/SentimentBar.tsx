@@ -23,30 +23,25 @@ export function SentimentBar({
   return (
     <div className={className}>
       {showLabels && (
-        <div className="mb-1 flex justify-between font-mono text-[7px] uppercase tracking-wider text-[var(--ink-faint)]">
+        <div className="mb-1 flex justify-between text-[10px] text-[var(--ink-faint)]">
           <span>Fear</span>
           <span>Neutral</span>
           <span>Optimism</span>
         </div>
       )}
       <div
-        className="relative w-full overflow-hidden bg-[var(--paper-dark)]"
+        className="relative w-full overflow-hidden rounded-full bg-[var(--paper-dark)]"
         style={{ height }}
       >
         {/* Filled portion */}
         <div
-          className="absolute inset-y-0 left-0 bg-[var(--ink)] transition-all duration-500"
+          className="absolute inset-y-0 left-0 rounded-full bg-[var(--ink)] transition-all duration-500"
           style={{ width: `${clampedScore}%` }}
         />
         {/* Center line at 50% */}
         <div
           className="absolute inset-y-0 w-px bg-[var(--skel)]"
           style={{ left: "50%" }}
-        />
-        {/* Score marker */}
-        <div
-          className="absolute top-0 h-full w-0.5 bg-[var(--accent-red)]"
-          style={{ left: `${clampedScore}%`, transform: "translateX(-50%)" }}
         />
       </div>
     </div>

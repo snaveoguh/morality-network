@@ -19,7 +19,7 @@ const ALL_HORIZONS: MarketImpactTimeHorizon[] = ["minutes", "hours", "days", "we
 function directionArrow(direction: string): { symbol: string; className: string } {
   switch (direction) {
     case "bullish":  return { symbol: "▲", className: "text-[var(--ink)]" };
-    case "bearish":  return { symbol: "▼", className: "text-[var(--accent-red)]" };
+    case "bearish":  return { symbol: "▼", className: "text-[var(--ink)]" };
     case "volatile": return { symbol: "◆", className: "text-[var(--ink-light)]" };
     case "neutral":  return { symbol: "—", className: "text-[var(--ink-faint)]" };
     default:         return { symbol: "·", className: "text-[var(--ink-faint)]" };
@@ -27,7 +27,7 @@ function directionArrow(direction: string): { symbol: string; className: string 
 }
 
 function significanceColor(significance: number): string {
-  if (significance >= 80) return "bg-[var(--accent-red)]";
+  if (significance >= 80) return "bg-[var(--ink)]";
   if (significance >= 60) return "bg-[var(--ink)]";
   if (significance >= 40) return "bg-[var(--ink-light)]";
   return "bg-[var(--ink-faint)]";
@@ -37,7 +37,7 @@ export function MarketImpactSection({ impact }: MarketImpactSectionProps) {
   const { significance, headline, affectedMarkets, transmissionMechanism, topicSlugs } = impact;
 
   return (
-    <section className="mb-8 article-section">
+    <section className="card card-pad">
       {/* Header row */}
       <div className="mb-3 flex items-center gap-3">
         <h2 className="article-section-head">
@@ -46,9 +46,9 @@ export function MarketImpactSection({ impact }: MarketImpactSectionProps) {
 
         {/* Significance gauge */}
         <div className="flex flex-1 items-center gap-2">
-          <div className="h-[3px] flex-1 bg-[var(--skel)]">
+          <div className="h-1 flex-1 overflow-hidden rounded-full bg-[var(--skel)]">
             <div
-              className={`h-full transition-all ${significanceColor(significance)}`}
+              className={`h-full rounded-full transition-all ${significanceColor(significance)}`}
               style={{ width: `${significance}%` }}
             />
           </div>
@@ -67,7 +67,7 @@ export function MarketImpactSection({ impact }: MarketImpactSectionProps) {
 
       {/* Transmission mechanism */}
       {transmissionMechanism && (
-        <div className="mb-4 border-l-2 border-[var(--ink-faint)] pl-4">
+        <div className="mb-4 rounded-xl bg-[var(--paper-tint)] px-4 py-3">
           <p className="mb-1 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--ink-faint)]">
             Transmission
           </p>
@@ -94,7 +94,7 @@ export function MarketImpactSection({ impact }: MarketImpactSectionProps) {
           return (
             <div
               key={i}
-              className="flex items-start gap-2 border-b border-[var(--rule-light)] pb-2 last:border-0"
+              className="flex items-start gap-2 rounded-xl bg-[var(--paper-tint)] px-3 py-2.5"
             >
               {/* Direction arrow */}
               <span className={`mt-0.5 font-mono text-sm font-bold ${arrow.className}`}>
@@ -132,7 +132,7 @@ export function MarketImpactSection({ impact }: MarketImpactSectionProps) {
                       <span
                         key={h}
                         title={HORIZON_LABELS[h].label}
-                        className={`inline-block px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase ${
+                        className={`inline-block rounded-full px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase ${
                           active
                             ? "bg-[var(--ink)] text-[var(--paper)]"
                             : "bg-[var(--skel)] text-[var(--ink-faint)]"
@@ -160,7 +160,7 @@ export function MarketImpactSection({ impact }: MarketImpactSectionProps) {
           {topicSlugs.map((slug) => (
             <span
               key={slug}
-              className="border border-[var(--rule)] px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]"
+              className="rounded-full bg-[var(--paper-dark)] px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]"
             >
               {slug}
             </span>

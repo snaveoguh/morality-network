@@ -63,12 +63,12 @@ export function ListButton({ tokenId, contract }: ListButtonProps) {
           placeholder="ETH"
           value={priceInput}
           onChange={(e) => setPriceInput(e.target.value)}
-          className="w-20 border border-[var(--rule)] bg-[var(--paper)] px-1 py-0.5 font-mono text-[9px] text-[var(--ink)] outline-none focus:border-[var(--ink)]"
+          className="w-20 px-1 py-0.5 font-mono text-[9px] text-[var(--ink)] outline-none rounded-full bg-[var(--surface)] shadow-[var(--shadow-1)]"
         />
         <button
           onClick={() => list(priceInput)}
           disabled={!priceInput || parseFloat(priceInput) <= 0}
-          className="border border-[var(--ink)] bg-[var(--ink)] px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-wider text-[var(--paper)] transition-colors hover:bg-[var(--paper)] hover:text-[var(--ink)] disabled:opacity-50"
+          className="bg-[var(--ink)] px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-wider text-[var(--paper)] transition-colors hover:bg-[var(--paper)] hover:text-[var(--ink)] disabled:opacity-50 rounded-xl"
         >
           List
         </button>

@@ -13,7 +13,7 @@ export default function VaultPage() {
   return (
     <main className="mx-auto max-w-5xl px-4 py-8">
       {/* Hero */}
-      <header className="mb-10 border-b-2 border-[var(--rule)] pb-6">
+      <header className="mb-10 pb-6">
         <div className="mb-1 font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
           Infrastructure
         </div>
@@ -30,7 +30,7 @@ export default function VaultPage() {
 
       {/* How It Works */}
       <section className="mb-12">
-        <h2 className="mb-6 border-b-2 border-[var(--rule)] pb-2 font-headline text-xl tracking-wide">
+        <h2 className="mb-6 pb-2 font-headline text-xl tracking-wide">
           How It Works
         </h2>
         <p className="mb-6 font-body-serif text-sm leading-relaxed text-[var(--ink-light)]">
@@ -42,7 +42,7 @@ export default function VaultPage() {
       </section>
 
       {/* Methodology box */}
-      <section className="mb-12 border-2 border-[var(--rule)] p-6">
+      <section className="mb-12 p-6 bg-[var(--paper-tint)] rounded-xl">
         <div className="mb-3 font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
           Methodology
         </div>
@@ -75,7 +75,7 @@ export default function VaultPage() {
       <VaultArchitectureSection />
 
       {/* Footer note */}
-      <footer className="mt-12 border-t-2 border-[var(--rule)] pt-4">
+      <footer className="mt-12 pt-4">
         <p className="font-mono text-[9px] uppercase tracking-widest text-[var(--ink-faint)]">
           EVM contracts are upgradeable (UUPS proxy pattern) and pausable. Deployed on Base Sepolia and Arbitrum Sepolia (testnet).
           Solana programs built with Anchor. Source code available under <code>contracts/src/</code> and <code>solana-programs/</code>.

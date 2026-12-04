@@ -2,12 +2,13 @@ import { SentimentSkeleton } from "@/components/sentiment/SentimentSkeleton";
 
 export default function Loading() {
   return (
-    <div>
-      <div className="mb-6 border-b-2 border-[var(--rule)] pb-4">
-        <h1 className="font-headline text-3xl text-[var(--ink)]">
+    <div role="status" aria-busy="true">
+      <span className="sr-only">Loading the Morality Index…</span>
+      <div className="mb-5">
+        <h1 className="news-label text-[28px] leading-tight text-[var(--ink)] sm:text-[34px]">
           The Morality Index
         </h1>
-        <p className="mt-1 font-body-serif text-sm italic text-[var(--ink-light)]">
+        <p className="mt-1 text-sm leading-normal text-[var(--ink-light)]">
           A provisional world-state index, not divine truth: it scores how the
           news graph is interpreting harm, agency, truth clarity, and power
           asymmetry across markets and events.

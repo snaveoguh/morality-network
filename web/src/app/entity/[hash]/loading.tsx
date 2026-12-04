@@ -1,5 +1,5 @@
-import { ArticleSkeleton } from "@/components/shared/Skeleton";
+import { ProfileSkeleton } from "@/components/shared/Skeleton";
 
 export default function Loading() {
-  return <ArticleSkeleton label="entry" />;
+  return <ProfileSkeleton label="entry" />;
 }

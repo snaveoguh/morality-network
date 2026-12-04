@@ -35,7 +35,7 @@ class ThreeErrorBoundary extends Component<EBProps, EBState> {
 // ---------------------------------------------------------------------------
 function Pooter2D() {
   return (
-    <div className="pointer-events-none flex h-12 w-12 items-center justify-center border-2 border-[var(--rule)] bg-[var(--paper)] shadow-lg">
+    <div className="pointer-events-none flex h-12 w-12 items-center justify-center shadow-lg bg-[var(--paper-tint)] rounded-xl">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/pooter-icon.svg" alt="pooter" width={32} height={32} className="opacity-80" />
     </div>
@@ -49,12 +49,12 @@ function SpeechBubble({ message, visible }: { message: string; visible: boolean 
   if (!visible || !message) return null;
   return (
     <div
-      className="absolute -left-2 bottom-full mb-2 w-max max-w-[160px] -translate-x-full animate-[fadeIn_0.3s_ease-out] rounded border border-[var(--rule)] bg-[var(--paper)] px-2 py-1 font-serif text-[10px] italic text-[var(--ink)] shadow-md"
+      className="absolute -left-2 bottom-full mb-2 w-max max-w-[160px] -translate-x-full animate-[fadeIn_0.3s_ease-out] rounded px-2 py-1 font-serif text-[10px] italic text-[var(--ink)] shadow-md bg-[var(--paper-tint)]"
       style={{ animationFillMode: "forwards" }}
     >
       {message}
       {/* Triangle pointer */}
-      <div className="absolute -bottom-1 right-3 h-2 w-2 rotate-45 border-b border-r border-[var(--rule)] bg-[var(--paper)]" />
+      <div className="absolute -bottom-1 right-3 h-2 w-2 rotate-45 bg-[var(--paper)]" />
     </div>
   );
 }

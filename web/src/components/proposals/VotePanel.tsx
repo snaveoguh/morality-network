@@ -89,9 +89,12 @@ export function VotePanel({ proposal }: VotePanelProps) {
 
   const isVoting = isPending || isConfirming;
 
+  // Voting contract not deployed on this network: hide the panel.
+  if (!votingAvailable) return null;
+
   return (
-    <div className="border-t border-[var(--rule)] pt-4">
-      <h3 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
+    <div className="card card-pad">
+      <h3 className="news-label text-[17px] leading-tight text-[var(--ink)]">
         Signal Vote
       </h3>
       <p className="mt-0.5 font-mono text-[8px] text-[var(--ink-faint)]">
@@ -100,26 +103,26 @@ export function VotePanel({ proposal }: VotePanelProps) {
 
       <div className="mt-3">
         {!votingAvailable ? (
-          <p className="border-t border-[var(--rule-light)] py-4 text-center font-mono text-[10px] text-[var(--ink-faint)]">
+          <p className="py-4 text-center font-mono text-[10px] text-[var(--ink-faint)]">
             Voting contract not deployed on this network
           </p>
         ) : !isConnected ? (
-          <p className="border-t border-[var(--rule-light)] py-4 text-center font-mono text-[10px] text-[var(--ink-faint)]">
+          <p className="py-4 text-center font-mono text-[10px] text-[var(--ink-faint)]">
             Connect wallet to vote
           </p>
         ) : hasVoted ? (
-          <p className="border-t border-[var(--rule-light)] py-4 text-center font-mono text-[10px] font-bold text-[var(--ink)]">
+          <p className="py-4 text-center font-mono text-[10px] font-bold text-[var(--ink)]">
             You already voted on this proposal
           </p>
         ) : isSuccess ? (
-          <p className="border-t border-[var(--rule-light)] py-4 text-center font-mono text-[10px] font-bold text-[var(--ink)]">
+          <p className="py-4 text-center font-mono text-[10px] font-bold text-[var(--ink)]">
             Vote cast successfully
           </p>
         ) : (
           <>
             {/* Noun holder badge */}
             {isNounHolder ? (
-              <div className="mb-3 flex items-center gap-2 border border-[var(--rule)] px-2 py-1.5">
+              <div className="mb-3 flex items-center gap-2 px-2 py-1.5 bg-[var(--paper-tint)] rounded-xl">
                 <span className="text-xs">⌐◨-◨</span>
                 <div>
                   <p className="font-mono text-[9px] font-bold text-[var(--ink)]">
@@ -133,7 +136,7 @@ export function VotePanel({ proposal }: VotePanelProps) {
                 </div>
               </div>
             ) : (
-              <div className="mb-3 flex items-center gap-2 border border-[var(--rule-light)] px-2 py-1.5">
+              <div className="mb-3 flex items-center gap-2 px-2 py-1.5 bg-[var(--paper-tint)] rounded-xl">
                 <span className="text-[10px] text-[var(--ink-faint)]">⌐◨-◨</span>
                 <div>
                   <p className="font-mono text-[9px] text-[var(--ink-faint)]">
@@ -147,27 +150,26 @@ export function VotePanel({ proposal }: VotePanelProps) {
             )}
 
             {/* Vote buttons — pipe-style inline */}
-            <div className="mb-3 flex gap-0 font-mono text-[10px] uppercase tracking-wider">
+            <div className="mb-3 flex flex-wrap items-center gap-1.5 text-[12px]">
               {(
                 [
                   [1, "For"],
                   [0, "Against"],
                   [2, "Abstain"],
                 ] as const
-              ).map(([value, label], i) => (
-                <span key={value} className="flex items-center">
-                  {i > 0 && <span className="mx-2 text-[var(--rule-light)]">|</span>}
-                  <button
+              ).map(([value, label]) => (
+                <button
+                  key={value}
                     onClick={() => setSelectedVote(value as 0 | 1 | 2)}
-                    className={`transition-colors ${
-                      selectedVote === value
-                        ? "font-bold text-[var(--ink)] underline underline-offset-4"
-                        : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
-                    }`}
+                  aria-pressed={selectedVote === value}
+                  className={`h-8 rounded-full px-3.5 transition-colors ${
+                    selectedVote === value
+                      ? "bg-[var(--ink)] text-[var(--paper)]"
+                      : "ctl text-[var(--ink-light)]"
+                  }`}
                   >
                     {label}
                   </button>
-                </span>
               ))}
             </div>
 
@@ -177,19 +179,19 @@ export function VotePanel({ proposal }: VotePanelProps) {
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               rows={2}
-              className="mb-3 w-full resize-none border border-[var(--rule-light)] bg-[var(--paper)] px-2 py-1.5 font-body-serif text-xs text-[var(--ink)] placeholder-[var(--ink-faint)] outline-none transition-colors focus:border-[var(--rule)]"
+              className="mb-3 w-full resize-none px-2 py-1.5 font-body-serif text-xs text-[var(--ink)] placeholder-[var(--ink-faint)] outline-none transition-colors rounded-2xl bg-[var(--surface)] shadow-[var(--shadow-1)]"
             />
 
             {/* Submit */}
             <button
               onClick={handleVote}
               disabled={selectedVote === null || isVoting}
-              className={`w-full border-2 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.15em] transition-all ${
+              className={`w-full py-2 font-mono text-[10px] font-bold uppercase tracking-[0.15em] transition-all rounded-full ${
                 selectedVote === null
-                  ? "cursor-not-allowed border-[var(--rule-light)] text-[var(--ink-faint)]"
+                  ? "cursor-not-allowed bg-[var(--paper-dark)] text-[var(--ink-faint)]"
                   : isVoting
-                    ? "cursor-wait border-[var(--rule)] text-[var(--ink-faint)]"
-                    : "border-[var(--ink)] text-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--paper)]"
+                    ? "cursor-wait bg-[var(--paper-dark)] text-[var(--ink-faint)]"
+                    : "bg-[var(--ink)] text-[var(--paper)] hover:opacity-85"
               }`}
             >
               {isVoting
