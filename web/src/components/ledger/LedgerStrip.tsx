@@ -127,15 +127,15 @@ const CARD =
 
 export function LedgerCardsSkeleton() {
   return (
-    <LedgerFrame meta={<span className="inline-block h-3 w-40 animate-pulse bg-[var(--rule-light)]" />}>
+    <LedgerFrame meta={<span className="inline-block h-3 w-40 animate-pulse bg-[var(--skel)]" />}>
       <div className={SCROLLER}>
         {[0, 1, 2].map((i) => (
           <div key={i} className={CARD}>
-            <div className="h-3 w-32 animate-pulse bg-[var(--rule-light)]" />
-            <div className="h-4 w-full animate-pulse bg-[var(--rule-light)]" />
-            <div className="h-4 w-11/12 animate-pulse bg-[var(--rule-light)]" />
-            <div className="h-4 w-3/5 animate-pulse bg-[var(--rule-light)]" />
-            <div className="h-3 w-36 animate-pulse bg-[var(--rule-light)]/60" />
+            <div className="h-3 w-32 animate-pulse bg-[var(--skel)]" />
+            <div className="h-4 w-full animate-pulse bg-[var(--skel)]" />
+            <div className="h-4 w-11/12 animate-pulse bg-[var(--skel)]" />
+            <div className="h-4 w-3/5 animate-pulse bg-[var(--skel)]" />
+            <div className="h-3 w-36 animate-pulse bg-[var(--skel)]/60" />
           </div>
         ))}
       </div>

@@ -38,10 +38,10 @@ function SignalsFrame({ meta, children }: { meta: React.ReactNode; children?: Re
 
 export function SignalsSkeleton() {
   return (
-    <SignalsFrame meta={<span className="inline-block h-3 w-56 animate-pulse bg-[var(--rule-light)]" />}>
+    <SignalsFrame meta={<span className="inline-block h-3 w-56 animate-pulse bg-[var(--skel)]" />}>
       <div className="grid gap-x-8 gap-y-2.5 md:grid-cols-2">
         {Array.from({ length: 6 }, (_, i) => (
-          <div key={i} className="h-5 animate-pulse bg-[var(--rule-light)]" />
+          <div key={i} className="h-5 animate-pulse bg-[var(--skel)]" />
         ))}
       </div>
     </SignalsFrame>

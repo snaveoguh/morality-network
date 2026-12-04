@@ -1292,7 +1292,7 @@ function SwarmConsolePanel({ state }: { state: SwarmConsoleState | null }) {
                     Spend ${spend.toFixed(2)}
                     {cap != null ? ` / $${cap.toFixed(2)}` : " / no provider cap"}
                   </p>
-                  <div className="mt-1 h-1.5 bg-[var(--rule-light)]">
+                  <div className="mt-1 h-1.5 bg-[var(--skel)]">
                     <div
                       className={`h-full ${budget.allowed ? "bg-[var(--ink)]" : "bg-[var(--accent-red)]"}`}
                       style={{ width: `${Math.max(4, ratio * 100)}%` }}
@@ -1541,7 +1541,7 @@ function LaunchRow({ launch }: { launch: TokenLaunch }) {
                 <div className="mt-1 space-y-0.5">
                   {Object.entries(launch.scoreBreakdown).map(([key, val]) => (
                     <div key={key} className="flex items-center gap-2">
-                      <div className="h-1.5 flex-1 bg-[var(--rule-light)]">
+                      <div className="h-1.5 flex-1 bg-[var(--skel)]">
                         <div
                           className="h-full bg-[var(--ink)]"
                           style={{
@@ -1730,7 +1730,7 @@ function BusMessageRow({ message }: { message: BusMessage }) {
 function StatusPill({ status }: { status: string }) {
   const colors: Record<string, string> = {
     running: "bg-[#2d6a2e] text-[#e8f5e9]",
-    idle: "bg-[var(--rule-light)] text-[var(--ink-faint)]",
+    idle: "bg-[var(--skel)] text-[var(--ink-faint)]",
     starting: "bg-[#b8860b] text-[#fff8dc]",
     stopping: "bg-[#b8860b] text-[#fff8dc]",
     error: "bg-[var(--accent-red)] text-white",

@@ -46,7 +46,7 @@ export function MarketImpactSection({ impact }: MarketImpactSectionProps) {
 
         {/* Significance gauge */}
         <div className="flex flex-1 items-center gap-2">
-          <div className="h-[3px] flex-1 bg-[var(--rule-light)]">
+          <div className="h-[3px] flex-1 bg-[var(--skel)]">
             <div
               className={`h-full transition-all ${significanceColor(significance)}`}
               style={{ width: `${significance}%` }}
@@ -135,7 +135,7 @@ export function MarketImpactSection({ impact }: MarketImpactSectionProps) {
                         className={`inline-block px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase ${
                           active
                             ? "bg-[var(--ink)] text-[var(--paper)]"
-                            : "bg-[var(--rule-light)] text-[var(--ink-faint)]"
+                            : "bg-[var(--skel)] text-[var(--ink-faint)]"
                         }`}
                       >
                         {HORIZON_LABELS[h].short}

@@ -28,6 +28,9 @@ on:
     # Claim Ledger manifesto backfill — daily 5:30pm UTC, one manifesto per
     # run from the registry; self-exhausting no-op once the corpus is in
     - cron: '30 17 * * *'
+    # Corrections Register — daily 7:40am UTC, incremental from the newest
+    # stored correction (written answers, statements, points of order)
+    - cron: '40 7 * * *'
   workflow_dispatch: # allow manual trigger
 
 jobs:
@@ -51,6 +54,7 @@ jobs:
             "30 16 * * *") ROUTE="/api/cron/ledger-backfill" ;;
             "10 6 * * *")  ROUTE="/api/cron/ledger-anchor" ;;
             "30 17 * * *") ROUTE="/api/cron/ledger-manifesto" ;;
+            "40 7 * * *")  ROUTE="/api/cron/ledger-corrections" ;;
             *)             ROUTE="/api/cron/daily-edition" ;;
           esac
           echo "route=$ROUTE" >> "$GITHUB_OUTPUT"

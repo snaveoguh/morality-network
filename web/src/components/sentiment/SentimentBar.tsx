@@ -40,7 +40,7 @@ export function SentimentBar({
         />
         {/* Center line at 50% */}
         <div
-          className="absolute inset-y-0 w-px bg-[var(--rule-light)]"
+          className="absolute inset-y-0 w-px bg-[var(--skel)]"
           style={{ left: "50%" }}
         />
         {/* Score marker */}

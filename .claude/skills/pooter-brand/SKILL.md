@@ -39,6 +39,7 @@ Why: the site felt flat and AI-generated. Content (headlines, body, images) shou
 - **Liquid glass for anything floating** (sticky header, tab bar, dropdowns, mega menus, popovers, toasts): `glass` = translucent surface + 20px backdrop blur + inner highlight edge.
 - **Icons replace words; hover reveals the word** (`icon-reveal` + `<span class="reveal">`). Always keep an aria-label.
 - Controls are soft grey pills (`ctl`), no outlines. Inputs are rounded, borderless, shadow on focus.
+- **Loading:** every route has a `loading.tsx` that renders a skeleton shaped like that page (table, dashboard, article, profile, gallery, list, prose, tiles) from `web/src/components/shared/Skeleton.tsx`: grey bones in white cards, a soft sweep, static under reduced motion. A new page ships with its skeleton. Skeleton fill is `--skel`, never `--rule-light`. (Hugo, 2026-12-04)
 - Tokens and utilities live at the end of `web/src/app/globals.css` (DEPTH SYSTEM). Reference page: `/coins`.
 
 ## Colour
@@ -47,7 +48,7 @@ Why: the site felt flat and AI-generated. Content (headlines, body, images) shou
 - Never navy or teal.
 
 ## Components
-- **Politics slider at the top of the home page** (Hugo, 2026-10-31): 3 to 6 stories, image + headline (Newsreader) + plain source line, strictly UK politics or global politics relevant to the UK (no markets, crypto, sport, celebrity), refreshing live as stories come in; the Accountability record band follows it. One slide on phone (swipe, "1 / 6" counter, under 300px tall), three across from 1024; auto-advance pauses on hover/touch and is off under reduced motion. Rules in `web/src/lib/politics-slider.ts`. Why: brings the page to life without losing the record.
+- **Politics slider at the top of the home page** (Hugo, 2026-10-31): 3 to 6 stories, image + headline (Newsreader) + plain source line, strictly UK politics or global politics relevant to the UK (no markets, crypto, sport, celebrity), refreshing live as stories come in; the Accountability record band follows it. **One story at a time at every width** (Hugo, 2026-12-04; replaces three across from 1024): on wide containers it is image left, big Newsreader headline right; on phone image over headline (swipe, "1 / 6" counter); auto-advance pauses on hover/touch and is off under reduced motion. Rules in `web/src/lib/politics-slider.ts`. Why: brings the page to life without losing the record.
 - **Lead image goes above the main headline**, at the top of the page. Don't bury it inside the article.
 - **Search is prominent.** It has suggested and trending topics instead of a wall of tags. Filters (Section, Region, Bias, Source) are collapsed rows inside Search, not on the front page.
 - **Trending** is a single plain-text row of topics under the masthead.

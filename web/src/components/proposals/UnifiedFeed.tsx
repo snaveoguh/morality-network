@@ -230,7 +230,7 @@ function FeedRow({ item }: { item: FeedItem }) {
         <div className="hidden w-24 shrink-0 sm:block">
           <div className="flex h-1 overflow-hidden bg-[var(--paper-dark)]">
             <div className="bg-[var(--ink)]" style={{ width: `${forPct}%` }} />
-            <div className="bg-[var(--rule-light)]" style={{ width: `${againstPct}%` }} />
+            <div className="bg-[var(--skel)]" style={{ width: `${againstPct}%` }} />
           </div>
           <p className="mt-0.5 text-center font-mono text-[8px] text-[var(--ink-faint)]">
             {forPct}% / {againstPct}%

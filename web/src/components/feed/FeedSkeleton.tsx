@@ -6,7 +6,7 @@
 // page doesn't jump when real content replaces it.
 // ============================================================================
 
-const BAR = "animate-pulse bg-[var(--rule-light)]";
+const BAR = "animate-pulse bg-[var(--skel)]";
 
 export function FeedSkeleton() {
   return (

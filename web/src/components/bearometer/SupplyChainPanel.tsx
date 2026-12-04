@@ -35,7 +35,7 @@ function PressureBar({ pressure }: { pressure: number }) {
   const width = `${Math.min(50, Math.abs(pressure) * 50)}%`;
   const side = pressure >= 0 ? { left: "50%" } : { right: "50%" };
   return (
-    <div className="relative h-1.5 w-full bg-[var(--rule-light)]" aria-hidden>
+    <div className="relative h-1.5 w-full bg-[var(--skel)]" aria-hidden>
       <div className="absolute top-0 h-full w-px bg-[var(--ink-faint)]" style={{ left: "50%" }} />
       <div
         className={`absolute top-0 h-full ${pressure >= 0 ? "bg-[var(--accent-red)]" : "bg-[var(--ink)]"}`}

@@ -69,7 +69,7 @@ function PressureBar({ pressure, muted = false }: { pressure: number; muted?: bo
     <span className="relative block h-2 w-full" aria-hidden>
       <span className="absolute inset-y-0 left-1/2 w-px bg-[var(--rule)]" />
       <span
-        className={`absolute inset-y-0.5 ${muted ? "bg-[var(--rule-light)]" : "bg-[var(--ink)]"}`}
+        className={`absolute inset-y-0.5 ${muted ? "bg-[var(--skel)]" : "bg-[var(--ink)]"}`}
         style={{ ...side, width }}
       />
     </span>

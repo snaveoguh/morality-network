@@ -39,7 +39,7 @@ export default function StyleGuidePage() {
           <ColorSwatch name="--ink-light" hex="#4A4A4A" className="bg-[var(--ink-light)]" light />
           <ColorSwatch name="--ink-faint" hex="#8A8A8A" className="bg-[var(--ink-faint)]" light />
           <ColorSwatch name="--rule" hex="#2A2A2A" className="bg-[var(--rule)]" light />
-          <ColorSwatch name="--rule-light" hex="#C8C0B0" className="bg-[var(--rule-light)]" />
+          <ColorSwatch name="--rule-light" hex="#C8C0B0" className="bg-[var(--skel)]" />
           <ColorSwatch name="--accent-red" hex="#8B0000" className="bg-[var(--accent-red)]" light />
         </div>
       </Section>

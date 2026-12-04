@@ -292,7 +292,7 @@ function TreeScene({ graph }: { graph: FundingGraph }) {
 
             {/* Score bar */}
             <div className="mt-2 flex items-center gap-1.5">
-              <div className="h-1 flex-1 bg-[var(--rule-light)]">
+              <div className="h-1 flex-1 bg-[var(--skel)]">
                 <div
                   className="h-full bg-[var(--ink)]"
                   style={{ width: `${selected.score}%` }}

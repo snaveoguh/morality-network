@@ -4,7 +4,7 @@
 // image 5 of the page's first 9 columns at ≥1024.
 // ============================================================================
 
-const BAR = "animate-pulse bg-[var(--rule-light)]";
+const BAR = "animate-pulse bg-[var(--skel)]";
 
 export function MastheadSkeleton() {
   return (

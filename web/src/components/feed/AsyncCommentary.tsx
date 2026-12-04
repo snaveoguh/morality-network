@@ -42,9 +42,9 @@ export function CommentarySkeleton() {
       <span className="text-[15px] font-bold text-[var(--ink)]">pooter1 on the news ›</span>
       {[0, 1, 2].map((i) => (
         <div key={i} className="flex flex-col gap-2 border-b border-[var(--rule-light)] py-3.5">
-          <div className="h-3 w-40 animate-pulse bg-[var(--rule-light)]" />
-          <div className="h-4 w-full animate-pulse bg-[var(--rule-light)]" />
-          <div className="h-4 w-4/5 animate-pulse bg-[var(--rule-light)]" />
+          <div className="h-3 w-40 animate-pulse bg-[var(--skel)]" />
+          <div className="h-4 w-full animate-pulse bg-[var(--skel)]" />
+          <div className="h-4 w-4/5 animate-pulse bg-[var(--skel)]" />
         </div>
       ))}
     </div>

@@ -35,8 +35,8 @@ export default function DiscussPage() {
             <div className="space-y-2">
               {Array.from({ length: 3 }).map((_, i) => (
                 <div key={i} className="border border-[var(--rule-light)] p-3">
-                  <div className="h-4 w-48 animate-pulse bg-[var(--rule-light)]" />
-                  <div className="mt-1 h-3 w-32 animate-pulse bg-[var(--rule-light)]" />
+                  <div className="h-4 w-48 animate-pulse bg-[var(--skel)]" />
+                  <div className="mt-1 h-3 w-32 animate-pulse bg-[var(--skel)]" />
                 </div>
               ))}
             </div>

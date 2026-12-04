@@ -139,7 +139,7 @@ export function SignalDashboard({ signals }: SignalDashboardProps) {
 
                 {/* Score bar */}
                 <div className="mt-1.5 flex items-center gap-2">
-                  <div className="h-[3px] flex-1 bg-[var(--rule-light)]">
+                  <div className="h-[3px] flex-1 bg-[var(--skel)]">
                     <div
                       className={`h-full transition-all ${scoreColor(signal.score)}`}
                       style={{ width: scoreBarWidth(signal.score, maxScore) }}

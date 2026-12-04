@@ -140,12 +140,12 @@ function Figure({ value, label, href }: { value: React.ReactNode; label: string;
 }
 
 export function RecordBandSkeleton() {
-  const bar = (w: string) => <span className={`inline-block h-3 ${w} animate-pulse bg-[var(--rule-light)]`} />;
+  const bar = (w: string) => <span className={`inline-block h-3 ${w} animate-pulse bg-[var(--skel)]`} />;
   return (
     <RecordFrame
       figures={[0, 1, 2, 3, 4, 5].map((i) => (
         <div key={i} className="flex flex-col gap-2 border-t border-[var(--rule-light)] pt-2">
-          <span className="h-[26px] w-14 animate-pulse bg-[var(--rule-light)] lg:h-9" />
+          <span className="h-[26px] w-14 animate-pulse bg-[var(--skel)] lg:h-9" />
           {bar("w-20")}
         </div>
       ))}

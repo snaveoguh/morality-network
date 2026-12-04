@@ -128,7 +128,7 @@ export function DiscoveryFeed({ onPlayTrack, activeVideoId }: DiscoveryFeedProps
               <div
                 key={track.id}
                 className={`flex items-center gap-2 px-3 py-2.5 transition-colors ${
-                  isActive ? "bg-[var(--rule-light)]" : ""
+                  isActive ? "bg-[var(--skel)]" : ""
                 }`}
               >
                 {/* Track number / play indicator */}

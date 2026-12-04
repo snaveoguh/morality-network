@@ -328,7 +328,7 @@ export function ProposalDetail({ proposal }: ProposalDetailProps) {
                   style={{ width: `${forPct}%` }}
                 />
                 <div
-                  className="bg-[var(--rule-light)] transition-all"
+                  className="bg-[var(--skel)] transition-all"
                   style={{ width: `${againstPct}%` }}
                 />
               </div>

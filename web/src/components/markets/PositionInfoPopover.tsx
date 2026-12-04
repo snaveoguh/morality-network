@@ -182,7 +182,7 @@ export function PositionInfoPopover() {
                 className={`h-[5px] w-[5px] rounded-full transition-colors ${
                   i === slide
                     ? "bg-[var(--ink)]"
-                    : "bg-[var(--rule-light)] hover:bg-[var(--ink-faint)]"
+                    : "bg-[var(--skel)] hover:bg-[var(--ink-faint)]"
                 }`}
                 aria-label={`Slide ${i + 1}`}
               />

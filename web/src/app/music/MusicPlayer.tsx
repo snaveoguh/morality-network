@@ -151,11 +151,11 @@ export function MusicPlayer() {
   if (loading && tracks.length === 0) {
     return (
       <div className="space-y-4">
-        <div className="h-4 w-24 animate-pulse bg-[var(--rule-light)]" />
-        <div className="aspect-video w-full animate-pulse bg-[var(--rule-light)]" />
+        <div className="h-4 w-24 animate-pulse bg-[var(--skel)]" />
+        <div className="aspect-video w-full animate-pulse bg-[var(--skel)]" />
         <div className="space-y-2">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="h-12 animate-pulse bg-[var(--rule-light)]" />
+            <div key={i} className="h-12 animate-pulse bg-[var(--skel)]" />
           ))}
         </div>
       </div>
@@ -302,7 +302,7 @@ export function MusicPlayer() {
               <div
                 key={track.id}
                 className={`flex items-center gap-2 px-3 py-2.5 transition-colors ${
-                  isActive ? "bg-[var(--rule-light)]" : ""
+                  isActive ? "bg-[var(--skel)]" : ""
                 }`}
               >
                 {/* Track number */}
