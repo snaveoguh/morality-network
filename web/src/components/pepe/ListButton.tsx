@@ -68,7 +68,7 @@ export function ListButton({ tokenId, contract }: ListButtonProps) {
         <button
           onClick={() => list(priceInput)}
           disabled={!priceInput || parseFloat(priceInput) <= 0}
-          className="bg-[var(--ink)] px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-wider text-[var(--paper)] transition-colors hover:bg-[var(--paper)] hover:text-[var(--ink)] disabled:opacity-50 rounded-xl"
+          className="bg-[var(--ink)] px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-wider text-[var(--paper)] transition-opacity hover:opacity-85 disabled:opacity-50 rounded-full"
         >
           List
         </button>

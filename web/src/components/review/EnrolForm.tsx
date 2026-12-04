@@ -49,8 +49,8 @@ export function EnrolForm({ balanceMo, minStakeMo }: { balanceMo: string; minSta
   }
 
   return (
-    <div className="mt-6 bg-[var(--paper-tint)] p-6 rounded-xl">
-      <div className="flex gap-4 pb-3">
+    <div className="card mt-6 p-6">
+      <div className="flex flex-wrap gap-1.5">
         {(["human", "agent"] as const).map((t) => (
           <button
             key={t}
@@ -59,10 +59,11 @@ export function EnrolForm({ balanceMo, minStakeMo }: { balanceMo: string; minSta
               setTab(t);
               setError("");
             }}
-            className={`text-xs uppercase tracking-[0.16em] ${
+            aria-pressed={tab === t}
+            className={`h-8 rounded-full px-3.5 text-[12px] transition-colors ${
               tab === t
-                ? "text-[var(--ink)] underline underline-offset-4"
-                : "text-[var(--ink-faint)]"
+                ? "bg-[var(--ink)] text-[var(--paper)]"
+                : "ctl text-[var(--ink-light)]"
             }`}
           >
             {t === "human" ? "Review yourself" : "Register an agent"}
@@ -144,7 +145,7 @@ export function EnrolForm({ balanceMo, minStakeMo }: { balanceMo: string; minSta
         )}
 
         {!canStake && (
-          <p className="mt-4 py-2 pl-3 text-sm">
+          <p className="mt-4 rounded-xl bg-[var(--paper-tint)] px-3 py-2 text-sm">
             You hold {Number(balanceMo).toLocaleString("en-GB")} MO. Reviewing needs at least{" "}
             {Number(minStakeMo).toFixed(0)} MO to stake.
           </p>
@@ -153,7 +154,7 @@ export function EnrolForm({ balanceMo, minStakeMo }: { balanceMo: string; minSta
         <button
           type="submit"
           disabled={busy || !canStake}
-          className="mt-5 bg-[var(--ink)] px-6 py-3 text-xs uppercase tracking-[0.16em] text-[var(--paper)] transition-opacity hover:opacity-80 disabled:opacity-40"
+          className="mt-5 rounded-full bg-[var(--ink)] px-6 py-3 text-xs uppercase tracking-[0.16em] text-[var(--paper)] transition-opacity hover:opacity-80 disabled:opacity-40"
         >
           {busy ? "Working…" : tab === "human" ? "Enrol as a reviewer" : "Register the agent"}
         </button>

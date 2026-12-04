@@ -37,22 +37,22 @@ export default async function RegistryPage() {
   return (
     <div>
       {/* Page header */}
-      <div className="mb-6 pb-4">
-        <h1 className="font-headline text-3xl text-[var(--ink)]">
+      <div className="mb-5">
+        <h1 className="news-label text-[28px] leading-tight text-[var(--ink)] sm:text-[34px]">
           The Universal Registry
         </h1>
-        <p className="mt-1 font-body-serif text-sm italic text-[var(--ink-light)]">
+        <p className="mt-1 text-sm leading-normal text-[var(--ink-light)]">
           Score any URL, contract, domain, or address. AI morality scoring +
           onchain ratings.
         </p>
       </div>
 
       {/* Entity search + scoring */}
-      <div className="mb-8 p-4 bg-[var(--paper-tint)] rounded-xl">
-        <h2 className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
+      <div className="card card-pad mb-4">
+        <h2 className="news-label mb-1 text-[20px] leading-tight text-[var(--ink)]">
           Morality Oracle
         </h2>
-        <p className="mb-4 font-mono text-[9px] text-[var(--ink-faint)]">
+        <p className="mb-4 text-[13px] text-[var(--ink-faint)]">
           Paste any URL, smart contract address (Base or Solana), domain, or
           wallet. The Oracle scores it for morality, bias, factuality, and risk
           — then anyone can rate it onchain.
@@ -62,9 +62,11 @@ export default async function RegistryPage() {
 
       {/* Analyst Discovery and Ideas That Aged Best only appear once
           prediction markets have resolved; empty panels read as dummy data. */}
+      {((analystSnapshot && topAnalysts.length > 0) || topInterpretations.length > 0) && (
+      <div className="mb-6 grid gap-3 lg:grid-cols-2">
       {analystSnapshot && topAnalysts.length > 0 && (
-        <div className="mb-6 p-4 bg-[var(--paper-tint)] rounded-xl">
-          <h2 className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
+        <div className="card card-pad">
+          <h2 className="news-label mb-1 text-[20px] leading-tight text-[var(--ink)]">
             Analyst Discovery
           </h2>
           <p className="mb-3 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">
@@ -77,7 +79,7 @@ export default async function RegistryPage() {
             {topAnalysts.map((analyst, index) => (
               <div
                 key={analyst.address}
-                className="grid grid-cols-[28px_1fr_auto] items-center gap-3 pb-2"
+                className="grid grid-cols-[28px_1fr_auto] items-center gap-3"
               >
                 <span className="font-mono text-[10px] text-[var(--ink-faint)]">
                   {index + 1}
@@ -106,8 +108,8 @@ export default async function RegistryPage() {
       )}
 
       {topInterpretations.length > 0 && (
-        <div className="mb-6 p-4 bg-[var(--paper-tint)] rounded-xl">
-          <h2 className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
+        <div className="card card-pad">
+          <h2 className="news-label mb-1 text-[20px] leading-tight text-[var(--ink)]">
             Ideas That Aged Best
           </h2>
           <p className="mb-3 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">
@@ -122,7 +124,7 @@ export default async function RegistryPage() {
                 <p className="line-clamp-2 font-body-serif text-sm text-[var(--ink)]">
                   &ldquo;{row.interpretation}&rdquo;
                 </p>
-                <p className="mt-1 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
+                <p className="mt-1 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">
                   {row.dao} #{row.proposalId} · predicted {row.predictedOutcome}{" "}
                   · resolved {row.resolvedOutcome}
                 </p>
@@ -131,7 +133,7 @@ export default async function RegistryPage() {
                     className={
                       row.wasCorrect
                         ? "text-[var(--ink)]"
-                        : "text-[var(--accent-red)]"
+                        : "text-[var(--ink-light)]"
                     }
                   >
                     {row.wasCorrect ? "correct" : "incorrect"} ·{" "}
@@ -145,6 +147,9 @@ export default async function RegistryPage() {
             ))}
           </div>
         </div>
+      )}
+
+      </div>
       )}
 
       {/* Entity Rankings (existing leaderboard table) */}

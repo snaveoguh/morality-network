@@ -1,5 +1,9 @@
 import { GallerySkeleton } from "@/components/shared/Skeleton";
 
 export default function Loading() {
-  return <GallerySkeleton label="pepe" count={12} />;
+  return (
+    <main className="mx-auto max-w-7xl px-4 py-6">
+      <GallerySkeleton label="pepe" count={12} />
+    </main>
+  );
 }

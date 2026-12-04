@@ -135,7 +135,7 @@ export function StakePanel({ dao, proposalId, market }: StakePanelProps) {
       <button
         onClick={handleStake}
         disabled={!amount || isPending || isConfirming}
-        className="w-full bg-[var(--ink)] py-2 font-mono text-[9px] uppercase tracking-wider text-[var(--paper)] transition-colors hover:bg-[var(--paper)] hover:text-[var(--ink)] disabled:opacity-50 rounded-full"
+        className="w-full bg-[var(--ink)] py-2 font-mono text-[9px] uppercase tracking-wider text-[var(--paper)] transition-opacity hover:opacity-85 disabled:opacity-50 rounded-full"
       >
         {isPending
           ? "Signing..."

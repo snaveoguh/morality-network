@@ -1,5 +1,5 @@
-import { ArticleSkeleton } from "@/components/shared/Skeleton";
+import { ProposalDetailSkeleton } from "@/components/proposals/ProposalDetailSkeleton";
 
 export default function Loading() {
-  return <ArticleSkeleton label="proposal" image={false} />;
+  return <ProposalDetailSkeleton label="proposal" />;
 }

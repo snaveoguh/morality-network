@@ -58,7 +58,7 @@ export function EntitySearch() {
         <button
           onClick={() => void handleScore()}
           disabled={loading || !input.trim()}
-          className="shrink-0 bg-[var(--ink)] px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--paper)] hover:bg-[var(--paper)] hover:text-[var(--ink)] disabled:opacity-50 rounded-full"
+          className="shrink-0 rounded-full bg-[var(--ink)] px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--paper)] transition-opacity hover:opacity-85 disabled:opacity-50"
         >
           {loading ? "Scoring..." : "Score"}
         </button>

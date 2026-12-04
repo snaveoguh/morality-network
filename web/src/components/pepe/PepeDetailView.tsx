@@ -9,6 +9,7 @@ import type { PepeAssetDetail } from "@/lib/pepe";
 import { getRarityLabel } from "@/lib/pepe";
 import { BuyButton } from "./BuyButton";
 import { ListButton } from "./ListButton";
+import { MediaDetailSkeleton } from "@/components/shared/MediaDetailSkeleton";
 
 export function PepeDetailView({ asset }: { asset: string }) {
   const { isConnected, address } = useAccount();
@@ -29,17 +30,13 @@ export function PepeDetailView({ asset }: { asset: string }) {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-24">
-        <span className="font-mono text-sm uppercase tracking-wider text-[var(--ink-faint)]">
-          Loading {asset}...
-        </span>
-      </div>
+      <MediaDetailSkeleton label={asset} />
     );
   }
 
   if (!detail) {
     return (
-      <div className="py-24 text-center">
+      <div className="card card-pad py-20 text-center">
         <h1 className="font-headline text-3xl text-[var(--ink)]">{asset}</h1>
         <p className="mt-2 font-body-serif text-sm text-[var(--ink-faint)]">
           Could not load card data from XChain.
@@ -69,10 +66,10 @@ export function PepeDetailView({ asset }: { asset: string }) {
         <span className="text-[var(--ink)]">{asset}</span>
       </nav>
 
-      <div className="grid gap-8 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         {/* Card image — full color */}
         <div className="flex items-start justify-center">
-          <div className="w-full max-w-md overflow-hidden bg-[var(--paper-dark)] rounded-xl">
+          <div className="card w-full max-w-md">
             <img
               src={detail.imageUrl}
               alt={asset}
@@ -82,7 +79,7 @@ export function PepeDetailView({ asset }: { asset: string }) {
         </div>
 
         {/* Details */}
-        <div>
+        <div className="card card-pad self-start">
           {/* Series / Card */}
           <div className="mb-2 flex items-center gap-2 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">
             <span>Series {detail.series}</span>
@@ -99,7 +96,7 @@ export function PepeDetailView({ asset }: { asset: string }) {
           </div>
 
           {/* Title */}
-          <h1 className="font-headline text-4xl text-[var(--ink)]">{displayName}</h1>
+          <h1 className="news-label text-[34px] leading-tight text-[var(--ink)] sm:text-[44px]">{displayName}</h1>
 
           {/* Supply + locked */}
           <div className="mt-3 space-y-1 font-mono text-[10px] uppercase tracking-wider text-[var(--ink-light)]">
@@ -113,7 +110,7 @@ export function PepeDetailView({ asset }: { asset: string }) {
           </div>
 
           {/* Price / Buy */}
-          <div className="mt-6 py-4">
+          <div className="mt-5 rounded-xl bg-[var(--paper-tint)] p-4">
             {detail.listedPriceEth ? (
               <div className="flex items-center gap-4">
                 <div>
@@ -160,14 +157,14 @@ export function PepeDetailView({ asset }: { asset: string }) {
           {/* Dispensers */}
           {detail.dispensers.length > 0 && (
             <div className="mt-4">
-              <h3 className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ink)]">
+              <h3 className="mb-2 text-[13px] font-bold text-[var(--ink)]">
                 Active Dispensers (Counterparty)
               </h3>
               <div className="space-y-1">
                 {detail.dispensers.map((d, i) => (
                   <div
                     key={i}
-                    className="flex items-center justify-between px-2 py-1 font-mono text-[9px] text-[var(--ink-light)] bg-[var(--paper-tint)] rounded-xl"
+                    className="flex items-center justify-between rounded-lg bg-[var(--paper-tint)] px-2.5 py-1.5 font-mono text-[9px] text-[var(--ink-light)]"
                   >
                     <span className="truncate">{d.source}</span>
                     <span className="shrink-0 ml-2">

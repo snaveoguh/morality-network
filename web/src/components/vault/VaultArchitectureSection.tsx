@@ -145,10 +145,10 @@ const SOLANA_PROGRAMS = [
 
 export function VaultArchitectureSection() {
   return (
-    <div className="space-y-10">
+    <div className="space-y-4">
       {/* Capital Sleeves */}
-      <section>
-        <h2 className="mb-4 pb-2 font-headline text-xl tracking-wide">
+      <section className="card card-pad">
+        <h2 className="news-label mb-3 text-[22px] leading-tight text-[var(--ink)]">
           Capital Allocation Sleeves
         </h2>
         <p className="mb-4 font-body-serif text-sm leading-relaxed text-[var(--ink-light)]">
@@ -157,12 +157,12 @@ export function VaultArchitectureSection() {
         </p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { label: "Liquid", color: "border-emerald-700 text-emerald-700", desc: "Immediately available for withdrawals. WETH held in vault contract." },
-            { label: "Reserve", color: "border-blue-700 text-blue-700", desc: "Earning yield in Morpho ERC-4626 vault. Redeemable for withdrawals." },
-            { label: "Bridge", color: "border-amber-700 text-amber-700", desc: "In transit between Base and Arbitrum. Tracked by BridgeRouter state machine." },
-            { label: "Strategy", color: "border-red-700 text-red-700", desc: "Deployed to HyperLiquid via hot wallet. Illiquid until strategy returns." },
+            { label: "Liquid", color: "text-[var(--ink)]", desc: "Immediately available for withdrawals. WETH held in vault contract." },
+            { label: "Reserve", color: "text-[var(--ink)]", desc: "Earning yield in Morpho ERC-4626 vault. Redeemable for withdrawals." },
+            { label: "Bridge", color: "text-[var(--ink)]", desc: "In transit between Base and Arbitrum. Tracked by BridgeRouter state machine." },
+            { label: "Strategy", color: "text-[var(--ink)]", desc: "Deployed to HyperLiquid via hot wallet. Illiquid until strategy returns." },
           ].map((s) => (
-            <div key={s.label} className={`bg-[var(--paper-tint)] rounded-xl ${s.color} p-4`}>
+            <div key={s.label} className="rounded-xl bg-[var(--paper-tint)] p-4">
               <div className={`mb-2 font-headline text-sm uppercase tracking-widest ${s.color}`}>
                 {s.label}
               </div>
@@ -175,14 +175,14 @@ export function VaultArchitectureSection() {
       </section>
 
       {/* Smart Contracts Table */}
-      <section>
-        <h2 className="mb-4 pb-2 font-headline text-xl tracking-wide">
+      <section className="card card-pad">
+        <h2 className="news-label mb-3 text-[22px] leading-tight text-[var(--ink)]">
           Smart Contracts
         </h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead>
-              <tr className="">
+              <tr>
                 <th className="py-2 pr-4 font-mono text-[9px] uppercase tracking-widest text-[var(--ink-faint)]">Contract</th>
                 <th className="py-2 pr-4 font-mono text-[9px] uppercase tracking-widest text-[var(--ink-faint)]">Chain</th>
                 <th className="py-2 pr-4 font-mono text-[9px] uppercase tracking-widest text-[var(--ink-faint)]">Sleeve</th>
@@ -191,9 +191,9 @@ export function VaultArchitectureSection() {
             </thead>
             <tbody>
               {CONTRACTS.map((c) => (
-                <tr key={c.name} className="">
+                <tr key={c.name} className="transition-colors hover:bg-[var(--paper-tint)]">
                   <td className="py-2.5 pr-4">
-                    <span className="font-mono text-xs font-bold" style={{ color: c.color }}>
+                    <span className="font-mono text-xs font-bold text-[var(--ink)]">
                       {c.name}
                     </span>
                   </td>
@@ -214,8 +214,8 @@ export function VaultArchitectureSection() {
       </section>
 
       {/* Trust Model */}
-      <section>
-        <h2 className="mb-4 pb-2 font-headline text-xl tracking-wide">
+      <section className="card card-pad">
+        <h2 className="news-label mb-3 text-[22px] leading-tight text-[var(--ink)]">
           Trust Model &amp; Privileged Roles
         </h2>
         <p className="mb-4 font-body-serif text-sm leading-relaxed text-[var(--ink-light)]">
@@ -225,20 +225,18 @@ export function VaultArchitectureSection() {
         </p>
         <div className="space-y-3">
           {ROLES.map((r) => (
-            <div key={r.role} className="flex items-start gap-4 pb-3">
+            <div key={r.role} className="flex flex-wrap items-start gap-x-4 gap-y-1 @xl:flex-nowrap">
               <div className="flex w-32 shrink-0 items-center gap-2">
                 <span className="font-mono text-xs font-bold text-[var(--ink)]">{r.role}</span>
               </div>
               <div className="shrink-0">
                 <span
-                  className={`inline-block rounded px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider bg-[var(--paper-tint)] ${
-                    r.trust === "Critical"
-                      ? "border-red-700 text-red-700"
-                      : r.trust === "Full admin"
-                        ? "border-[var(--accent-red)] text-[var(--accent-red)]"
-                        : r.trust === "High"
-                          ? "border-amber-700 text-amber-700"
-                          : "border-[var(--ink-faint)] text-[var(--ink-faint)]"
+                  className={`inline-block font-mono text-[9px] uppercase tracking-wider ${
+                    r.trust === "Critical" || r.trust === "Full admin"
+                      ? "font-bold text-[var(--ink)]"
+                      : r.trust === "High"
+                        ? "text-[var(--ink)]"
+                        : "text-[var(--ink-faint)]"
                   }`}
                 >
                   {r.trust}
@@ -253,8 +251,8 @@ export function VaultArchitectureSection() {
       </section>
 
       {/* Solana Programs */}
-      <section>
-        <h2 className="mb-4 pb-2 font-headline text-xl tracking-wide">
+      <section className="card card-pad">
+        <h2 className="news-label mb-3 text-[22px] leading-tight text-[var(--ink)]">
           Solana Programs
         </h2>
         <p className="mb-4 font-body-serif text-sm leading-relaxed text-[var(--ink-light)]">
@@ -262,10 +260,10 @@ export function VaultArchitectureSection() {
           The Solana program underwent the same security audit process as the EVM contracts.
         </p>
         {SOLANA_PROGRAMS.map((p) => (
-          <div key={p.name} className="p-4 bg-[var(--paper-tint)] rounded-xl">
+          <div key={p.name} className="rounded-xl bg-[var(--paper-tint)] p-4">
             <div className="mb-1 flex items-center gap-3">
               <span className="font-mono text-xs font-bold text-[var(--ink)]">{p.name}</span>
-              <span className="rounded px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)] bg-[var(--paper-tint)]">
+              <span className="font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">
                 {p.chain} &middot; {p.status}
               </span>
             </div>
@@ -274,7 +272,7 @@ export function VaultArchitectureSection() {
             </p>
             <div className="flex flex-wrap gap-1.5">
               {p.modules.map((m) => (
-                <span key={m} className="px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)] bg-[var(--paper-tint)] rounded-xl">
+                <span key={m} className="rounded-full bg-[var(--surface)] px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
                   {m}
                 </span>
               ))}
@@ -284,8 +282,8 @@ export function VaultArchitectureSection() {
       </section>
 
       {/* Audit Summary */}
-      <section>
-        <h2 className="mb-4 pb-2 font-headline text-xl tracking-wide">
+      <section className="card card-pad">
+        <h2 className="news-label mb-3 text-[22px] leading-tight text-[var(--ink)]">
           Security Audit &amp; Hardening
         </h2>
         <p className="mb-4 font-body-serif text-sm leading-relaxed text-[var(--ink-light)]">
@@ -306,13 +304,13 @@ export function VaultArchitectureSection() {
 
         <div className="mb-6 grid grid-cols-5 gap-2 text-center">
           {[
-            { label: "Critical", found: AUDIT_SUMMARY.critical.found, fixed: AUDIT_SUMMARY.critical.fixed, color: "bg-red-800 text-white" },
-            { label: "High", found: AUDIT_SUMMARY.high.found, fixed: AUDIT_SUMMARY.high.fixed, color: "bg-red-600 text-white" },
-            { label: "Medium", found: AUDIT_SUMMARY.medium.found, fixed: AUDIT_SUMMARY.medium.fixed, color: "bg-amber-600 text-white" },
-            { label: "Low", found: AUDIT_SUMMARY.low.found, fixed: AUDIT_SUMMARY.low.fixed, color: "bg-[var(--ink-faint)] text-white" },
-            { label: "Info", found: AUDIT_SUMMARY.info.found, fixed: AUDIT_SUMMARY.info.fixed, color: "bg-[var(--rule)] text-[var(--ink)]" },
+            { label: "Critical", found: AUDIT_SUMMARY.critical.found, fixed: AUDIT_SUMMARY.critical.fixed, color: "bg-[var(--ink)] text-[var(--paper)]" },
+            { label: "High", found: AUDIT_SUMMARY.high.found, fixed: AUDIT_SUMMARY.high.fixed, color: "bg-[var(--ink)] text-[var(--paper)]" },
+            { label: "Medium", found: AUDIT_SUMMARY.medium.found, fixed: AUDIT_SUMMARY.medium.fixed, color: "bg-[var(--paper-dark)] text-[var(--ink)]" },
+            { label: "Low", found: AUDIT_SUMMARY.low.found, fixed: AUDIT_SUMMARY.low.fixed, color: "bg-[var(--paper-dark)] text-[var(--ink)]" },
+            { label: "Info", found: AUDIT_SUMMARY.info.found, fixed: AUDIT_SUMMARY.info.fixed, color: "bg-[var(--paper-tint)] text-[var(--ink)]" },
           ].map((s) => (
-            <div key={s.label} className={`${s.color} py-3`}>
+            <div key={s.label} className={`${s.color} rounded-xl py-3`}>
               <div className="font-headline text-lg">{s.fixed}/{s.found}</div>
               <div className="font-mono text-[8px] uppercase tracking-widest">{s.label} fixed</div>
             </div>
@@ -320,14 +318,14 @@ export function VaultArchitectureSection() {
         </div>
 
         {/* Critical fixes */}
-        <div className="mb-4 border-emerald-700 p-4 bg-[var(--paper-tint)] rounded-xl">
-          <div className="mb-2 font-mono text-[9px] uppercase tracking-widest text-emerald-700">
+        <div className="mb-4 rounded-xl bg-[var(--paper-tint)] p-4">
+          <div className="mb-2 font-mono text-[9px] uppercase tracking-widest text-[var(--ink)]">
             Critical Fixes Applied
           </div>
           <ul className="space-y-2">
             {AUDIT_SUMMARY.criticalFixes.map((fix, i) => (
               <li key={i} className="flex items-start gap-2 font-body-serif text-xs leading-relaxed text-[var(--ink-light)]">
-                <span className="mt-0.5 font-mono text-[10px] text-emerald-700">&#10003;</span>
+                <span className="mt-0.5 font-mono text-[10px] text-[var(--ink)]">&#10003;</span>
                 {fix}
               </li>
             ))}
@@ -342,7 +340,7 @@ export function VaultArchitectureSection() {
           <ul className="space-y-2">
             {AUDIT_SUMMARY.highFixes.map((fix, i) => (
               <li key={i} className="flex items-start gap-2 font-body-serif text-xs leading-relaxed text-[var(--ink-light)]">
-                <span className="mt-0.5 font-mono text-[10px] text-emerald-700">&#10003;</span>
+                <span className="mt-0.5 font-mono text-[10px] text-[var(--ink)]">&#10003;</span>
                 {fix}
               </li>
             ))}
@@ -357,7 +355,7 @@ export function VaultArchitectureSection() {
           <ul className="space-y-2">
             {AUDIT_SUMMARY.remainingRisks.map((risk, i) => (
               <li key={i} className="flex items-start gap-2 font-body-serif text-xs leading-relaxed text-[var(--ink-light)]">
-                <span className="mt-0.5 font-mono text-[10px] text-amber-700">&#9679;</span>
+                <span className="mt-0.5 font-mono text-[10px] text-[var(--ink)]">&#9679;</span>
                 {risk}
               </li>
             ))}

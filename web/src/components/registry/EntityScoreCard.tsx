@@ -21,7 +21,7 @@ function ScoreBar({
       ? "var(--ink)"
       : value >= 40
         ? "var(--ink-faint)"
-        : "var(--accent-red)");
+        : "var(--ink-light)");
 
   return (
     <div className="flex items-center gap-3">
@@ -29,7 +29,7 @@ function ScoreBar({
         {label}
       </span>
       <div className="flex-1">
-        <div className="h-2 w-full bg-[var(--paper-dark)]">
+        <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--paper-dark)]">
           <div
             className="h-full transition-all duration-500"
             style={{ width: `${pct}%`, backgroundColor: displayColor }}
@@ -57,7 +57,7 @@ function BiasIndicator({ tilt, label }: { tilt: number; label: string }) {
           <span>C</span>
           <span>R</span>
         </div>
-        <div className="relative mt-0.5 h-1.5 w-full bg-[var(--paper-dark)]">
+        <div className="relative mt-0.5 h-1.5 w-full rounded-full bg-[var(--paper-dark)]">
           {/* Center marker */}
           <div className="absolute left-1/2 top-0 h-full w-px bg-[var(--rule)]" />
           {/* Position dot */}
@@ -81,7 +81,7 @@ function RiskFlags({ flags }: { flags: string[] }) {
       {flags.map((flag) => (
         <span
           key={flag}
-          className="px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.1em] text-[var(--accent-red)] bg-[var(--paper-tint)] rounded-xl"
+          className="rounded-full bg-[var(--paper-tint)] px-2 py-0.5 font-mono text-[8px] uppercase tracking-[0.1em] text-[var(--ink-light)]"
         >
           {flag}
         </span>
@@ -95,7 +95,7 @@ export function EntityScoreCard({ score }: { score: EntityScore }) {
   const chainLabel = score.chain ? ` (${score.chain.toUpperCase()})` : "";
 
   return (
-    <div className="p-4 space-y-3 bg-[var(--paper-tint)] rounded-xl">
+    <div className="space-y-3 rounded-xl bg-[var(--paper-tint)] p-4">
       {/* Header */}
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
@@ -110,7 +110,7 @@ export function EntityScoreCard({ score }: { score: EntityScore }) {
             {score.entityHash.slice(0, 14)}...
           </p>
         </div>
-        <span className="shrink-0 px-2 py-0.5 font-mono text-[8px] uppercase tracking-[0.12em] text-[var(--ink-faint)] bg-[var(--paper-tint)] rounded-xl">
+        <span className="shrink-0 font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--ink-faint)]">
           {typeLabel}
           {chainLabel}
         </span>
@@ -131,7 +131,7 @@ export function EntityScoreCard({ score }: { score: EntityScore }) {
             value={score.riskScore}
             color={
               score.riskScore >= 50
-                ? "var(--accent-red)"
+                ? "var(--ink-light)"
                 : score.riskScore >= 25
                   ? "var(--ink-faint)"
                   : "var(--ink)"
@@ -144,7 +144,7 @@ export function EntityScoreCard({ score }: { score: EntityScore }) {
       <RiskFlags flags={score.riskFlags} />
 
       {/* AI reasoning */}
-      <div className="pt-2">
+      <div>
         <p className="font-body-serif text-[12px] italic leading-relaxed text-[var(--ink)]">
           &ldquo;{score.reasoning}&rdquo;
         </p>

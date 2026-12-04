@@ -28,7 +28,7 @@ export default async function DivisionPage({ params, searchParams }: Props) {
 
   if (isNaN(divisionId)) {
     return (
-      <div className="py-20 text-center">
+      <div className="card card-pad py-16 text-center">
         <h1 className="font-headline text-3xl text-[var(--ink)]">
           Invalid Division ID
         </h1>
@@ -49,7 +49,7 @@ export default async function DivisionPage({ params, searchParams }: Props) {
 
   if (!division) {
     return (
-      <div className="py-20 text-center">
+      <div className="card card-pad py-16 text-center">
         <h1 className="font-headline text-3xl text-[var(--ink)]">
           Division not found
         </h1>

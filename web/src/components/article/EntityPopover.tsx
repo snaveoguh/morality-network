@@ -12,7 +12,7 @@ interface EntityPopoverProps {
 
 const TYPE_BADGES: Record<EntityMention["type"], { label: string; color: string }> = {
   person: { label: "Person", color: "var(--ink)" },
-  organization: { label: "Org", color: "var(--accent-red)" },
+  organization: { label: "Org", color: "var(--ink-light)" },
   country: { label: "Country", color: "var(--ink-light)" },
   place: { label: "Place", color: "var(--ink-faint)" },
 };

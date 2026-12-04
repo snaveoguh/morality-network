@@ -1,5 +1,9 @@
-import { ProfileSkeleton } from "@/components/shared/Skeleton";
+import { MediaDetailSkeleton } from "@/components/shared/MediaDetailSkeleton";
 
 export default function Loading() {
-  return <ProfileSkeleton label="noun" />;
+  return (
+    <main className="mx-auto max-w-7xl px-4 py-6">
+      <MediaDetailSkeleton label="noun" />
+    </main>
+  );
 }

@@ -77,11 +77,11 @@ export function NounDetailView({ nounId }: { nounId: number }) {
         <span className="text-[var(--ink)]">Noun {nounId}</span>
       </nav>
 
-      <div className="grid gap-8 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         {/* Noun image */}
         <div className="flex items-start justify-center">
           <div
-            className="w-full max-w-md overflow-hidden bg-[var(--paper-tint)] rounded-xl"
+            className="card w-full max-w-md"
             style={{ backgroundColor: bgColor }}
           >
             {svgHtml ? (
@@ -98,9 +98,9 @@ export function NounDetailView({ nounId }: { nounId: number }) {
         </div>
 
         {/* Details */}
-        <div>
+        <div className="card card-pad self-start">
           {/* Title */}
-          <h1 className="font-headline text-4xl text-[var(--ink)]">Noun {nounId}</h1>
+          <h1 className="news-label text-[34px] leading-tight text-[var(--ink)] sm:text-[44px]">Noun {nounId}</h1>
 
           {/* Owner */}
           {owner && (
@@ -134,7 +134,7 @@ export function NounDetailView({ nounId }: { nounId: number }) {
           )}
 
           {/* Price / Buy */}
-          <div className="mt-6 py-4">
+          <div className="mt-5 rounded-xl bg-[var(--paper-tint)] p-4">
             {detail?.listedPriceEth ? (
               <div className="flex items-center gap-4">
                 <div>

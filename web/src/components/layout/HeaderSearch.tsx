@@ -164,7 +164,7 @@ export function HeaderSearch() {
   return (
     <div ref={wrapRef} className="relative w-[220px]">
       <form action="/search" method="get" role="search" onSubmit={onSubmit}>
-        <label className="flex h-11 items-center gap-2 rounded-full bg-[var(--paper-dark)] px-4 transition-shadow focus-within:bg-[var(--surface)] focus-within:shadow-[var(--shadow-2)]">
+        <label className="flex h-11 items-center gap-2 rounded-full bg-[var(--surface)] px-4 shadow-[var(--shadow-1)] transition-shadow focus-within:shadow-[var(--shadow-2)]">
           <SearchIcon className="h-4 w-4 shrink-0 text-[var(--ink)]" />
           <input
             ref={inputRef}
@@ -265,7 +265,7 @@ export function HeaderSearch() {
             href={seeAllHref}
             onMouseEnter={() => setActive(flat.length)}
             onClick={() => setOpen(false)}
-            className={`block truncate border-t border-[var(--rule-light)] px-4 py-3 text-[14px] font-semibold text-[var(--ink)] ${
+            className={`mx-1.5 mb-1.5 block truncate rounded-[10px] bg-[var(--paper-tint)] px-3 py-2.5 text-[14px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--paper-dark)] ${
               active === flat.length ? "bg-[var(--paper-dark)]" : ""
             }`}
           >

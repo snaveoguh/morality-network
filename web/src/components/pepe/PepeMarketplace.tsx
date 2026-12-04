@@ -50,105 +50,108 @@ export function PepeMarketplace() {
   return (
     <div>
       {/* ── Masthead ── */}
-      <div className="mb-6 pb-4">
-        <h1 className="font-headline text-4xl sm:text-5xl text-[var(--ink)]">
+      <div className="mb-5">
+        <h1 className="news-label text-[28px] leading-tight text-[var(--ink)] sm:text-[34px]">
           Rare Pepe Exchange
         </h1>
-        <p className="mt-1 font-body-serif text-sm text-[var(--ink-light)]">
+        <p className="mt-1 text-sm leading-normal text-[var(--ink-light)]">
           1,774 certified cards from the original Counterparty collection (2016&ndash;2018).
           Trade via Emblem Vault on Ethereum.
         </p>
       </div>
 
       {/* ── Filters ── */}
-      <div className="mb-4 flex flex-wrap items-center gap-0 pb-3 font-mono text-[10px] uppercase tracking-wider">
+      <div className="mb-4 space-y-2 text-[12px]">
         {/* Series */}
-        <span className="mr-2 shrink-0 text-[var(--ink-faint)]">Series</span>
-        <button
-          onClick={() => setSeries("all")}
-          className={`shrink-0 transition-colors ${
-            series === "all"
-              ? "font-bold text-[var(--ink)] underline underline-offset-4"
-              : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
-          }`}
-        >
-          All
-        </button>
-        {Array.from({ length: 36 }, (_, i) => i + 1).map((s) => (
-          <span key={s} className="flex shrink-0 items-center">
-            <span className="mx-1 text-[var(--rule-light)]">|</span>
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
+          <span className="mr-1 shrink-0 text-[var(--ink-faint)]">Series</span>
+          <button
+            onClick={() => setSeries("all")}
+            aria-pressed={series === "all"}
+            className={`h-8 shrink-0 rounded-full px-3 transition-colors ${
+              series === "all"
+                ? "bg-[var(--ink)] text-[var(--paper)]"
+                : "ctl text-[var(--ink-light)]"
+            }`}
+          >
+            All
+          </button>
+          {Array.from({ length: 36 }, (_, i) => i + 1).map((s) => (
             <button
+              key={s}
               onClick={() => setSeries(String(s))}
-              className={`transition-colors ${
-                series === String(s)
-                  ? "font-bold text-[var(--ink)] underline underline-offset-4"
-                  : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
-              }`}
+              aria-pressed={series === String(s)}
+              className={`h-8 shrink-0 rounded-full min-w-8 px-2.5 transition-colors ${
+              series === String(s)
+                ? "bg-[var(--ink)] text-[var(--paper)]"
+                : "ctl text-[var(--ink-light)]"
+            }`}
             >
               {s}
             </button>
-          </span>
-        ))}
+          ))}
+        </div>
 
-        <span className="mx-3 shrink-0 text-[var(--rule-light)]">&middot;</span>
-
-        {/* Status */}
-        {STATUS_OPTIONS.map((opt, i) => (
-          <span key={opt.value} className="flex shrink-0 items-center">
-            {i > 0 && <span className="mx-1 text-[var(--rule-light)]">|</span>}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {/* Status */}
+          {STATUS_OPTIONS.map((opt) => (
             <button
+              key={opt.value}
               onClick={() => setStatus(opt.value)}
-              className={`transition-colors ${
-                status === opt.value
-                  ? "font-bold text-[var(--ink)] underline underline-offset-4"
-                  : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
-              }`}
+              aria-pressed={status === opt.value}
+              className={`h-8 shrink-0 rounded-full px-3 transition-colors ${
+              status === opt.value
+                ? "bg-[var(--ink)] text-[var(--paper)]"
+                : "ctl text-[var(--ink-light)]"
+            }`}
             >
               {opt.label}
             </button>
-          </span>
-        ))}
+          ))}
 
-        <span className="mx-3 shrink-0 text-[var(--rule-light)]">&middot;</span>
+          <span className="mx-1.5 shrink-0" aria-hidden />
 
-        {/* Sort */}
-        {SORT_OPTIONS.map((opt, i) => (
-          <span key={opt.value} className="flex shrink-0 items-center">
-            {i > 0 && <span className="mx-1 text-[var(--rule-light)]">|</span>}
+          {/* Sort */}
+          {SORT_OPTIONS.map((opt) => (
             <button
+              key={opt.value}
               onClick={() => setSort(opt.value)}
-              className={`transition-colors ${
-                sort === opt.value
-                  ? "font-bold text-[var(--ink)] underline underline-offset-4"
-                  : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
-              }`}
+              aria-pressed={sort === opt.value}
+              className={`h-8 shrink-0 rounded-full px-3 transition-colors ${
+              sort === opt.value
+                ? "bg-[var(--ink)] text-[var(--paper)]"
+                : "ctl text-[var(--ink-light)]"
+            }`}
             >
               {opt.label}
             </button>
-          </span>
-        ))}
+          ))}
 
-        <span className="ml-auto shrink-0 text-[var(--ink-faint)]">
-          {listings.length} items
-        </span>
+          <span className="ml-auto shrink-0 px-1 text-[var(--ink-faint)]">
+            {listings.length} items
+          </span>
+        </div>
       </div>
 
       {/* ── Grid ── */}
       {loading ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" role="status" aria-busy="true">
           {Array.from({ length: 12 }).map((_, i) => (
-            <div
-              key={i}
-              className="aspect-square animate-pulse bg-[var(--paper-dark)] rounded-xl"
-            />
+            <div key={i} className="card">
+              <span aria-hidden className="skel block aspect-square w-full" />
+              <div className="card-pad">
+                <span aria-hidden className="skel block h-3 w-1/2 rounded-md" />
+                <span aria-hidden className="skel mt-2 block h-3.5 w-3/4 rounded-md" />
+              </div>
+            </div>
           ))}
         </div>
       ) : listings.length === 0 ? (
-        <div className="py-16 text-center font-body-serif text-sm italic text-[var(--ink-faint)]">
+        <div className="card card-pad py-14 text-center font-body-serif text-sm italic text-[var(--ink-faint)]">
           No Pepes match the current filters.
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {listings.map((pepe) => (
             <PepeCard key={`${pepe.asset}-${pepe.emblemTokenId || ""}`} pepe={pepe} />
           ))}

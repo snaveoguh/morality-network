@@ -116,7 +116,7 @@ export function PromoteButton({ candidate }: PromoteButtonProps) {
           <button
             onClick={handlePromote}
             disabled={status === "estimating" || status === "promoting"}
-            className="w-full bg-[var(--ink)] px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--paper)] transition-colors hover:bg-[var(--paper)] hover:text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-50 rounded-full"
+            className="w-full bg-[var(--ink)] px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--paper)] transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-50 rounded-full"
           >
             {status === "estimating"
               ? "Estimating gas..."

@@ -87,7 +87,8 @@ export function TranslateMenu() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-8 items-center gap-1 border border-[var(--rule-light)] px-2 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)] transition-colors hover:border-[var(--rule)] hover:text-[var(--ink)]"
+        className="ctl icon-reveal h-8 px-2.5 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-light)]"
+        aria-label={`Translate (${selectedLabel})`}
         aria-haspopup="menu"
         aria-expanded={open}
         title={`Translate (${selectedLabel})`}
@@ -99,11 +100,11 @@ export function TranslateMenu() {
           <path d="M17 5l4 14" />
           <path d="M13 19l4-14" />
         </svg>
-        <span className="hidden sm:inline">Translate</span>
+        <span className="reveal">Translate</span>
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-[9999] mt-1.5 w-44 glass rounded-[var(--radius-card)] p-1.5 shadow-lg">
+        <div className="absolute right-0 top-full z-[9999] mt-1.5 w-44 glass rounded-[var(--radius-card)] p-1.5">
           <p className="px-1 pb-1 font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
             Language
           </p>
@@ -115,7 +116,7 @@ export function TranslateMenu() {
                   key={lang.code}
                   type="button"
                   onClick={() => translateTo(lang.code)}
-                  className={`block w-full px-1.5 py-1 text-left font-body-serif text-xs transition-colors ${
+                  className={`block w-full rounded-lg px-2 py-1.5 text-left text-xs transition-colors ${
                     active
                       ? "bg-[var(--ink)] text-[var(--paper)]"
                       : "text-[var(--ink-light)] hover:bg-[var(--paper-dark)]"

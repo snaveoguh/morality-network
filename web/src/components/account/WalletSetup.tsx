@@ -161,7 +161,7 @@ export function WalletSetup({ existing }: { existing: LinkedWallet[] }) {
       <h2 className="font-headline text-lg">Your wallet</h2>
 
       {linked.length > 0 && (
-        <ul className="mt-3 divide-y divide-[var(--rule-light)] border-y border-[var(--rule-light)]">
+        <ul className="card mt-3 px-4 py-1">
           {linked.map((w) => (
             <li key={w.address} className="flex flex-wrap items-baseline justify-between gap-2 py-3">
               <div>
@@ -186,7 +186,7 @@ export function WalletSetup({ existing }: { existing: LinkedWallet[] }) {
           <button
             type="button"
             onClick={generate}
-            className="mt-4 bg-[var(--ink)] px-6 py-3 text-xs uppercase tracking-[0.16em] text-[var(--paper)] transition-opacity hover:opacity-80"
+            className="mt-4 rounded-full bg-[var(--ink)] px-6 py-3 text-xs uppercase tracking-[0.16em] text-[var(--paper)] transition-opacity hover:opacity-80"
           >
             {linked.length > 0 ? "Create another wallet" : "Create my wallet"}
           </button>
@@ -195,8 +195,8 @@ export function WalletSetup({ existing }: { existing: LinkedWallet[] }) {
 
       {/* ── Step 1: show the phrase ─────────────────────────────────────── */}
       {step === "showing" && (
-        <div className="mt-4 border-2 border-[var(--accent-red)] bg-[var(--paper-tint)] p-6">
-          <p className="text-[11px] uppercase tracking-[0.18em] text-[var(--accent-red)]">
+        <div className="card mt-4 p-6">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--ink)]">
             Write these 12 words down — now
           </p>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--ink-light)]">
@@ -205,7 +205,7 @@ export function WalletSetup({ existing }: { existing: LinkedWallet[] }) {
             permanently — nobody can recover it for you, including us.
           </p>
 
-          <ol className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1 sm:grid-cols-3">
+          <ol className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1 rounded-xl bg-[var(--paper-tint)] p-4 @lg:grid-cols-3">
             {mnemonic.map((word, i) => (
               <li key={`${i}-${word}`} className="flex gap-2 font-mono text-sm">
                 <span className="w-5 shrink-0 text-right text-[var(--ink-faint)]">{i + 1}</span>
@@ -220,7 +220,7 @@ export function WalletSetup({ existing }: { existing: LinkedWallet[] }) {
             <button
               type="button"
               onClick={copyPhrase}
-              className="border-2 border-[var(--ink)] px-4 py-2 text-xs uppercase tracking-[0.14em] transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)]"
+              className="ctl px-4 py-2 text-xs uppercase tracking-[0.14em]"
             >
               {copied ? "Copied" : "Copy all 12 words"}
             </button>
@@ -236,7 +236,7 @@ export function WalletSetup({ existing }: { existing: LinkedWallet[] }) {
               type="checkbox"
               checked={acknowledged}
               onChange={(e) => setAcknowledged(e.target.checked)}
-              className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent-red)]"
+              className="mt-1 h-4 w-4 shrink-0 accent-[var(--ink)]"
             />
             <span className="leading-relaxed">
               I have saved all 12 words and understand that pooter.world cannot recover
@@ -252,26 +252,26 @@ export function WalletSetup({ existing }: { existing: LinkedWallet[] }) {
                 setCheckError("");
                 setStep("confirming");
               }}
-              className="bg-[var(--ink)] px-6 py-3 text-xs uppercase tracking-[0.16em] text-[var(--paper)] transition-opacity hover:opacity-80 disabled:opacity-40"
+              className="rounded-full bg-[var(--ink)] px-6 py-3 text-xs uppercase tracking-[0.16em] text-[var(--paper)] transition-opacity hover:opacity-80 disabled:opacity-40"
             >
               Continue
             </button>
             <button
               type="button"
               onClick={discard}
-              className="px-2 text-xs uppercase tracking-[0.16em] text-[var(--ink-faint)] underline underline-offset-4 hover:text-[var(--accent-red)]"
+              className="px-2 text-xs uppercase tracking-[0.16em] text-[var(--ink-faint)] underline underline-offset-4 hover:text-[var(--ink)]"
             >
               Discard
             </button>
           </div>
 
-          {error && <p className="mt-3 text-sm text-[var(--accent-red)]">{error}</p>}
+          {error && <p className="mt-3 text-sm text-[var(--ink)]">{error}</p>}
         </div>
       )}
 
       {/* ── Step 2: prove it was written down ───────────────────────────── */}
       {(step === "confirming" || step === "linking") && (
-        <div className="mt-4 border-2 border-[var(--ink)] bg-[var(--paper-tint)] p-6">
+        <div className="card mt-4 p-6">
           <p className="text-[11px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
             Check your backup
           </p>
@@ -280,7 +280,7 @@ export function WalletSetup({ existing }: { existing: LinkedWallet[] }) {
             only way to be sure you really have it.
           </p>
 
-          <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          <div className="mt-4 grid gap-4 @xl:grid-cols-3">
             {challenge.map((wordIndex, i) => (
               <div key={wordIndex}>
                 <label
@@ -302,7 +302,7 @@ export function WalletSetup({ existing }: { existing: LinkedWallet[] }) {
                     setAnswers(next);
                     setCheckError("");
                   }}
-                  className="mt-1 w-full border-2 border-[var(--ink)] bg-[var(--paper)] px-3 py-2 font-mono text-sm outline-none focus:border-[var(--accent-red)]"
+                  className="mt-1 w-full px-4 py-2 font-mono text-sm rounded-full bg-[var(--surface)] shadow-[var(--shadow-1)] outline-none transition-shadow focus:shadow-[var(--shadow-2)]"
                 />
               </div>
             ))}
@@ -319,7 +319,7 @@ export function WalletSetup({ existing }: { existing: LinkedWallet[] }) {
                 }
                 link();
               }}
-              className="bg-[var(--ink)] px-6 py-3 text-xs uppercase tracking-[0.16em] text-[var(--paper)] transition-opacity hover:opacity-80 disabled:opacity-40"
+              className="rounded-full bg-[var(--ink)] px-6 py-3 text-xs uppercase tracking-[0.16em] text-[var(--paper)] transition-opacity hover:opacity-80 disabled:opacity-40"
             >
               {step === "linking" ? "Linking…" : "Confirm and link"}
             </button>
@@ -330,19 +330,19 @@ export function WalletSetup({ existing }: { existing: LinkedWallet[] }) {
                 setCheckError("");
                 setStep("showing");
               }}
-              className="px-2 text-xs uppercase tracking-[0.16em] text-[var(--ink-faint)] underline underline-offset-4 hover:text-[var(--accent-red)] disabled:opacity-40"
+              className="px-2 text-xs uppercase tracking-[0.16em] text-[var(--ink-faint)] underline underline-offset-4 hover:text-[var(--ink)] disabled:opacity-40"
             >
               Show the words again
             </button>
           </div>
 
-          {checkError && <p className="mt-3 text-sm text-[var(--accent-red)]">{checkError}</p>}
-          {error && <p className="mt-3 text-sm text-[var(--accent-red)]">{error}</p>}
+          {checkError && <p className="mt-3 text-sm text-[var(--ink)]">{checkError}</p>}
+          {error && <p className="mt-3 text-sm text-[var(--ink)]">{error}</p>}
         </div>
       )}
 
       {step === "done" && (
-        <div className="mt-4 border-2 border-[var(--ink)] bg-[var(--paper-tint)] p-6">
+        <div className="card mt-4 p-6">
           <p className="font-headline text-lg leading-tight">Wallet linked</p>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--ink-light)]">
             Your MO will be claimable to this address when the token launches. Keep your

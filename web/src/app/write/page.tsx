@@ -98,7 +98,7 @@ export default function WritePage() {
 
   if (published) {
     return (
-      <main className="mx-auto max-w-2xl px-4 py-20 text-center">
+      <main className="card mx-auto mt-10 max-w-2xl px-5 py-14 text-center">
         <div className="mb-4 text-4xl">&#10003;</div>
         <h1 className="font-headline text-2xl font-bold">Published</h1>
         <p className="mt-2 text-sm text-[var(--ink-faint)]">
@@ -106,7 +106,7 @@ export default function WritePage() {
         </p>
         <a
           href={publishedUrl}
-          className="mt-6 inline-block border border-[var(--ink)] px-6 py-2 font-mono text-xs uppercase tracking-wider transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)]"
+          className="mt-6 inline-block rounded-full bg-[var(--ink)] px-6 py-2 font-mono text-xs uppercase tracking-wider text-[var(--paper)] transition-opacity hover:opacity-85"
         >
           View Article
         </a>
@@ -115,13 +115,15 @@ export default function WritePage() {
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-10">
-      <h1 className="mb-1 font-headline text-2xl font-bold tracking-tight">
+    <main className="mx-auto max-w-2xl py-6">
+      <h1 className="mb-1 article-title">
         Create
       </h1>
-      <p className="mb-8 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+      <p className="mb-6 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
         Publish an article to pooter.world
       </p>
+
+      <div className="card card-pad">
 
       {/* Title */}
       <label className="mb-1 block font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--ink-faint)]">
@@ -132,7 +134,7 @@ export default function WritePage() {
         value={title}
         onChange={(e) => setTitle(e.target.value.slice(0, MAX_TITLE))}
         placeholder="What's the headline?"
-        className="mb-1 w-full border-b-2 border-[var(--rule)] bg-transparent px-0 py-2 font-headline text-xl font-bold outline-none placeholder:text-[var(--ink-faint)] focus:border-[var(--ink)]"
+        className="mb-1 w-full rounded-[var(--radius-ctl)] bg-[var(--paper-tint)] px-4 py-3 font-headline text-xl font-bold outline-none placeholder:text-[var(--ink-faint)] transition-shadow focus:bg-[var(--surface)] focus:shadow-[var(--shadow-2)]"
       />
       <div className="mb-6 text-right font-mono text-[8px] text-[var(--ink-faint)]">
         {title.length}/{MAX_TITLE}
@@ -145,7 +147,7 @@ export default function WritePage() {
       <select
         value={category}
         onChange={(e) => setCategory(e.target.value)}
-        className="mb-6 w-full border border-[var(--rule)] bg-[var(--paper)] px-3 py-2 font-mono text-xs outline-none"
+        className="mb-6 w-full rounded-full bg-[var(--paper-tint)] px-4 py-2.5 font-mono text-xs outline-none transition-shadow focus:bg-[var(--surface)] focus:shadow-[var(--shadow-2)]"
       >
         <option value="general">General</option>
         <option value="world">World</option>
@@ -167,7 +169,7 @@ export default function WritePage() {
         onChange={(e) => setBody(e.target.value.slice(0, MAX_BODY))}
         placeholder="Write your article... Markdown supported."
         rows={16}
-        className="mb-1 w-full resize-y border border-[var(--rule)] bg-transparent p-4 font-serif text-sm leading-relaxed outline-none placeholder:text-[var(--ink-faint)] focus:border-[var(--ink)]"
+        className="mb-1 w-full resize-y rounded-[var(--radius-ctl)] bg-[var(--paper-tint)] p-4 font-serif text-sm leading-relaxed outline-none placeholder:text-[var(--ink-faint)] transition-shadow focus:bg-[var(--surface)] focus:shadow-[var(--shadow-2)]"
       />
       <div className="mb-6 text-right font-mono text-[8px] text-[var(--ink-faint)]">
         {body.length}/{MAX_BODY.toLocaleString()}
@@ -182,7 +184,7 @@ export default function WritePage() {
         {mediaFiles.map((m, i) => (
           <div
             key={i}
-            className="group relative h-24 w-24 overflow-hidden border border-[var(--rule)]"
+            className="group relative h-24 w-24 overflow-hidden rounded-xl bg-[var(--skel)]"
           >
             {m.type === "image" ? (
               <img
@@ -200,7 +202,7 @@ export default function WritePage() {
             <button
               type="button"
               onClick={() => removeMedia(i)}
-              className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center bg-[var(--ink)] text-[8px] text-[var(--paper)] opacity-0 transition-opacity group-hover:opacity-100"
+              className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--ink)] text-[8px] text-[var(--paper)] opacity-0 transition-opacity group-hover:opacity-100"
             >
               ✕
             </button>
@@ -214,7 +216,7 @@ export default function WritePage() {
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="flex h-24 w-24 flex-col items-center justify-center border border-dashed border-[var(--rule)] text-[var(--ink-faint)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
+            className="ctl flex h-24 w-24 flex-col items-center justify-center rounded-xl text-[var(--ink-faint)] hover:text-[var(--ink)]"
           >
             <span className="text-lg leading-none">+</span>
             <span className="mt-1 font-mono text-[7px] uppercase tracking-wider">
@@ -234,12 +236,12 @@ export default function WritePage() {
       </div>
 
       {/* Publish */}
-      <div className="flex items-center gap-4 border-t border-[var(--rule)] pt-6">
+      <div className="flex items-center gap-4 pt-2">
         <button
           type="button"
           onClick={handlePublish}
           disabled={publishing || !title.trim() || !body.trim()}
-          className="border border-[var(--ink)] bg-[var(--ink)] px-8 py-2.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--paper)] transition-colors hover:bg-transparent hover:text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-full bg-[var(--ink)] px-8 py-2.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--paper)] transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {publishing ? "Publishing..." : "Publish"}
         </button>
@@ -249,6 +251,7 @@ export default function WritePage() {
             Connect wallet to publish
           </span>
         )}
+      </div>
       </div>
     </main>
   );

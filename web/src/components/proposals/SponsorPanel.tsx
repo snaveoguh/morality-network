@@ -207,7 +207,7 @@ export function SponsorPanel({ candidate }: SponsorPanelProps) {
           <button
             onClick={handleSponsor}
             disabled={status === "signing" || status === "submitting"}
-            className="w-full bg-[var(--ink)] px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--paper)] transition-colors hover:bg-[var(--paper)] hover:text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-50 rounded-full"
+            className="w-full bg-[var(--ink)] px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--paper)] transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-50 rounded-full"
           >
             {status === "signing"
               ? "Sign in Wallet..."

@@ -119,14 +119,14 @@ export function StumbleView({ initialItems }: StumbleViewProps) {
   if (!currentItem || !entityHash) {
     return (
       <div className="stumble-page flex items-center justify-center px-4">
-        <div className="max-w-xl border-2 border-[var(--rule)] bg-[var(--paper)] p-6 text-center">
+        <div className="card max-w-xl p-6 text-center">
           <h2 className="font-headline text-2xl text-[var(--ink)]">Stumble is empty</h2>
           <p className="mt-2 font-body-serif text-sm text-[var(--ink-light)]">
             Could not load random pages right now. Try another jump.
           </p>
           <button
             onClick={stumble}
-            className="mt-4 border border-[var(--rule)] bg-[var(--ink)] px-4 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--paper)] transition-colors hover:bg-[var(--paper)] hover:text-[var(--ink)]"
+            className="mt-4 rounded-full bg-[var(--ink)] px-5 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--paper)] transition-opacity hover:opacity-85"
           >
             Load Stumble
           </button>
@@ -174,7 +174,7 @@ export function StumbleView({ initialItems }: StumbleViewProps) {
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(255,255,255,0.14),_transparent_45%),linear-gradient(135deg,_rgba(255,255,255,0.06),_transparent_55%)]" />
           )}
 
-          <div className="relative z-10 w-full max-w-3xl border-2 border-[var(--rule)] bg-[var(--paper)]/92 p-5 shadow-2xl sm:p-8">
+          <div className="card relative z-10 w-full max-w-3xl p-5 shadow-[var(--shadow-3)] sm:p-8">
             <div className="mb-4 flex flex-wrap items-center gap-2 font-mono text-[9px] uppercase tracking-[0.22em] text-[var(--ink-faint)]">
               <span>Stumble Preview</span>
               <span>&bull;</span>
@@ -197,19 +197,19 @@ export function StumbleView({ initialItems }: StumbleViewProps) {
               This site blocks in-app embeds, so Stumble is showing a preview instead.
             </p>
 
-            <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-[var(--rule-light)] pt-4">
+            <div className="mt-6 flex flex-wrap items-center gap-3">
               <a
                 href={canonicalUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="border border-[var(--rule)] bg-[var(--ink)] px-4 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--paper)] transition-colors hover:bg-[var(--paper)] hover:text-[var(--ink)]"
+                className="rounded-full bg-[var(--ink)] px-5 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--paper)] transition-opacity hover:opacity-85"
               >
                 Open Original
               </a>
               {entityContextHref && (
                 <Link
                   href={entityContextHref}
-                  className="border border-[var(--rule)] px-4 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink)] transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)]"
+                  className="ctl px-5 py-2 font-mono text-[10px] uppercase tracking-[0.18em]"
                 >
                   Discuss On MO
                 </Link>
@@ -221,7 +221,7 @@ export function StumbleView({ initialItems }: StumbleViewProps) {
 
       <div className="pointer-events-none absolute inset-0 p-3 sm:p-4">
         <div className="pointer-events-auto flex items-start justify-between gap-3">
-          <div className="w-[min(22rem,72vw)] border border-[var(--rule)] bg-[var(--paper)]/32 p-2 shadow-sm backdrop-blur-[1px] transition-all duration-200 hover:bg-[var(--paper)]/74 hover:shadow-lg sm:w-[min(24rem,56vw)] sm:p-2.5">
+          <div className="glass w-[min(22rem,72vw)] rounded-[var(--radius-card)] p-3 transition-shadow duration-200 hover:shadow-[var(--shadow-3)] sm:w-[min(24rem,56vw)]">
             <div className="mb-1 flex items-center gap-1.5 font-mono text-[7px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
               <span>Stumble</span>
               <span>&bull;</span>
@@ -240,7 +240,7 @@ export function StumbleView({ initialItems }: StumbleViewProps) {
               </p>
             )}
 
-            <div className="mt-1.5 border-t border-[var(--rule-light)] pt-1.5 font-mono text-[7px] text-[var(--ink-faint)]">
+            <div className="mt-2 font-mono text-[7px] text-[var(--ink-faint)]">
               Asset hash: {entityHash.slice(0, 12)}...{entityHash.slice(-8)}
             </div>
           </div>
@@ -249,14 +249,14 @@ export function StumbleView({ initialItems }: StumbleViewProps) {
             <button
               onClick={goBack}
               disabled={history.length <= 1}
-              className="pointer-events-auto border border-[var(--rule)] bg-[var(--paper)]/38 px-2 py-1 font-mono text-[8px] uppercase tracking-[0.14em] text-[var(--ink)] transition-all duration-200 hover:bg-[var(--paper)]/78 disabled:opacity-40"
+              className="pointer-events-auto glass rounded-full px-3 py-1 font-mono text-[8px] uppercase tracking-[0.14em] text-[var(--ink)] transition-shadow duration-200 hover:shadow-[var(--shadow-3)] disabled:opacity-40"
             >
               Back
             </button>
             <button
               onClick={stumble}
               disabled={isRefreshing}
-              className="pointer-events-auto border border-[var(--rule)] bg-[var(--ink)]/72 px-2 py-1 font-mono text-[8px] uppercase tracking-[0.14em] text-[var(--paper)] transition-all duration-200 hover:bg-[var(--ink)]/90 disabled:opacity-40"
+              className="pointer-events-auto rounded-full bg-[var(--ink)] px-3 py-1 font-mono text-[8px] uppercase tracking-[0.14em] text-[var(--paper)] shadow-[var(--shadow-2)] transition-opacity duration-200 hover:opacity-85 disabled:opacity-40"
             >
               {isRefreshing ? "Loading" : "Stumble"}
             </button>
@@ -264,21 +264,21 @@ export function StumbleView({ initialItems }: StumbleViewProps) {
               href={canonicalUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="pointer-events-auto border border-[var(--rule-light)] bg-[var(--paper)]/32 px-2 py-1 text-center font-mono text-[8px] uppercase tracking-[0.14em] text-[var(--ink)] transition-all duration-200 hover:border-[var(--rule)] hover:bg-[var(--paper)]/72"
+              className="pointer-events-auto glass rounded-full px-3 py-1 font-mono text-[8px] uppercase tracking-[0.14em] text-[var(--ink)] transition-shadow duration-200 hover:shadow-[var(--shadow-3)] text-center"
             >
               Open Source
             </a>
             {entityContextHref && (
               <Link
                 href={entityContextHref}
-                className="pointer-events-auto border border-[var(--rule-light)] bg-[var(--paper)]/32 px-2 py-1 text-center font-mono text-[8px] uppercase tracking-[0.14em] text-[var(--ink)] transition-all duration-200 hover:border-[var(--rule)] hover:bg-[var(--paper)]/72"
+                className="pointer-events-auto glass rounded-full px-3 py-1 font-mono text-[8px] uppercase tracking-[0.14em] text-[var(--ink)] transition-shadow duration-200 hover:shadow-[var(--shadow-3)] text-center"
               >
                 Entity
               </Link>
             )}
             <button
               onClick={() => setPanelOpen((p) => !p)}
-              className="pointer-events-auto border border-[var(--rule-light)] bg-[var(--paper)]/32 px-2 py-1 font-mono text-[8px] uppercase tracking-[0.14em] text-[var(--ink)] transition-all duration-200 hover:border-[var(--rule)] hover:bg-[var(--paper)]/72"
+              className="pointer-events-auto glass rounded-full px-3 py-1 font-mono text-[8px] uppercase tracking-[0.14em] text-[var(--ink)] transition-shadow duration-200 hover:shadow-[var(--shadow-3)]"
             >
               {panelOpen ? "Hide Panel" : "Show Panel"}
             </button>
@@ -286,7 +286,7 @@ export function StumbleView({ initialItems }: StumbleViewProps) {
         </div>
 
         {panelOpen && (
-          <aside className="pointer-events-auto absolute bottom-20 right-3 max-h-[15vh] w-[min(20rem,72vw)] overflow-y-auto border border-[var(--rule)] bg-[var(--paper)]/30 p-2 shadow-sm backdrop-blur-[1px] transition-all duration-200 hover:bg-[var(--paper)]/80 hover:shadow-xl">
+          <aside className="glass pointer-events-auto absolute bottom-20 right-3 max-h-[15vh] w-[min(20rem,72vw)] overflow-y-auto rounded-[var(--radius-card)] p-3 transition-shadow duration-200 hover:shadow-[var(--shadow-3)]">
             <div className="mb-1.5 flex items-center justify-between">
               <h2 className="font-mono text-[7px] uppercase tracking-[0.22em] text-[var(--ink)]">
                 Onchain Layer
@@ -297,7 +297,7 @@ export function StumbleView({ initialItems }: StumbleViewProps) {
             </div>
 
             <div className="flex items-center gap-2">
-              <div className="min-w-0 flex-1 border border-[var(--rule-light)] bg-[var(--paper)]/65 p-1.5">
+              <div className="min-w-0 flex-1 rounded-xl bg-[var(--surface)] p-1.5">
                 <RatingWidget entityHash={entityHash} />
               </div>
               {isConnected && <TipButton entityHash={entityHash} />}

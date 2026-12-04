@@ -1,22 +1,18 @@
+import { Bone, BoneLines } from "@/components/shared/Skeleton";
+
+/** Stumble loading state: a preview card centred on the grey stage, with its controls. */
 export function StumbleSkeleton() {
   return (
-    <div className="mx-auto max-w-2xl py-12">
-      <div className="border border-[var(--rule-light)] p-6">
-        {/* Source */}
-        <div className="mb-3 h-2.5 w-20 animate-pulse bg-[var(--skel)]/50" />
-        {/* Title */}
-        <div className="mb-2 h-5 w-4/5 animate-pulse bg-[var(--skel)]" />
-        <div className="mb-4 h-5 w-3/5 animate-pulse bg-[var(--skel)]" />
-        {/* Description */}
-        <div className="space-y-1.5">
-          <div className="h-3 w-full animate-pulse bg-[var(--skel)]/40" />
-          <div className="h-3 w-5/6 animate-pulse bg-[var(--skel)]/40" />
-          <div className="h-3 w-2/3 animate-pulse bg-[var(--skel)]/40" />
-        </div>
-        {/* Action bar */}
-        <div className="mt-6 flex justify-center gap-4">
-          <div className="h-8 w-24 animate-pulse bg-[var(--skel)]/30" />
-          <div className="h-8 w-24 animate-pulse bg-[var(--skel)]/30" />
+    <div role="status" aria-busy="true" aria-live="polite" className="mx-auto max-w-3xl py-12">
+      <span className="sr-only">Loading stumble…</span>
+      <div className="card p-5 sm:p-8">
+        <Bone className="mb-4 h-2.5 w-40" />
+        <Bone className="h-7 w-4/5 sm:h-9" />
+        <Bone className="mt-2 h-7 w-3/5 sm:h-9" />
+        <BoneLines lines={3} className="mt-5" />
+        <div className="mt-6 flex gap-3">
+          <Bone className="h-9 w-32 rounded-full" />
+          <Bone className="h-9 w-28 rounded-full" />
         </div>
       </div>
     </div>

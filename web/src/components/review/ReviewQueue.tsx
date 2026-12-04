@@ -140,11 +140,11 @@ export function ReviewQueue() {
             confirmation would vanish and the reviewer would not know their
             vote landed. */}
         {notice && (
-          <p className="bg-[var(--paper-tint)] py-3 pl-4 text-sm">
+          <p className="rounded-xl bg-[var(--paper-tint)] px-4 py-3 text-sm">
             {notice}
           </p>
         )}
-        <div className="bg-[var(--paper-tint)] p-6 rounded-xl">
+        <div className="card p-6">
           <p className="font-headline text-lg leading-tight">Nothing assigned right now</p>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--ink-light)]">
             Assignments are handed out at random — you can&apos;t pick your own claims, because
@@ -157,9 +157,9 @@ export function ReviewQueue() {
   }
 
   return (
-    <div className="mt-6 space-y-8">
+    <div className="mt-2 space-y-4">
       {notice && (
-        <p className="bg-[var(--paper-tint)] py-3 pl-4 text-sm">
+        <p className="rounded-xl bg-[var(--paper-tint)] px-4 py-3 text-sm">
           {notice}
         </p>
       )}
@@ -172,9 +172,9 @@ export function ReviewQueue() {
         const isBusy = busy === a.assignmentId;
 
         return (
-          <article key={a.assignmentId} className="bg-[var(--paper-tint)] p-6 rounded-xl">
+          <article key={a.assignmentId} className="card p-6">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="text-[11px] uppercase tracking-[0.18em] text-[var(--accent-red)]">
+              <p className="text-[11px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
                 Proposed: {VERDICT_LABEL[a.verdict] ?? a.verdict}
               </p>
               <p className="text-xs text-[var(--ink-faint)]">
@@ -187,7 +187,7 @@ export function ReviewQueue() {
               {a.party ? ` · ${a.party}` : ""}
             </p>
 
-            <blockquote className="mt-2 pl-4 text-lg leading-snug">
+            <blockquote className="mt-2 font-body-serif text-[20px] leading-snug text-[var(--ink)]">
               &ldquo;{a.verbatimQuote}&rdquo;
             </blockquote>
 
@@ -213,14 +213,14 @@ export function ReviewQueue() {
               <ul className="mt-2 space-y-2">
                 {a.evidence.map((e, i) => (
                   <li key={`${a.assignmentId}-${i}`}>
-                    <label className="flex cursor-pointer items-start gap-3 p-3 text-sm ctl">
+                    <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-[var(--paper-tint)] p-3 text-sm transition-colors hover:bg-[var(--paper-dark)]">
                       <input
                         type="radio"
                         name={`evidence-${a.assignmentId}`}
                         checked={draft.evidenceIndex === i}
                         onChange={() => setDraft({ evidenceIndex: i })}
                         disabled={a.state !== "accepted"}
-                        className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent-red)]"
+                        className="mt-1 h-4 w-4 shrink-0 accent-[var(--ink)]"
                       />
                       <span>
                         <span className="block leading-relaxed">{e.excerpt}</span>
@@ -258,7 +258,7 @@ export function ReviewQueue() {
                   type="button"
                   disabled={isBusy}
                   onClick={() => accept(a)}
-                  className="mt-3 bg-[var(--ink)] px-6 py-3 text-xs uppercase tracking-[0.16em] text-[var(--paper)] transition-opacity hover:opacity-80 disabled:opacity-40"
+                  className="mt-3 rounded-full bg-[var(--ink)] px-6 py-3 text-xs uppercase tracking-[0.16em] text-[var(--paper)] transition-opacity hover:opacity-80 disabled:opacity-40"
                 >
                   {isBusy ? "Staking…" : `Accept and stake ${mo(a.stakeMo)} MO`}
                 </button>
@@ -289,7 +289,7 @@ export function ReviewQueue() {
                     type="button"
                     disabled={isBusy}
                     onClick={() => vote(a, "approve")}
-                    className="bg-[var(--ink)] px-5 py-3 text-xs uppercase tracking-[0.16em] text-[var(--paper)] transition-opacity hover:opacity-80 disabled:opacity-40"
+                    className="rounded-full bg-[var(--ink)] px-5 py-3 text-xs uppercase tracking-[0.16em] text-[var(--paper)] transition-opacity hover:opacity-80 disabled:opacity-40"
                   >
                     Approve the verdict
                   </button>
@@ -297,7 +297,7 @@ export function ReviewQueue() {
                     type="button"
                     disabled={isBusy}
                     onClick={() => vote(a, "reject")}
-                    className="px-5 py-3 text-xs uppercase tracking-[0.16em] text-[var(--accent-red)] transition-colors hover:bg-[var(--accent-red)] hover:text-[var(--paper)] disabled:opacity-40 ctl"
+                    className="ctl px-5 py-3 text-xs uppercase tracking-[0.16em] disabled:opacity-40"
                   >
                     Reject it
                   </button>
@@ -305,7 +305,7 @@ export function ReviewQueue() {
                     type="button"
                     disabled={isBusy}
                     onClick={() => vote(a, "more_evidence")}
-                    className="px-5 py-3 text-xs uppercase tracking-[0.16em] transition-colors disabled:opacity-40 ctl"
+                    className="ctl px-5 py-3 text-xs uppercase tracking-[0.16em] disabled:opacity-40"
                   >
                     Not enough evidence
                   </button>

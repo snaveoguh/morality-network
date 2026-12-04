@@ -294,25 +294,25 @@ const STATS: { label: string; value: string }[] = [
 ];
 
 const TAG_COLORS: Record<string, string> = {
-  Base: "border-[var(--ink)] text-[var(--ink)]",
-  ETH: "border-[var(--ink-light)] text-[var(--ink-light)]",
-  Arbitrum: "border-[var(--ink-faint)] text-[var(--ink-faint)]",
-  "Vault Rail": "border-[var(--accent-red)] text-[var(--accent-red)]",
-  ZK: "border-[var(--ink)] text-[var(--ink)] bg-[var(--paper-dark)]",
-  Test: "border-[var(--rule-light)] text-[var(--ink-faint)]",
-  LIVE: "border-green-700 text-green-700 bg-green-50",
-  OFF: "border-[var(--rule-light)] text-[var(--ink-faint)] bg-[var(--paper-dark)]",
-  "ON-DEMAND": "border-amber-600 text-amber-600 bg-amber-50",
-  EXTERNAL: "border-[var(--ink-light)] text-[var(--ink-light)] bg-[var(--paper-dark)]",
+  Base: "text-[var(--ink)]",
+  ETH: "text-[var(--ink-light)]",
+  Arbitrum: "text-[var(--ink-faint)]",
+  "Vault Rail": "text-[var(--ink)]",
+  ZK: "font-bold text-[var(--ink)]",
+  Test: "text-[var(--ink-faint)]",
+  LIVE: "font-bold text-[var(--ink)]",
+  OFF: "text-[var(--ink-faint)]",
+  "ON-DEMAND": "text-[var(--ink-light)]",
+  EXTERNAL: "text-[var(--ink-light)]",
 };
 
 /* ── Page ──────────────────────────────────────────────────────────────────── */
 
 export default function ArchitecturePage() {
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6">
+    <div className="mx-auto max-w-5xl py-6">
       {/* Masthead */}
-      <div className="mb-10 border-b-2 border-[var(--rule)] pb-4">
+      <div className="mb-6">
         <h1 className="font-masthead text-4xl text-[var(--ink)] sm:text-5xl">
           Architecture
         </h1>
@@ -341,11 +341,11 @@ export default function ArchitecturePage() {
       </div>
 
       {/* Stats Banner */}
-      <div className="mb-10 border border-[var(--rule)] bg-[var(--paper-dark)] p-4">
+      <div className="card card-pad mb-4">
         <div className="mb-3 font-mono text-[8px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
           System at a Glance
         </div>
-        <div className="grid grid-cols-3 gap-x-4 gap-y-2 sm:grid-cols-4 md:grid-cols-6">
+        <div className="grid grid-cols-3 gap-x-4 gap-y-3 @xl:grid-cols-4 @3xl:grid-cols-6">
           {STATS.map((s) => (
             <div key={s.label}>
               <div className="font-headline text-lg text-[var(--ink)]">{s.value}</div>
@@ -358,23 +358,23 @@ export default function ArchitecturePage() {
       </div>
 
       {/* Table of Contents */}
-      <div className="mb-10 border border-[var(--rule-light)] p-4">
+      <div className="card card-pad mb-4">
         <div className="mb-2 font-mono text-[8px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
           Contents
         </div>
-        <div className="columns-2 gap-6 sm:columns-3">
+        <div className="columns-2 gap-6 @xl:columns-3">
           {LAYERS.map((layer) => (
             <a
               key={layer.id}
               href={`#${layer.id}`}
-              className="mb-1 block font-mono text-[9px] text-[var(--ink-light)] underline decoration-[var(--rule-light)] underline-offset-2 transition-colors hover:text-[var(--ink)]"
+              className="mb-1 block font-mono text-[9px] text-[var(--ink-light)] underline decoration-[var(--rule)] underline-offset-2 transition-colors hover:text-[var(--ink)]"
             >
               {layer.title.replace(/&mdash;/g, "—")}
             </a>
           ))}
           <a
             href="#infrastructure"
-            className="mb-1 block font-mono text-[9px] text-[var(--ink-light)] underline decoration-[var(--rule-light)] underline-offset-2 transition-colors hover:text-[var(--ink)]"
+            className="mb-1 block font-mono text-[9px] text-[var(--ink-light)] underline decoration-[var(--rule)] underline-offset-2 transition-colors hover:text-[var(--ink)]"
           >
             XVI. Infrastructure &amp; Services
           </a>
@@ -383,8 +383,8 @@ export default function ArchitecturePage() {
 
       {/* Layer Sections */}
       {LAYERS.map((layer) => (
-        <section key={layer.id} id={layer.id} className="mb-10 scroll-mt-16">
-          <div className="mb-4 border-b-2 border-[var(--rule)] pb-2">
+        <section key={layer.id} id={layer.id} className="card card-pad mb-4 scroll-mt-16">
+          <div className="mb-2">
             <h2
               className="font-headline text-xl text-[var(--ink)]"
               dangerouslySetInnerHTML={{ __html: layer.title }}
@@ -393,12 +393,12 @@ export default function ArchitecturePage() {
           <p className="mb-4 font-body-serif text-sm text-[var(--ink-light)]">
             {layer.subtitle}
           </p>
-          <div className="border border-[var(--rule-light)]">
+          <div className="overflow-hidden rounded-xl">
             {layer.items.map((item, i) => (
               <div
                 key={item.name}
                 className={`flex items-baseline gap-3 px-3 py-2 ${
-                  i > 0 ? "border-t border-[var(--rule-light)]" : ""
+                  i % 2 === 0 ? "bg-[var(--paper-tint)]" : ""
                 }`}
               >
                 <div className="min-w-0 flex-1">
@@ -411,8 +411,8 @@ export default function ArchitecturePage() {
                 </div>
                 {item.tag && (
                   <span
-                    className={`shrink-0 border px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-wider ${
-                      TAG_COLORS[item.tag] || "border-[var(--rule-light)] text-[var(--ink-faint)]"
+                    className={`shrink-0 font-mono text-[7px] uppercase tracking-wider ${
+                      TAG_COLORS[item.tag] || "text-[var(--ink-faint)]"
                     }`}
                   >
                     {item.tag}
@@ -425,8 +425,8 @@ export default function ArchitecturePage() {
       ))}
 
       {/* Infrastructure */}
-      <section id="infrastructure" className="mb-10 scroll-mt-16">
-        <div className="mb-4 border-b-2 border-[var(--rule)] pb-2">
+      <section id="infrastructure" className="card card-pad mb-4 scroll-mt-16">
+        <div className="mb-2">
           <h2 className="font-headline text-xl text-[var(--ink)]">
             XVI. Infrastructure &amp; Services
           </h2>
@@ -435,12 +435,12 @@ export default function ArchitecturePage() {
           Railway-hosted monorepo deployment. Agent Hub routes LLM calls through Groq
           free tier (Llama 3.3 70B) with Together.ai fallback. Zero vendor lock-in.
         </p>
-        <div className="border border-[var(--rule-light)]">
+        <div className="overflow-hidden rounded-xl">
           {INFRA_ITEMS.map((item, i) => (
             <div
               key={item.label}
               className={`flex items-baseline gap-3 px-3 py-2 ${
-                i > 0 ? "border-t border-[var(--rule-light)]" : ""
+                i % 2 === 0 ? "bg-[var(--paper-tint)]" : ""
               }`}
             >
               <span className="w-36 shrink-0 font-mono text-[10px] font-bold text-[var(--ink)]">
@@ -455,13 +455,13 @@ export default function ArchitecturePage() {
       </section>
 
       {/* System Diagram (ASCII) */}
-      <section className="mb-10">
-        <div className="mb-4 border-b-2 border-[var(--rule)] pb-2">
+      <section className="card card-pad mb-4">
+        <div className="mb-2">
           <h2 className="font-headline text-xl text-[var(--ink)]">
             XVII. System Topology
           </h2>
         </div>
-        <div className="overflow-x-auto border border-[var(--rule)] bg-[var(--paper-dark)] p-4">
+        <div className="overflow-x-auto rounded-xl bg-[var(--paper-tint)] p-4">
           <pre className="font-mono text-[8px] leading-[1.6] text-[var(--ink-light)] sm:text-[9px]">{`
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                       SIGNAL  PIPELINE  (90s cycle)                     │
@@ -553,9 +553,7 @@ export default function ArchitecturePage() {
       </section>
 
       {/* Colophon */}
-      <footer className="mt-12 border-t-2 border-[var(--rule)] pt-4 pb-8 text-center">
-        <div className="h-px bg-[var(--rule)] mb-1" />
-        <div className="h-[2px] bg-[var(--rule)] mb-3" />
+      <footer className="mt-8 pb-8 text-center">
         <p className="font-mono text-[7px] uppercase tracking-[0.3em] text-[var(--ink-faint)]">
           {BRAND_DOMAIN} &bull; permissionless &bull; onchain &bull; base l2 + ethereum l1 + arbitrum + solana
         </p>

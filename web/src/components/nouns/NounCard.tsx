@@ -31,7 +31,7 @@ export function NounCard({ noun }: { noun: NounMarketItem }) {
   const svgHtml = seed ? buildNounSvg(seed) : null;
 
   return (
-    <article className="group flex flex-col transition-colors bg-[var(--paper-tint)] rounded-xl">
+    <article className="card lift group flex flex-col">
       {/* Noun image */}
       <Link href={`/nouns/${noun.nounId}`} className="block">
         <div className="relative aspect-square overflow-hidden bg-[var(--paper-dark)]">
@@ -48,7 +48,7 @@ export function NounCard({ noun }: { noun: NounMarketItem }) {
 
           {/* Listed price overlay */}
           {noun.listedPriceEth && (
-            <span className="absolute bottom-2 right-2 bg-[var(--ink)] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[var(--paper)]">
+            <span className="glass absolute bottom-2 right-2 rounded-full px-2 py-0.5 font-mono text-[10px] font-bold text-[var(--ink)]">
               {parseFloat(noun.listedPriceEth).toFixed(4)} ETH
             </span>
           )}
@@ -56,9 +56,9 @@ export function NounCard({ noun }: { noun: NounMarketItem }) {
       </Link>
 
       {/* Info */}
-      <div className="flex flex-1 flex-col p-3">
+      <div className="card-pad flex flex-1 flex-col">
         <Link href={`/nouns/${noun.nounId}`}>
-          <h3 className="font-headline text-sm leading-snug text-[var(--ink)] transition-colors hover:text-[var(--accent-red)]">
+          <h3 className="font-headline text-[16px] leading-snug text-[var(--ink)] hover:underline hover:underline-offset-2">
             Noun {noun.nounId}
           </h3>
         </Link>
@@ -70,7 +70,7 @@ export function NounCard({ noun }: { noun: NounMarketItem }) {
         )}
 
         {/* Actions */}
-        <div className="mt-auto flex items-center gap-2 pt-2 mt-2">
+        <div className="mt-auto flex items-center gap-2 pt-3">
           {noun.listedPriceEth && noun.orderHash ? (
             <NounsBuyButton
               orderHash={noun.orderHash}

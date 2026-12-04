@@ -29,11 +29,11 @@ export default function CoopPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
       {/* Header */}
-      <div className="mb-8 pb-6">
-        <h1 className="font-headline text-3xl text-[var(--ink)]">
+      <div className="mb-6">
+        <h1 className="news-label text-[28px] leading-tight text-[var(--ink)] sm:text-[34px]">
           Morality Co-operative
         </h1>
-        <p className="mt-3 max-w-2xl font-body-serif text-base leading-relaxed text-[var(--ink-light)]">
+        <p className="mt-1 max-w-2xl text-sm leading-normal text-[var(--ink-light)]">
           An experimental lab building open infrastructure and public goods.
           Everything here is permissionless, onchain, and open source.
           We believe markets work better when information flows freely —
@@ -58,27 +58,27 @@ export default function CoopPage() {
       </div>
 
       {/* Project Grid */}
-      <div className="mb-4">
-        <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+      <div className="mb-3 px-1">
+        <h2 className="news-label text-[22px] leading-tight text-[var(--ink)]">
           Playground
         </h2>
       </div>
-      <div className="grid grid-cols-1 gap-0 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {PROJECTS.map(({ href, label, desc, tag }) => (
           <Link
             key={href}
             href={href}
-            className="group p-5 transition-colors ctl"
+            className="card card-pad lift group"
           >
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--ink)] group-hover:underline">
+              <span className="font-headline text-[17px] text-[var(--ink)] group-hover:underline group-hover:underline-offset-2">
                 {label}
               </span>
-              <span className="bg-[var(--paper-dark)] px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-[0.14em] text-[var(--ink-faint)]">
+              <span className="text-[11px] text-[var(--ink-faint)]">
                 {tag}
               </span>
             </div>
-            <p className="mt-2 font-mono text-[8px] leading-relaxed text-[var(--ink-faint)]">
+            <p className="mt-2 text-[13px] leading-snug text-[var(--ink-light)]">
               {desc}
             </p>
           </Link>
