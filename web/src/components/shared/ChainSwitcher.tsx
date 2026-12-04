@@ -92,7 +92,7 @@ export function ChainSwitcher() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-1 min-w-[140px] border border-[var(--rule)] bg-[var(--paper)] shadow-sm">
+        <div className="absolute right-0 top-full z-50 mt-1 min-w-[140px] glass rounded-[var(--radius-card)] shadow-sm">
           {CHAINS.map((chain) => {
             const Icon = chain.icon;
             const isActive = chain.id === chainId;

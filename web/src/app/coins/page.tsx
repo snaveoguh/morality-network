@@ -14,7 +14,7 @@ export default async function CoinsPage() {
   const initial = await getCoins();
   return (
     <div>
-      <div className="mb-6 border-b-2 border-[var(--rule)] pb-4">
+      <div className="mb-5">
         <h1 className="news-label text-[28px] leading-tight text-[var(--ink)] sm:text-[34px]">
           Coins
         </h1>

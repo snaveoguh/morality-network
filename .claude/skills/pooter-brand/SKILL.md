@@ -31,11 +31,20 @@ Reference mockups: the Design canvas "Pooter Mobile-First Redesign" (claude.ai/a
 - Body and UI: **Inter**.
 - Meta (dates, counts, prices): JetBrains Mono, used sparingly. Prefer plain Inter for bylines and source lines.
 
+## Depth system (Hugo, 2026-12-04; replaces lines, double rules and cream paper)
+Why: the site felt flat and AI-generated. Content (headlines, body, images) should lead; chrome should recede.
+- **No lines.** Sections are **white cards on a light grey ground** (light: ground `--paper` #f3f3f4, card `--surface` #fff; dark: #0b0b0c / #161618), separated by space and soft shadow. No hairlines, no double rules, no border-b-2 page headers.
+- **Card up every component.** Each component is a self-contained `card` (radius 16px, `--shadow-1`, `container-type: inline-size`) and lays itself out with container queries (`@xl:`, `@2xl:`…) instead of viewport breakpoints, so it works at any width and crops cleanly for screenshots and social.
+- **Lift on hover.** Interactive cards use `lift`: rise 3px, shadow grows to `--shadow-3`, tilt ±0.5° (alternating siblings), like picked-up windows. Off under `prefers-reduced-motion`.
+- **Liquid glass for anything floating** (sticky header, tab bar, dropdowns, mega menus, popovers, toasts): `glass` = translucent surface + 20px backdrop blur + inner highlight edge.
+- **Icons replace words; hover reveals the word** (`icon-reveal` + `<span class="reveal">`). Always keep an aria-label.
+- Controls are soft grey pills (`ctl`), no outlines. Inputs are rounded, borderless, shadow on focus.
+- Tokens and utilities live at the end of `web/src/app/globals.css` (DEPTH SYSTEM). Reference page: `/coins`.
+
 ## Colour
-- Dark ground #0d0d0d, surface #161616, ink #f2ede2, secondary #c9c3b4, faint #8a8579, rules #262622 / #4a4a46.
-- **No red text and no red rules on black.** Red is hard to read on black and looks like a warning or error. Use cream ink for emphasis and 4px **double** cream rules for section breaks. (2026-10-28)
+- Ink #0d0d0d on light, #f2ede2 on dark; secondary and faint inks as in `globals.css`.
+- **No red text on black**, and no red/green meaning. (2026-10-28)
 - Never navy or teal.
-- Cream panels (#f2ede2 with black ink) work for charts and for featured callouts.
 
 ## Components
 - **Politics slider at the top of the home page** (Hugo, 2026-10-31): 3 to 6 stories, image + headline (Newsreader) + plain source line, strictly UK politics or global politics relevant to the UK (no markets, crypto, sport, celebrity), refreshing live as stories come in; the Accountability record band follows it. One slide on phone (swipe, "1 / 6" counter, under 300px tall), three across from 1024; auto-advance pauses on hover/touch and is off under reduced motion. Rules in `web/src/lib/politics-slider.ts`. Why: brings the page to life without losing the record.
@@ -48,7 +57,7 @@ Reference mockups: the Design canvas "Pooter Mobile-First Redesign" (claude.ai/a
 - Source lines show the outlet and its rated bias in plain words (Left, Lean left, Centre, Right). Don't colour-code bias red/blue.
 
 ## Charts
-- Make our own charts from data we crawl or collect live (feed bias mix, ledger claims, signals). Use a cream panel with black bars and a plain-language title that states the finding, then a source line with the date and "updates live". (2026-10-28)
+- Make our own charts from data we crawl or collect live (feed bias mix, ledger claims, signals). Put each chart in a white card with ink bars and a plain-language title that states the finding, then a source line with the date and "updates live". (2026-10-28)
 - Use one ink colour. Never encode meaning with red vs. green or red vs. blue.
 
 ## Content

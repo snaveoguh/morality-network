@@ -124,8 +124,8 @@ function CoinDetail({ c }: { c: CoinRow }) {
     ],
   ];
   return (
-    <div className="grid gap-4 py-4 md:grid-cols-[1.4fr_1fr]">
-      <div className="border border-[var(--rule)] bg-[var(--paper-dark)] p-4 text-[var(--ink)]">
+    <div className="grid gap-4 py-4 @3xl:grid-cols-[1.4fr_1fr]">
+      <div className="rounded-[var(--radius-card)] bg-[var(--surface)] p-4 text-[var(--ink)] shadow-[var(--shadow-1)]">
         <p className="news-label text-[17px] leading-snug">
           {c.name} {(c.price_change_percentage_7d_in_currency ?? 0) >= 0 ? "rose" : "fell"}{" "}
           {Math.abs(c.price_change_percentage_7d_in_currency ?? 0).toFixed(1)}% over seven days
@@ -282,16 +282,16 @@ export function CoinTracker({ initial }: { initial: CoinsPayload }) {
   return (
     <div>
       {/* Global stats */}
-      <section aria-label="Market overview" className="mb-6 grid grid-cols-2 gap-px bg-[var(--rule)] sm:grid-cols-4">
+      <section aria-label="Market overview" className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           ["Total market cap", compact(g?.total_market_cap_usd), g?.market_cap_change_24h],
           ["24h volume", compact(g?.total_volume_usd), null],
           ["Bitcoin share", g?.btc_dominance != null ? `${g.btc_dominance.toFixed(1)}%` : "—", null],
           ["Ether share", g?.eth_dominance != null ? `${g.eth_dominance.toFixed(1)}%` : "—", null],
         ].map(([label, value, change]) => (
-          <div key={label as string} className="bg-[var(--paper)] p-3">
+          <div key={label as string} className="card lift card-pad">
             <p className="text-[12px] text-[var(--ink-faint)]">{label as string}</p>
-            <p className="mt-0.5 font-mono text-[17px] text-[var(--ink)]">{value as string}</p>
+            <p className="mt-0.5 font-mono text-[18px] text-[var(--ink)] @[16rem]:text-[22px]">{value as string}</p>
             {change != null && (
               <p className="text-[12px]">
                 <Pct v={change as number} faint /> <span className="text-[var(--ink-faint)]">24h</span>
@@ -303,16 +303,16 @@ export function CoinTracker({ initial }: { initial: CoinsPayload }) {
 
       {/* Movers */}
       {data.coins.length > 0 && (
-        <section aria-label="Biggest moves in 24 hours" className="mb-6 grid gap-4 sm:grid-cols-2">
+        <section aria-label="Biggest moves in 24 hours" className="mb-4 grid gap-3 sm:grid-cols-2">
           {([
             ["Biggest rises, 24h", movers.up],
             ["Biggest falls, 24h", movers.down],
           ] as const).map(([title, list]) => (
-            <div key={title} className="border-t-4 border-double border-[var(--ink)] pt-2">
+            <div key={title} className="card lift card-pad">
               <h2 className="news-label text-[17px] text-[var(--ink)]">{title}</h2>
               <ul className="mt-1">
                 {list.map((c) => (
-                  <li key={c.id} className="flex items-center justify-between border-b border-[var(--rule)] py-1.5 text-sm">
+                  <li key={c.id} className="flex items-center justify-between py-1.5 text-sm">
                     <span className="flex items-center gap-2 text-[var(--ink)]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={c.image} alt="" width={18} height={18} className="rounded-full" loading="lazy" />
@@ -329,26 +329,29 @@ export function CoinTracker({ initial }: { initial: CoinsPayload }) {
       )}
 
       {/* Controls */}
-      <div className="mb-3 flex flex-wrap items-center gap-3">
+      <div className="mb-3 flex items-center gap-2">
         <input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search coins (e.g. bitcoin, SOL)"
           aria-label="Search coins"
-          className="min-w-0 flex-1 border border-[var(--rule)] bg-transparent px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:border-[var(--ink-light)] focus:outline-none"
+          className="h-11 min-w-0 flex-1 rounded-full bg-[var(--surface)] px-4 text-sm text-[var(--ink)] shadow-[var(--shadow-1)] transition-shadow placeholder:text-[var(--ink-faint)] focus:shadow-[var(--shadow-2)] focus:outline-none"
         />
         <button
           type="button"
           onClick={() => setOnlyWatch((v) => !v)}
           aria-pressed={onlyWatch}
-          className={`border px-3 py-2 text-sm ${
+          aria-label="Show watchlist only"
+          className={`icon-reveal h-11 rounded-full px-4 text-sm transition-shadow ${
             onlyWatch
-              ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
-              : "border-[var(--rule)] text-[var(--ink-light)] hover:text-[var(--ink)]"
+              ? "bg-[var(--ink)] text-[var(--paper)] shadow-[var(--shadow-2)]"
+              : "bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-1)] hover:shadow-[var(--shadow-2)]"
           }`}
         >
-          ★ Watchlist{watch.length ? ` (${watch.length})` : ""}
+          <span aria-hidden>{onlyWatch ? "★" : "☆"}</span>
+          {watch.length > 0 && <span className="ml-1 font-mono text-[12px]">{watch.length}</span>}
+          <span className="reveal">Watchlist</span>
         </button>
       </div>
 
@@ -358,20 +361,20 @@ export function CoinTracker({ initial }: { initial: CoinsPayload }) {
           CoinGecko is not responding right now. The page will retry every two minutes.
         </p>
       ) : (
-        <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-          <table className="w-full min-w-[640px] border-collapse text-sm">
-            <thead className="border-b border-[var(--rule)] text-left text-[12px] text-[var(--ink-faint)]">
+        <div className="card overflow-x-auto">
+          <table className="w-full min-w-[520px] border-collapse text-sm">
+            <thead className="text-left text-[12px] text-[var(--ink-faint)]">
               <tr>
                 <th scope="col" className="w-8 px-1 py-2"><span className="sr-only">Watch</span></th>
                 <Th sort={sort} onSort={clickSort} k="rank" className="w-10">#</Th>
                 <Th sort={sort} onSort={clickSort} k="name">Coin</Th>
                 <Th sort={sort} onSort={clickSort} k="price" className="text-right">Price</Th>
-                <Th sort={sort} onSort={clickSort} k="h1" className="hidden text-right md:table-cell">1h</Th>
+                <Th sort={sort} onSort={clickSort} k="h1" className="hidden text-right @2xl:table-cell">1h</Th>
                 <Th sort={sort} onSort={clickSort} k="h24" className="text-right">24h</Th>
                 <Th sort={sort} onSort={clickSort} k="d7" className="text-right">7d</Th>
-                <Th sort={sort} onSort={clickSort} k="volume" className="hidden text-right lg:table-cell">24h volume</Th>
+                <Th sort={sort} onSort={clickSort} k="volume" className="hidden text-right @4xl:table-cell">24h volume</Th>
                 <Th sort={sort} onSort={clickSort} k="mcap" className="text-right">Market cap</Th>
-                <th scope="col" className="hidden px-2 py-2 text-right font-medium sm:table-cell">Last 7 days</th>
+                <th scope="col" className="hidden px-2 py-2 text-right font-medium @xl:table-cell">Last 7 days</th>
               </tr>
             </thead>
             <tbody>
@@ -382,7 +385,7 @@ export function CoinTracker({ initial }: { initial: CoinsPayload }) {
                   <Fragment key={c.id}>
                     <tr
                       onClick={() => setOpen(isOpen ? null : c.id)}
-                      className={`cursor-pointer border-b border-[var(--rule)] hover:bg-[var(--paper-tint)] ${isOpen ? "bg-[var(--paper-tint)]" : ""}`}
+                      className={`cursor-pointer transition-colors hover:bg-[var(--paper-tint)] ${isOpen ? "bg-[var(--paper-tint)]" : ""}`}
                     >
                       <td className="px-1 py-2.5">
                         <button
@@ -416,17 +419,17 @@ export function CoinTracker({ initial }: { initial: CoinsPayload }) {
                         </button>
                       </td>
                       <td className="px-2 py-2.5 text-right font-mono text-[13px] text-[var(--ink)]">{usd(c.current_price)}</td>
-                      <td className="hidden px-2 py-2.5 text-right font-mono text-[13px] md:table-cell"><Pct v={c.price_change_percentage_1h_in_currency} faint /></td>
+                      <td className="hidden px-2 py-2.5 text-right font-mono text-[13px] @2xl:table-cell"><Pct v={c.price_change_percentage_1h_in_currency} faint /></td>
                       <td className="px-2 py-2.5 text-right font-mono text-[13px]"><Pct v={c.price_change_percentage_24h_in_currency} /></td>
                       <td className="px-2 py-2.5 text-right font-mono text-[13px]"><Pct v={c.price_change_percentage_7d_in_currency} faint /></td>
-                      <td className="hidden px-2 py-2.5 text-right font-mono text-[13px] text-[var(--ink-light)] lg:table-cell">{compact(c.total_volume)}</td>
+                      <td className="hidden px-2 py-2.5 text-right font-mono text-[13px] text-[var(--ink-light)] @4xl:table-cell">{compact(c.total_volume)}</td>
                       <td className="px-2 py-2.5 text-right font-mono text-[13px] text-[var(--ink-light)]">{compact(c.market_cap)}</td>
-                      <td className="hidden px-2 py-2.5 text-[var(--ink-light)] sm:table-cell">
+                      <td className="hidden px-2 py-2.5 text-[var(--ink-light)] @xl:table-cell">
                         <div className="flex justify-end"><Sparkline data={c.sparkline_in_7d?.price} /></div>
                       </td>
                     </tr>
                     {isOpen && (
-                      <tr className="border-b border-[var(--rule)] bg-[var(--paper-tint)]">
+                      <tr className="bg-[var(--paper-tint)]">
                         <td colSpan={10} className="px-3">
                           <CoinDetail c={c} />
                         </td>

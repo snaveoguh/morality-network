@@ -103,7 +103,7 @@ export function TranslateMenu() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-[9999] mt-1.5 w-44 border border-[var(--rule)] bg-[var(--paper)] p-1.5 shadow-lg">
+        <div className="absolute right-0 top-full z-[9999] mt-1.5 w-44 glass rounded-[var(--radius-card)] p-1.5 shadow-lg">
           <p className="px-1 pb-1 font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
             Language
           </p>

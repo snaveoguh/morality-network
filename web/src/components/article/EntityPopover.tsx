@@ -54,7 +54,7 @@ export function EntityPopover({ entity, children }: EntityPopoverProps) {
       {show && (
         <div
           ref={popoverRef}
-          className="absolute bottom-full left-1/2 z-50 mb-2 w-72 -translate-x-1/2 border-2 border-[var(--rule)] bg-[var(--paper)] p-3 shadow-lg"
+          className="absolute bottom-full left-1/2 z-50 mb-2 w-72 -translate-x-1/2 glass rounded-[var(--radius-card)] p-3 shadow-lg"
           onMouseEnter={() => {
             if (timeoutRef.current) clearTimeout(timeoutRef.current);
           }}
