@@ -59,8 +59,9 @@ export function DivisionDetail({ division }: DivisionDetailProps) {
   const totalVotes = division.ayeCount + division.noeCount;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
-      <div className="min-w-0">
+    <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
+      <div className="min-w-0 space-y-3">
+        <div className="card card-pad">
         <div className="mb-1 flex flex-wrap items-center gap-2">
           <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--ink-faint)]">
             🇬🇧 UK Parliament
@@ -97,8 +98,10 @@ export function DivisionDetail({ division }: DivisionDetailProps) {
           </a>
         </div>
 
-        <div className="mt-5 py-4">
-          <h2 className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
+        </div>
+
+        <div className="card card-pad">
+          <h2 className="news-label mb-3 text-[17px] leading-tight text-[var(--ink)]">
             Division Result
           </h2>
 
@@ -156,8 +159,8 @@ export function DivisionDetail({ division }: DivisionDetailProps) {
         </div>
 
         {allParties.length > 0 && (
-          <div className="mt-5 pb-4">
-            <h2 className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
+          <div className="card card-pad">
+            <h2 className="news-label mb-3 text-[17px] leading-tight text-[var(--ink)]">
               Party Breakdown
             </h2>
             <div className="overflow-x-auto">
@@ -182,7 +185,7 @@ export function DivisionDetail({ division }: DivisionDetailProps) {
                   {allParties.map((party) => (
                     <tr
                       key={party.party}
-                      className=""
+                      className="transition-colors hover:bg-[var(--paper-tint)]"
                     >
                       <td className="py-2 pr-3 font-body-serif text-[var(--ink)]">
                         {party.party}
@@ -205,7 +208,7 @@ export function DivisionDetail({ division }: DivisionDetailProps) {
         )}
 
         {(ayeMembers.length > 0 || noeMembers.length > 0) && (
-          <div className="mt-4">
+          <div className="card card-pad">
             <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
               {(["ayes", "noes"] as const).map((tab) => (
                 <button
@@ -225,7 +228,7 @@ export function DivisionDetail({ division }: DivisionDetailProps) {
               ))}
             </div>
 
-            <div className="mt-4 pt-4">
+            <div className="mt-4">
               {activeTab === "ayes" ? (
                 <MemberList members={ayeByParty} isAye />
               ) : (
@@ -236,9 +239,9 @@ export function DivisionDetail({ division }: DivisionDetailProps) {
         )}
       </div>
 
-      <div className="space-y-5">
-        <div className="pt-4">
-          <h3 className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
+      <div className="space-y-3">
+        <div className="card card-pad">
+          <h3 className="news-label mb-3 text-[17px] leading-tight text-[var(--ink)]">
             Details
           </h3>
           <dl className="space-y-2">
