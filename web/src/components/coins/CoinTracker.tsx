@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { CoinRow, CoinsPayload } from "@/lib/coins";
 
 type SortKey =
@@ -15,6 +15,24 @@ type SortKey =
 
 const REFRESH_MS = 120_000;
 const WATCH_KEY = "pooter:coin-watchlist";
+const WATCH_EVENT = "pooter:coin-watchlist-change";
+
+function subscribeWatch(cb: () => void) {
+  window.addEventListener("storage", cb);
+  window.addEventListener(WATCH_EVENT, cb);
+  return () => {
+    window.removeEventListener("storage", cb);
+    window.removeEventListener(WATCH_EVENT, cb);
+  };
+}
+
+function readWatch(): string {
+  try {
+    return localStorage.getItem(WATCH_KEY) ?? "[]";
+  } catch {
+    return "[]";
+  }
+}
 
 /* ---------- formatting ---------- */
 
@@ -56,12 +74,14 @@ function Sparkline({
   height = 36,
   stroke = "currentColor",
   fill = false,
+  fluid = false,
 }: {
   data: number[] | undefined;
   width?: number;
   height?: number;
   stroke?: string;
   fill?: boolean;
+  fluid?: boolean;
 }) {
   if (!data || data.length < 2) return <span className="text-[var(--ink-faint)]">—</span>;
   // Downsample to keep the DOM light (168 hourly points → ~56).
@@ -77,9 +97,9 @@ function Sparkline({
   });
   const line = `M${coords.join(" L")}`;
   return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden className="block">
+    <svg width={fluid ? "100%" : width} height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio={fluid ? "none" : undefined} aria-hidden className="block">
       {fill && <path d={`${line} L${width},${height} L0,${height} Z`} fill={stroke} opacity={0.12} />}
-      <path d={line} fill="none" stroke={stroke} strokeWidth={1.4} strokeLinejoin="round" />
+      <path d={line} fill="none" stroke={stroke} strokeWidth={1.4} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
@@ -105,15 +125,15 @@ function CoinDetail({ c }: { c: CoinRow }) {
   ];
   return (
     <div className="grid gap-4 py-4 md:grid-cols-[1.4fr_1fr]">
-      <div className="bg-[#f2ede2] p-4 text-[#0d0d0d]">
+      <div className="border border-[var(--rule)] bg-[var(--paper-dark)] p-4 text-[var(--ink)]">
         <p className="news-label text-[17px] leading-snug">
           {c.name} {(c.price_change_percentage_7d_in_currency ?? 0) >= 0 ? "rose" : "fell"}{" "}
           {Math.abs(c.price_change_percentage_7d_in_currency ?? 0).toFixed(1)}% over seven days
         </p>
         <div className="mt-3 w-full overflow-hidden">
-          <Sparkline data={prices} width={560} height={140} stroke="#0d0d0d" fill />
+          <Sparkline data={prices} width={560} height={140} stroke="currentColor" fill fluid />
         </div>
-        <p className="mt-2 text-[12px] text-[#4a4a46]">
+        <p className="mt-2 text-[12px] text-[var(--ink-faint)]">
           Source: CoinGecko, hourly prices in USD · updates live
         </p>
       </div>
@@ -139,6 +159,33 @@ function CoinDetail({ c }: { c: CoinRow }) {
   );
 }
 
+function Th({
+  k,
+  sort,
+  onSort,
+  children,
+  className = "",
+}: {
+  k: SortKey;
+  sort: { key: SortKey; dir: 1 | -1 };
+  onSort: (k: SortKey) => void;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <th
+      scope="col"
+      aria-sort={sort.key === k ? (sort.dir === 1 ? "ascending" : "descending") : "none"}
+      className={`px-2 py-2 font-medium ${className}`}
+    >
+      <button type="button" onClick={() => onSort(k)} className="whitespace-nowrap hover:text-[var(--ink)]">
+        {children}
+        {sort.key === k ? (sort.dir === 1 ? " ↑" : " ↓") : ""}
+      </button>
+    </th>
+  );
+}
+
 /* ---------- main ---------- */
 
 export function CoinTracker({ initial }: { initial: CoinsPayload }) {
@@ -146,17 +193,16 @@ export function CoinTracker({ initial }: { initial: CoinsPayload }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "rank", dir: 1 });
   const [open, setOpen] = useState<string | null>(null);
-  const [watch, setWatch] = useState<string[]>([]);
+  const watchRaw = useSyncExternalStore(subscribeWatch, readWatch, () => "[]");
+  const watch = useMemo<string[]>(() => {
+    try {
+      return JSON.parse(watchRaw);
+    } catch {
+      return [];
+    }
+  }, [watchRaw]);
   const [onlyWatch, setOnlyWatch] = useState(false);
 
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(WATCH_KEY);
-      if (raw) setWatch(JSON.parse(raw));
-    } catch {
-      /* ignore */
-    }
-  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -180,15 +226,13 @@ export function CoinTracker({ initial }: { initial: CoinsPayload }) {
   }, [initial.coins.length]);
 
   const toggleWatch = (id: string) => {
-    setWatch((w) => {
-      const next = w.includes(id) ? w.filter((x) => x !== id) : [...w, id];
-      try {
-        localStorage.setItem(WATCH_KEY, JSON.stringify(next));
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
+    const next = watch.includes(id) ? watch.filter((x) => x !== id) : [...watch, id];
+    try {
+      localStorage.setItem(WATCH_KEY, JSON.stringify(next));
+    } catch {
+      /* ignore */
+    }
+    window.dispatchEvent(new Event(WATCH_EVENT));
   };
 
   const rows = useMemo(() => {
@@ -231,22 +275,6 @@ export function CoinTracker({ initial }: { initial: CoinsPayload }) {
         : { key, dir: key === "rank" || key === "name" ? 1 : -1 },
     );
 
-  const Th = ({ k, children, className = "" }: { k: SortKey; children: React.ReactNode; className?: string }) => (
-    <th
-      scope="col"
-      aria-sort={sort.key === k ? (sort.dir === 1 ? "ascending" : "descending") : "none"}
-      className={`px-2 py-2 font-medium ${className}`}
-    >
-      <button
-        type="button"
-        onClick={() => clickSort(k)}
-        className="whitespace-nowrap hover:text-[var(--ink)]"
-      >
-        {children}
-        {sort.key === k ? (sort.dir === 1 ? " ↑" : " ↓") : ""}
-      </button>
-    </th>
-  );
 
   const g = data.global;
   const updated = new Date(data.updatedAt);
@@ -261,7 +289,7 @@ export function CoinTracker({ initial }: { initial: CoinsPayload }) {
           ["Bitcoin share", g?.btc_dominance != null ? `${g.btc_dominance.toFixed(1)}%` : "—", null],
           ["Ether share", g?.eth_dominance != null ? `${g.eth_dominance.toFixed(1)}%` : "—", null],
         ].map(([label, value, change]) => (
-          <div key={label as string} className="bg-[#0d0d0d] p-3">
+          <div key={label as string} className="bg-[var(--paper)] p-3">
             <p className="text-[12px] text-[var(--ink-faint)]">{label as string}</p>
             <p className="mt-0.5 font-mono text-[17px] text-[var(--ink)]">{value as string}</p>
             {change != null && (
@@ -316,7 +344,7 @@ export function CoinTracker({ initial }: { initial: CoinsPayload }) {
           aria-pressed={onlyWatch}
           className={`border px-3 py-2 text-sm ${
             onlyWatch
-              ? "border-[var(--ink)] bg-[var(--ink)] text-[#0d0d0d]"
+              ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
               : "border-[var(--rule)] text-[var(--ink-light)] hover:text-[var(--ink)]"
           }`}
         >
@@ -335,14 +363,14 @@ export function CoinTracker({ initial }: { initial: CoinsPayload }) {
             <thead className="border-b border-[var(--rule)] text-left text-[12px] text-[var(--ink-faint)]">
               <tr>
                 <th scope="col" className="w-8 px-1 py-2"><span className="sr-only">Watch</span></th>
-                <Th k="rank" className="w-10">#</Th>
-                <Th k="name">Coin</Th>
-                <Th k="price" className="text-right">Price</Th>
-                <Th k="h1" className="hidden text-right md:table-cell">1h</Th>
-                <Th k="h24" className="text-right">24h</Th>
-                <Th k="d7" className="text-right">7d</Th>
-                <Th k="volume" className="hidden text-right lg:table-cell">24h volume</Th>
-                <Th k="mcap" className="text-right">Market cap</Th>
+                <Th sort={sort} onSort={clickSort} k="rank" className="w-10">#</Th>
+                <Th sort={sort} onSort={clickSort} k="name">Coin</Th>
+                <Th sort={sort} onSort={clickSort} k="price" className="text-right">Price</Th>
+                <Th sort={sort} onSort={clickSort} k="h1" className="hidden text-right md:table-cell">1h</Th>
+                <Th sort={sort} onSort={clickSort} k="h24" className="text-right">24h</Th>
+                <Th sort={sort} onSort={clickSort} k="d7" className="text-right">7d</Th>
+                <Th sort={sort} onSort={clickSort} k="volume" className="hidden text-right lg:table-cell">24h volume</Th>
+                <Th sort={sort} onSort={clickSort} k="mcap" className="text-right">Market cap</Th>
                 <th scope="col" className="hidden px-2 py-2 text-right font-medium sm:table-cell">Last 7 days</th>
               </tr>
             </thead>
@@ -354,7 +382,7 @@ export function CoinTracker({ initial }: { initial: CoinsPayload }) {
                   <Fragment key={c.id}>
                     <tr
                       onClick={() => setOpen(isOpen ? null : c.id)}
-                      className={`cursor-pointer border-b border-[var(--rule)] hover:bg-[#161616] ${isOpen ? "bg-[#161616]" : ""}`}
+                      className={`cursor-pointer border-b border-[var(--rule)] hover:bg-[var(--paper-tint)] ${isOpen ? "bg-[var(--paper-tint)]" : ""}`}
                     >
                       <td className="px-1 py-2.5">
                         <button
@@ -398,7 +426,7 @@ export function CoinTracker({ initial }: { initial: CoinsPayload }) {
                       </td>
                     </tr>
                     {isOpen && (
-                      <tr className="border-b border-[var(--rule)] bg-[#161616]">
+                      <tr className="border-b border-[var(--rule)] bg-[var(--paper-tint)]">
                         <td colSpan={10} className="px-3">
                           <CoinDetail c={c} />
                         </td>
