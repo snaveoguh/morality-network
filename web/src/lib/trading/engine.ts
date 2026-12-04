@@ -30,6 +30,14 @@ import { fetchTechnicalSignal } from "./technical";
 import { detectPatterns } from "./pattern-detector";
 import { computeCompositeSignal, type CompositeSignal } from "./composite-signal";
 import { fetchMarketDataSignals } from "./market-signals";
+import {
+  describeSqueeze,
+  getSqueezeAssessment,
+  getSqueezeConfig,
+  isOnCrowdedSide,
+  primeSqueezeContexts,
+  tightenedStopLossPct,
+} from "./squeeze-detector";
 import { fetchWalletFlowSignal } from "./wallet-flow";
 import { fetchWebIntelligenceSignal, type WebIntelligenceSignal } from "./web-intelligence";
 import { runAutoresearchCycle, getExperimentOverrideWeights } from "./autoresearch";
@@ -865,9 +873,46 @@ class TraderEngine {
         // Leverage-adjusted PnL % (what the trader actually experiences)
         const pnlPct = pricePct * lev;
 
+        // ── Squeeze guard: tighten the stop when this position sits on the
+        // crowded side of a building squeeze (see squeeze-detector.ts). Only
+        // ever tightens; the tighter stop is persisted so it never widens.
+        let stopLossPct = position.stopLossPct;
+        if (position.venue === "hyperliquid-perp" && position.marketSymbol) {
+          const squeezeCfg = getSqueezeConfig();
+          if (squeezeCfg.mode !== "off") {
+            const squeeze = await getSqueezeAssessment(position.marketSymbol, squeezeCfg);
+            if (squeeze && isOnCrowdedSide(squeeze, isShort ? "short" : "long")) {
+              const tighter = tightenedStopLossPct({
+                direction: isShort ? "short" : "long",
+                entryPriceUsd: position.entryPriceUsd,
+                currentPriceUsd,
+                leverage: lev,
+                currentStopLossPct: position.stopLossPct,
+                tightStopPct: squeezeCfg.tightStopPct,
+              });
+              if (tighter !== null) {
+                if (squeezeCfg.mode === "guard") {
+                  console.log(
+                    `[squeeze] tightening ${position.marketSymbol} ${position.direction} stop ${(position.stopLossPct * 100).toFixed(2)}% → ${(tighter * 100).toFixed(2)}% (lev-adjusted) | ${describeSqueeze(squeeze)}`,
+                  );
+                  stopLossPct = tighter;
+                  // Mutate too: later upserts in this loop spread `position`
+                  // (water marks, TP levels) and must not restore the old stop.
+                  position.stopLossPct = tighter;
+                  await this.store.upsert({ ...position });
+                } else {
+                  console.log(
+                    `[squeeze] shadow: would tighten ${position.marketSymbol} ${position.direction} stop to ${(tighter * 100).toFixed(2)}% | ${describeSqueeze(squeeze)}`,
+                  );
+                }
+              }
+            }
+          }
+        }
+
         // ── Stop-loss: full close (threshold is leverage-adjusted) ──
         // stopLossPct=0.2 at 40x means close at 0.5% adverse price move
-        const stopPriceMove = position.stopLossPct / lev;
+        const stopPriceMove = stopLossPct / lev;
         const stopPrice = isShort
           ? position.entryPriceUsd * (1 + stopPriceMove)
           : position.entryPriceUsd * (1 - stopPriceMove);
@@ -1552,6 +1597,11 @@ class TraderEngine {
     const watchMarkets = this.config.hyperliquid.watchMarkets ?? ["BTC", "ETH", "SOL"];
     const skippedReasons: string[] = [];
 
+    // Squeeze guard: one context fetch per dex records open interest for
+    // every watch market each cycle, so OI-change history builds up.
+    const squeezeCfg = getSqueezeConfig();
+    if (squeezeCfg.mode !== "off") await primeSqueezeContexts(watchMarkets);
+
     // Build news signal lookup (filtered by blocklist)
     const newsSignalMap = new Map<string, AggregatedMarketSignal>();
     for (const signal of marketSignals) {
@@ -1815,6 +1865,21 @@ class TraderEngine {
       if (composite.direction === "neutral") {
         skippedReasons.push(`${symbol}: council disagreement forced neutral`);
         continue;
+      }
+
+      // Squeeze guard: don't open on the crowded side of a building squeeze.
+      if (squeezeCfg.mode !== "off") {
+        const squeeze = await getSqueezeAssessment(symbol, squeezeCfg);
+        if (squeeze?.flagged) console.log(`[squeeze] ${describeSqueeze(squeeze)}`);
+        if (squeeze && isOnCrowdedSide(squeeze, composite.direction as "long" | "short")) {
+          if (squeezeCfg.mode === "guard") {
+            skippedReasons.push(
+              `${symbol}: squeeze guard (${composite.direction} into ${squeeze.flagged === "up" ? "short squeeze" : "long flush"}, up=${squeeze.upScore.toFixed(2)} down=${squeeze.downScore.toFixed(2)})`,
+            );
+            continue;
+          }
+          console.log(`[squeeze] shadow: would block ${composite.direction} ${symbol}`);
+        }
       }
 
       // Pick the strongest composite signal across all watch markets

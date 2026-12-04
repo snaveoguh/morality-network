@@ -99,6 +99,23 @@ export async function fetchFearGreedSignal(): Promise<MarketDataSignal> {
   };
 }
 
+/* ═══════════════════  HL request helpers  ═══════════════════ */
+
+/**
+ * Stocks, gold and indices are HIP-3 perps on a builder dex ("xyz:TSLA").
+ * Their contexts only come back when the request names that dex, and their
+ * universe names keep the "xyz:" prefix. Without this every xyz market read
+ * "No funding data" / "No OI data" on every cycle.
+ */
+function hlCoinName(symbol: string): string {
+  return symbol.replace(/-PERP$/i, "").toUpperCase();
+}
+
+function hlMetaRequest(symbol: string): { type: "metaAndAssetCtxs"; dex?: string } {
+  const i = symbol.indexOf(":");
+  return i > 0 ? { type: "metaAndAssetCtxs", dex: symbol.slice(0, i) } : { type: "metaAndAssetCtxs" };
+}
+
 /* ═══════════════════  2. HL Funding Rates  ═══════════════════ */
 
 interface HLFundingResponse {
@@ -113,10 +130,14 @@ interface HLFundingResponse {
  * High positive funding → crowded long → contrarian short.
  * High negative funding → crowded short → contrarian long.
  *
- * Thresholds (annualized):
- *   - |funding| < 0.001% (8h) ≈ 1% annual → neutral
- *   - |funding| > 0.01% (8h) ≈ 10% annual → moderate signal
- *   - |funding| > 0.05% (8h) ≈ 50% annual → strong signal
+ * Hyperliquid funding is paid HOURLY (the API value is per hour), so the
+ * thresholds below are per hour:
+ *   - |funding| ≤ 0.01%/h (≈88%/yr) → neutral
+ *   - |funding| = 0.05%/h (≈438%/yr) → full strength
+ * These were written as if the rate were per 8h, which makes them extreme
+ * in practice; they are kept as they are so this signal's live behaviour
+ * does not change. Squeeze detection (squeeze-detector.ts) uses its own
+ * hourly-correct thresholds.
  */
 export async function fetchFundingRateSignal(
   _config: TraderExecutionConfig,
@@ -130,7 +151,7 @@ export async function fetchFundingRateSignal(
     const res = await fetch("https://api.hyperliquid.xyz/info", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ type: "metaAndAssetCtxs" }),
+      body: JSON.stringify(hlMetaRequest(symbol)),
       signal: AbortSignal.timeout(5_000),
     });
     if (!res.ok) throw new Error(`HL funding API ${res.status}`);
@@ -142,7 +163,7 @@ export async function fetchFundingRateSignal(
 
     const [meta, assetCtxs] = body;
     const assetIndex = meta.universe.findIndex(
-      (u) => u.name.toUpperCase() === symbol.replace(/-PERP$/i, "").toUpperCase()
+      (u) => u.name.toUpperCase() === hlCoinName(symbol)
     );
 
     if (assetIndex === -1 || !assetCtxs[assetIndex]) {
@@ -151,19 +172,19 @@ export async function fetchFundingRateSignal(
 
     const funding = parseFloat(assetCtxs[assetIndex].funding);
 
-    // Funding is per 8h. Convert to signal.
+    // Funding is per hour on Hyperliquid (see the note above).
     let direction: "long" | "short" | "neutral" = "neutral";
     let strength = 0;
     const absFunding = Math.abs(funding);
 
-    if (absFunding > 0.0001) { // > 0.01% per 8h
+    if (absFunding > 0.0001) { // > 0.01% per hour
       // Contrarian: positive funding (longs pay) → short signal
       direction = funding > 0 ? "short" : "long";
       // Scale: 0.01% → 0 strength, 0.05% → 1 strength
       strength = Math.min(1, (absFunding - 0.0001) / 0.0004);
     }
 
-    const annualized = funding * 3 * 365 * 100; // 3x per day × 365 days × 100 for %
+    const annualized = funding * 24 * 365 * 100; // hourly × 24 × 365, as %
 
     const signal: MarketDataSignal = {
       source: "hl-funding",
@@ -173,7 +194,7 @@ export async function fetchFundingRateSignal(
       strength,
       confidence: 0.5, // moderate — funding can persist for long periods
       value: funding,
-      reasons: [`Funding ${symbol}: ${(funding * 100).toFixed(4)}%/8h (${annualized.toFixed(1)}% ann.) → contrarian ${direction}`],
+      reasons: [`Funding ${symbol}: ${(funding * 100).toFixed(4)}%/h (${annualized.toFixed(1)}% ann.) → contrarian ${direction}`],
     };
 
     setCache(CACHE_KEY, signal, 5 * 60_000); // 5min cache (funding updates frequently)
@@ -279,7 +300,7 @@ export async function fetchOpenInterestSignal(
     const res = await fetch("https://api.hyperliquid.xyz/info", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ type: "metaAndAssetCtxs" }),
+      body: JSON.stringify(hlMetaRequest(symbol)),
       signal: AbortSignal.timeout(5_000),
     });
     if (!res.ok) throw new Error(`HL OI API ${res.status}`);
@@ -291,7 +312,7 @@ export async function fetchOpenInterestSignal(
 
     const [meta, assetCtxs] = body;
     const assetIndex = meta.universe.findIndex(
-      (u) => u.name.toUpperCase() === symbol.replace(/-PERP$/i, "").toUpperCase()
+      (u) => u.name.toUpperCase() === hlCoinName(symbol)
     );
 
     if (assetIndex === -1 || !assetCtxs[assetIndex]) {
