@@ -38,92 +38,89 @@ function days(n: number | null): string {
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
-    <div className="border border-[var(--rule-light)] p-4">
-      <p className="font-headline text-3xl text-[var(--ink)] md:text-4xl">{value}</p>
-      <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
-        {label}
-      </p>
+    <div className="card card-pad">
+      <p className="font-mono text-[22px] text-[var(--ink)] @[12rem]:text-[26px]">{value}</p>
+      <p className="mt-1 text-[12px] text-[var(--ink-faint)]">{label}</p>
     </div>
   );
 }
 
 function SectionHead({ title, note }: { title: string; note?: string }) {
   return (
-    <div className="mb-3 border-b-2 border-[var(--rule)] pb-2">
-      <h2 className="font-headline-serif text-2xl font-bold text-[var(--ink)]">{title}</h2>
+    <div className="mb-3">
+      <h2 className="news-label text-[21px] text-[var(--ink)]">{title}</h2>
       {note && (
-        <p className="mt-1 font-body-serif text-sm italic text-[var(--ink-light)]">{note}</p>
+        <p className="mt-1 text-sm leading-relaxed text-[var(--ink-light)]">{note}</p>
       )}
     </div>
   );
 }
 
+const ROW = "-mx-3 rounded-xl px-3 py-3.5 transition-colors hover:bg-[var(--paper-tint)]";
+const META = "flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[var(--ink-faint)]";
+const LINK = "text-[var(--ink-light)] underline decoration-1 underline-offset-2 hover:text-[var(--ink)]";
+
 function CorrectionRow({ c }: { c: MinisterialCorrection }) {
   return (
-    <li className="py-4">
+    <li className={ROW}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="font-headline-serif text-lg font-bold text-[var(--ink)]">
+        <p className="news-label text-[18px] text-[var(--ink)]">
           {c.member.memberId ? (
             <Link
               href={`/ledger/member/${c.member.memberId}`}
-              className="transition-colors hover:text-[var(--accent-red)]"
+              className="transition-colors hover:underline"
             >
               {c.member.name}
             </Link>
           ) : (
             c.member.name
           )}
-          <span className="ml-2 font-body-serif text-sm font-normal text-[var(--ink-light)]">
+          <span className="ml-2 font-sans text-sm font-normal text-[var(--ink-light)]">
             {c.heading}
           </span>
         </p>
         <span
-          className={`border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.2em] ${
+          className={`text-[12px] ${
             c.daysToCorrect !== null && c.daysToCorrect > 30
-              ? "border-[var(--accent-red)] bg-[var(--accent-red)] text-[var(--paper)]"
-              : "border-[var(--ink)] text-[var(--ink)]"
+              ? "font-semibold text-[var(--ink)]"
+              : "text-[var(--ink-light)]"
           }`}
         >
           {c.daysToCorrect === null ? "date unknown" : `${days(c.daysToCorrect)} to correct`}
         </span>
       </div>
 
-      <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+      <div className={`mt-1 ${META}`}>
         <span>{KIND_LABEL[c.kind]}</span>
-        <span className="text-[var(--rule-light)]">|</span>
         <span>{c.house}{c.alsoLaidIn ? ` + ${c.alsoLaidIn}` : ""}</span>
-        {c.department && (
-          <>
-            <span className="text-[var(--rule-light)]">|</span>
-            <span>{c.department}</span>
-          </>
-        )}
-        <span className="text-[var(--rule-light)]">|</span>
+        {c.department && <span>{c.department}</span>}
         <span>
           said {formatDate(c.originalDate)} &rarr; corrected {formatDate(c.correctedOn)}
         </span>
       </div>
 
-      <details className="mt-2 pl-4">
-        <summary className="cursor-pointer font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-light)] hover:text-[var(--accent-red)]">
+      <details className="mt-2">
+        <summary className="cursor-pointer text-[12px] text-[var(--ink-light)] hover:text-[var(--ink)]">
           Show the record
         </summary>
-        {c.originalText && (
-          <blockquote className="mt-2 border-l-2 border-[var(--rule-light)] pl-4 font-body-serif text-sm leading-relaxed text-[var(--ink-faint)] line-through decoration-[var(--accent-red)]/60">
-            {c.originalText}
+        <div className="mt-2 space-y-2 rounded-xl bg-[var(--paper-tint)] p-3">
+          {c.originalText && (
+            <blockquote className="font-news text-[15px] leading-relaxed text-[var(--ink-faint)] line-through decoration-[var(--ink-faint)]/60">
+              {c.originalText}
+            </blockquote>
+          )}
+          <blockquote className="font-news text-[15px] leading-relaxed text-[var(--ink)]">
+            {c.correctedText}
           </blockquote>
-        )}
-        <blockquote className="mt-2 border-l-2 border-[var(--rule)] pl-4 font-body-serif text-sm leading-relaxed text-[var(--ink)]">
-          {c.correctedText}
-        </blockquote>
+        </div>
       </details>
 
-      <div className="mt-2 flex flex-wrap gap-3 pl-4 font-mono text-[9px] uppercase tracking-[0.2em]">
+      <div className="mt-2 flex flex-wrap gap-3 text-[12px]">
         <a
           href={c.correctionUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-[var(--accent-red)] underline decoration-1 underline-offset-2 hover:text-[var(--ink)]"
+          className={LINK}
         >
           Correction
         </a>
@@ -132,7 +129,7 @@ function CorrectionRow({ c }: { c: MinisterialCorrection }) {
             href={c.originalUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[var(--accent-red)] underline decoration-1 underline-offset-2 hover:text-[var(--ink)]"
+            className={LINK}
           >
             Original statement{c.originalRef ? ` (${c.originalRef})` : ""}
           </a>
@@ -153,22 +150,21 @@ export default async function CorrectionsPage() {
     .slice(0, 5);
 
   return (
-    <section className="mx-auto max-w-4xl py-8">
-      <header className="mb-8 border-b-2 border-[var(--rule)] pb-6">
-        <div className="mb-3 flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.25em] text-[var(--ink-faint)]">
+    <section className="mx-auto max-w-4xl py-6">
+      <header className="mb-5">
+        <div className="mb-2 flex flex-wrap items-center gap-2 text-[13px] text-[var(--ink-faint)]">
           <Link href="/ledger" className="transition-colors hover:text-[var(--ink)]">
             &larr; The Claim Ledger
           </Link>
-          <span className="text-[var(--rule-light)]">|</span>
+          <span aria-hidden>&middot;</span>
           <span>Corrections Register</span>
-          <span className="border border-[var(--accent-red)] px-1.5 py-0.5 font-bold text-[var(--accent-red)]">
-            Prototype
-          </span>
+          <span aria-hidden>&middot;</span>
+          <span className="font-medium text-[var(--ink-light)]">Prototype</span>
         </div>
-        <h1 className="font-headline text-4xl text-[var(--ink)] md:text-6xl">
+        <h1 className="news-label text-[30px] leading-tight text-[var(--ink)] sm:text-[40px]">
           The Corrections Register
         </h1>
-        <p className="mt-3 max-w-2xl font-body-serif text-base leading-relaxed text-[var(--ink-light)]">
+        <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-[var(--ink-light)]">
           The Ministerial Code says ministers should correct any inadvertent
           error to Parliament &ldquo;at the earliest opportunity&rdquo;. Nobody
           measures what that means in practice. This register lists every
@@ -176,26 +172,26 @@ export default async function CorrectionsPage() {
           months, the date of the statement it corrects, and the time between
           the two.
         </p>
-        <p className="mt-2 max-w-2xl font-body-serif text-sm italic text-[var(--ink-faint)]">
+        <p className="mt-2 max-w-2xl text-sm italic text-[var(--ink-faint)]">
           Prototype. Built from the public written questions and statements
           record and Hansard. Figures are machine-collected and may contain
           parsing errors; every entry links its source.
         </p>
         {register.window && (
-          <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+          <p className="mt-2 text-[12px] text-[var(--ink-faint)]">
             Window {formatDate(register.window.from)} &ndash; {formatDate(register.window.to)}
             {" · "}source: {register.source === "seed" ? "checked-in backfill" : "database"}
           </p>
         )}
       </header>
 
-      <div className="grid grid-cols-2 gap-0 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat value={String(stats.total)} label="Corrections on record" />
         <Stat value={days(stats.medianDays)} label="Median: statement → correction" />
         <Stat value={`${Math.round(stats.over30Days * 100)}%`} label="Took more than 30 days" />
         <Stat value={String(stats.byDepartment.length)} label="Departments" />
       </div>
-      <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+      <p className="mt-2 text-[12px] text-[var(--ink-faint)]">
         Median by route:{" "}
         {(Object.entries(stats.medianDaysByKind) as Array<[CorrectionKind, number | null]>)
           .map(([kind, d]) => `${KIND_LABEL[kind]} ${days(d)}`)
@@ -204,33 +200,33 @@ export default async function CorrectionsPage() {
         {stats.dated} of {stats.total} dated
       </p>
 
-      <section className="mt-10">
+      <section className="card card-pad mt-4">
         <SectionHead
           title="Corrections owed"
           note="Claims from the ledger that a human reviewer has marked inaccurate, with the days elapsed since they were made. Nothing appears here on a machine's say-so."
         />
         {register.owed.length === 0 ? (
-          <div className="border border-[var(--rule-light)] bg-[var(--paper-dark)]/30 p-6 text-center">
-            <p className="font-headline-serif text-lg text-[var(--ink)]">
+          <div className="rounded-xl bg-[var(--paper-tint)] p-6 text-center">
+            <p className="news-label text-lg text-[var(--ink)]">
               No claims are currently marked inaccurate by a reviewer.
             </p>
-            <p className="mt-1 font-body-serif text-sm italic text-[var(--ink-light)]">
+            <p className="mt-1 text-sm text-[var(--ink-light)]">
               {register.claimsAvailable
                 ? "When a reviewer publishes a false or partially-true verdict on a ledger claim, it is listed here until a matching correction appears."
                 : "The ledger database is not connected in this environment, so reviewed claims cannot be listed."}
             </p>
           </div>
         ) : (
-          <ul className="divide-y divide-[var(--rule-light)]">
+          <ul>
             {register.owed.map((o) => (
-              <li key={o.claim.id} className="py-4">
-                <blockquote className="border-l-2 border-[var(--accent-red)] pl-4 font-body-serif text-base text-[var(--ink)]">
+              <li key={o.claim.id} className={ROW}>
+                <blockquote className="font-news text-[17px] leading-relaxed text-[var(--ink)]">
                   &ldquo;{o.claim.verbatimQuote}&rdquo;
                 </blockquote>
-                <div className="mt-2 flex flex-wrap gap-2 pl-4 font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
-                  <span className="font-bold text-[var(--ink)]">{o.claim.speaker.name}</span>
+                <div className={`mt-2 ${META}`}>
+                  <span className="font-medium text-[var(--ink)]">{o.claim.speaker.name}</span>
                   <span>{formatDate(o.claim.utteredAt)}</span>
-                  <span className="text-[var(--accent-red)]">
+                  <span className="font-medium text-[var(--ink)]">
                     {o.verdict === "false" ? "Resolved false" : "Partially true"}
                   </span>
                   <span>{days(o.daysOutstanding)} since statement</span>
@@ -243,7 +239,7 @@ export default async function CorrectionsPage() {
                     href={o.claim.sourceUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[var(--accent-red)] underline decoration-1 underline-offset-2"
+                    className={LINK}
                   >
                     Source: Hansard
                   </a>
@@ -255,15 +251,18 @@ export default async function CorrectionsPage() {
       </section>
 
       {register.matches.length > 0 && (
-        <section className="mt-10">
+        <section className="card card-pad mt-4">
           <SectionHead
             title="Proposed claim matches"
             note="Corrections that may relate to a claim in the ledger. Same speaker, then date and wording. Proposals for human review only — a match never sets a verdict."
           />
-          <ul className="divide-y divide-[var(--rule-light)]">
+          <ul>
             {register.matches.slice(0, 20).map((m) => (
-              <li key={`${m.correctionId}:${m.claimId}`} className="py-3 font-body-serif text-sm text-[var(--ink-light)]">
-                <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink)]">
+              <li
+                key={`${m.correctionId}:${m.claimId}`}
+                className="-mx-3 rounded-xl px-3 py-2.5 text-sm text-[var(--ink-light)] transition-colors hover:bg-[var(--paper-tint)]"
+              >
+                <span className="font-mono text-[12px] text-[var(--ink)]">
                   {m.confidence} · {m.score.toFixed(2)}
                 </span>{" "}
                 &ldquo;{m.claim.verbatimQuote.slice(0, 160)}&rdquo; — {m.reasons.join("; ")}
@@ -273,60 +272,67 @@ export default async function CorrectionsPage() {
         </section>
       )}
 
-      <div className="mt-10 grid grid-cols-1 gap-8 md:grid-cols-2">
-        <section>
-          <SectionHead title="By department" />
-          <table className="w-full font-mono text-[10px] uppercase tracking-[0.1em]">
-            <thead>
-              <tr className="border-b border-[var(--rule)] text-left text-[var(--ink-faint)]">
-                <th className="py-1 font-normal">Department</th>
-                <th className="py-1 text-right font-normal">Count</th>
-                <th className="py-1 pl-3 text-right font-normal">Median</th>
+      <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+        <section className="card overflow-x-auto">
+          <div className="px-4 pt-4 @lg:px-5">
+            <SectionHead title="By department" />
+          </div>
+          <table className="w-full border-collapse text-sm">
+            <thead className="text-left text-[12px] text-[var(--ink-faint)]">
+              <tr>
+                <th scope="col" className="px-4 py-2 font-medium @lg:pl-5">Department</th>
+                <th scope="col" className="px-2 py-2 text-right font-medium">Count</th>
+                <th scope="col" className="px-4 py-2 text-right font-medium @lg:pr-5">Median</th>
               </tr>
             </thead>
             <tbody>
               {stats.byDepartment.map((d) => (
-                <tr key={d.department} className="border-b border-[var(--rule-light)] text-[var(--ink)]">
-                  <td className="py-1.5 pr-2 normal-case tracking-normal">{d.department}</td>
-                  <td className="py-1.5 pl-2 text-right font-bold">{d.count}</td>
-                  <td className="whitespace-nowrap py-1.5 pl-3 text-right">{days(d.medianDays)}</td>
+                <tr key={d.department} className="text-[var(--ink)] transition-colors hover:bg-[var(--paper-tint)]">
+                  <td className="px-4 py-2 @lg:pl-5">{d.department}</td>
+                  <td className="px-2 py-2 text-right font-mono font-semibold">{d.count}</td>
+                  <td className="whitespace-nowrap px-4 py-2 text-right font-mono text-[var(--ink-light)] @lg:pr-5">{days(d.medianDays)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          <div className="h-3" />
         </section>
-        <section>
-          <SectionHead title="By minister" />
-          <table className="w-full font-mono text-[10px] uppercase tracking-[0.1em]">
-            <thead>
-              <tr className="border-b border-[var(--rule)] text-left text-[var(--ink-faint)]">
-                <th className="py-1 font-normal">Minister</th>
-                <th className="py-1 text-right font-normal">Count</th>
-                <th className="py-1 pl-3 text-right font-normal">Median</th>
+        <section className="card overflow-x-auto">
+          <div className="px-4 pt-4 @lg:px-5">
+            <SectionHead title="By minister" />
+          </div>
+          <table className="w-full border-collapse text-sm">
+            <thead className="text-left text-[12px] text-[var(--ink-faint)]">
+              <tr>
+                <th scope="col" className="px-4 py-2 font-medium @lg:pl-5">Minister</th>
+                <th scope="col" className="px-2 py-2 text-right font-medium">Count</th>
+                <th scope="col" className="px-4 py-2 text-right font-medium @lg:pr-5">Median</th>
               </tr>
             </thead>
             <tbody>
               {stats.byMinister.slice(0, 25).map((m) => (
-                <tr key={`${m.memberId ?? m.name}`} className="border-b border-[var(--rule-light)] text-[var(--ink)]">
-                  <td className="py-1.5 pr-2 normal-case tracking-normal">{m.name}</td>
-                  <td className="py-1.5 pl-2 text-right font-bold">{m.count}</td>
-                  <td className="whitespace-nowrap py-1.5 pl-3 text-right">{days(m.medianDays)}</td>
+                <tr key={`${m.memberId ?? m.name}`} className="text-[var(--ink)] transition-colors hover:bg-[var(--paper-tint)]">
+                  <td className="px-4 py-2 @lg:pl-5">{m.name}</td>
+                  <td className="px-2 py-2 text-right font-mono font-semibold">{m.count}</td>
+                  <td className="whitespace-nowrap px-4 py-2 text-right font-mono text-[var(--ink-light)] @lg:pr-5">{days(m.medianDays)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {stats.byMinister.length > 25 && (
-            <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+          {stats.byMinister.length > 25 ? (
+            <p className="px-4 pb-4 pt-2 text-[12px] text-[var(--ink-faint)] @lg:px-5">
               + {stats.byMinister.length - 25} more ministers
             </p>
+          ) : (
+            <div className="h-3" />
           )}
         </section>
       </div>
 
       {slowest.length > 0 && (
-        <section className="mt-10">
+        <section className="card card-pad mt-4">
           <SectionHead title="Longest gaps" note="Corrections made furthest from the statement they correct." />
-          <ul className="divide-y divide-[var(--rule-light)]">
+          <ul>
             {slowest.map((c) => (
               <CorrectionRow key={c.id} c={c} />
             ))}
@@ -334,12 +340,12 @@ export default async function CorrectionsPage() {
         </section>
       )}
 
-      <section className="mt-10">
+      <section className="card card-pad mt-4">
         <SectionHead
           title="The running register"
           note={`${confirmed.length} corrections, newest first.`}
         />
-        <ul className="divide-y divide-[var(--rule-light)]">
+        <ul>
           {confirmed.map((c) => (
             <CorrectionRow key={c.id} c={c} />
           ))}
@@ -347,12 +353,12 @@ export default async function CorrectionsPage() {
       </section>
 
       {candidates.length > 0 && (
-        <section className="mt-10">
+        <section className="card card-pad mt-4">
           <SectionHead
             title="Awaiting review"
             note="Possible oral self-corrections found in points of order, and entries with no recoverable original date. Not counted in any figure above until a human confirms them."
           />
-          <ul className="divide-y divide-[var(--rule-light)] opacity-80">
+          <ul className="opacity-80">
             {candidates.map((c) => (
               <CorrectionRow key={c.id} c={c} />
             ))}
@@ -360,10 +366,10 @@ export default async function CorrectionsPage() {
         </section>
       )}
 
-      <footer className="mt-12 border-t-2 border-[var(--rule)] pt-4 pb-8">
-        <p className="text-center font-mono text-[8px] uppercase tracking-[0.3em] text-[var(--ink-faint)]">
-          {BRAND_NAME} &bull; corrections register (prototype) &bull; sources:
-          questions-statements.parliament.uk &amp; hansard.parliament.uk &bull;
+      <footer className="mt-10 pb-8">
+        <p className="text-center text-[12px] leading-relaxed text-[var(--ink-faint)]">
+          {BRAND_NAME} &middot; corrections register (prototype) &middot; sources:
+          questions-statements.parliament.uk &amp; hansard.parliament.uk &middot;
           no AI is used to collect or match corrections
         </p>
       </footer>

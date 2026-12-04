@@ -49,9 +49,9 @@ interface EvidenceDraft {
 const EMPTY_EVIDENCE: EvidenceDraft = { url: "", excerpt: "", kind: "other" };
 
 const FIELD_CLASS =
-  "w-full border border-[var(--rule-light)] bg-transparent px-2 py-1.5 font-mono text-xs text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:border-[var(--ink)] focus:outline-none";
-const LABEL_CLASS =
-  "mb-1 block font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-faint)]";
+  "w-full rounded-full bg-[var(--surface)] px-4 py-2 text-sm text-[var(--ink)] shadow-[var(--shadow-1)] transition-shadow placeholder:text-[var(--ink-faint)] focus:shadow-[var(--shadow-2)] focus:outline-none";
+const TEXTAREA_CLASS = FIELD_CLASS.replace("rounded-full", "rounded-2xl");
+const LABEL_CLASS = "mb-1 block text-[12px] text-[var(--ink-faint)]";
 
 // Operator tool: propose a verdict for any claim directly. The proposal
 // enters the queue above and still publishes only through approval.
@@ -102,17 +102,17 @@ function ProposeVerdict({ onProposed }: { onProposed: () => Promise<void> }) {
   }, [claimId, verdict, reasoning, evidence, onProposed]);
 
   return (
-    <section className="mt-12 border-t-2 border-[var(--rule)] pt-8">
-      <h2 className="font-headline text-2xl text-[var(--ink)]">
+    <section className="mt-6">
+      <h2 className="news-label text-[22px] text-[var(--ink)]">
         Propose a verdict
       </h2>
-      <p className="mt-2 max-w-2xl font-body-serif text-sm leading-relaxed text-[var(--ink-light)]">
+      <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[var(--ink-light)]">
         For claims outside the agent&rsquo;s coverage (policy outcomes,
         spending). The proposal joins the queue above and publishes only on
         approval. Every verdict except unresolved needs a document chain.
       </p>
 
-      <div className="mt-5 space-y-4 border border-[var(--rule)] p-5">
+      <div className="card card-pad mt-4 space-y-4">
         <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
           <div>
             <label className={LABEL_CLASS} htmlFor="propose-claim-id">
@@ -155,7 +155,7 @@ function ProposeVerdict({ onProposed }: { onProposed: () => Promise<void> }) {
             onChange={(e) => setReasoning(e.target.value)}
             rows={3}
             placeholder="What the records show, stated plainly."
-            className={FIELD_CLASS}
+            className={TEXTAREA_CLASS}
           />
         </div>
 
@@ -198,7 +198,7 @@ function ProposeVerdict({ onProposed }: { onProposed: () => Promise<void> }) {
                     setEvidence((rows) => rows.filter((_, j) => j !== i))
                   }
                   disabled={evidence.length === 1}
-                  className="border border-[var(--rule-light)] px-2 font-mono text-[10px] uppercase text-[var(--ink-faint)] transition-colors hover:border-[var(--accent-red)] hover:text-[var(--accent-red)] disabled:opacity-40"
+                  className="ctl h-9 w-9 self-center text-[15px] text-[var(--ink-faint)] disabled:opacity-40"
                   aria-label={`remove evidence ${i + 1}`}
                 >
                   &times;
@@ -209,7 +209,7 @@ function ProposeVerdict({ onProposed }: { onProposed: () => Promise<void> }) {
           {evidence.length < 3 && (
             <button
               onClick={() => setEvidence((rows) => [...rows, EMPTY_EVIDENCE])}
-              className="mt-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-faint)] transition-colors hover:text-[var(--ink)]"
+              className="ctl mt-2 px-3 py-1.5 text-[13px] text-[var(--ink-light)]"
             >
               + add evidence row
             </button>
@@ -220,12 +220,12 @@ function ProposeVerdict({ onProposed }: { onProposed: () => Promise<void> }) {
           <button
             onClick={() => void submit()}
             disabled={busy}
-            className="border border-[var(--ink)] px-4 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)] transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)] disabled:opacity-40"
+            className="rounded-full bg-[var(--ink)] px-5 py-2 text-sm font-medium text-[var(--paper)] transition-shadow hover:shadow-[var(--shadow-2)] disabled:opacity-40"
           >
             Submit proposal
           </button>
           {notice && (
-            <span className="font-mono text-[10px] text-[var(--ink-light)]">
+            <span className="text-[13px] text-[var(--ink-light)]">
               {notice}
             </span>
           )}
@@ -297,19 +297,19 @@ export default function LedgerReviewPage() {
   );
 
   return (
-    <section className="mx-auto max-w-4xl py-8">
-      <header className="mb-8 border-b-2 border-[var(--rule)] pb-6">
-        <div className="mb-3 flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.25em] text-[var(--ink-faint)]">
+    <section className="mx-auto max-w-4xl py-6">
+      <header className="mb-5">
+        <div className="mb-2 flex items-center gap-2 text-[13px] text-[var(--ink-faint)]">
           <Link href="/ledger" className="transition-colors hover:text-[var(--ink)]">
             &larr; The Ledger
           </Link>
-          <span className="text-[var(--rule-light)]">|</span>
+          <span aria-hidden>&middot;</span>
           <span>Review Queue</span>
         </div>
-        <h1 className="font-headline text-4xl text-[var(--ink)]">
+        <h1 className="news-label text-[30px] leading-tight text-[var(--ink)] sm:text-[40px]">
           Verdict Review
         </h1>
-        <p className="mt-3 max-w-2xl font-body-serif text-base leading-relaxed text-[var(--ink-light)]">
+        <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-[var(--ink-light)]">
           Proposed verdicts (agent and human alike) await sign-off here. Approval
           publishes; rejection returns the claim to the unresolved pool. No
           negative verdict can publish any other way.
@@ -317,13 +317,13 @@ export default function LedgerReviewPage() {
       </header>
 
       {error && (
-        <p className="mb-6 border border-[var(--accent-red)] p-3 font-mono text-xs text-[var(--accent-red)]">
+        <p className="card card-pad mb-4 text-sm text-[var(--ink)]">
           {error}
         </p>
       )}
 
       {access === "loading" && queue === null && (
-        <p className="font-mono text-xs uppercase tracking-widest text-[var(--ink-faint)]">
+        <p className="text-sm text-[var(--ink-faint)]">
           Loading queue&hellip;
         </p>
       )}
@@ -333,71 +333,64 @@ export default function LedgerReviewPage() {
       )}
 
       {access === "ok" && queue !== null && queue.length === 0 && !error && (
-        <div className="border border-[var(--rule-light)] bg-[var(--paper-dark)]/30 p-8 text-center">
-          <p className="font-headline-serif text-xl text-[var(--ink)]">
+        <div className="card card-pad py-10 text-center">
+          <p className="news-label text-xl text-[var(--ink)]">
             The queue is clear.
           </p>
-          <p className="mt-2 font-body-serif text-sm italic text-[var(--ink-light)]">
+          <p className="mt-2 text-sm text-[var(--ink-light)]">
             New proposals arrive when the resolution pass runs.
           </p>
         </div>
       )}
 
-      <ul className="space-y-8">
+      <ul className="space-y-4">
         {(access === "ok" ? queue ?? [] : []).map(({ resolution, claim }) => (
-          <li key={resolution.id} className="border border-[var(--rule)] p-5">
-            <div className="mb-3 flex flex-wrap items-center gap-2 font-mono text-[9px] uppercase tracking-[0.2em]">
-              <span
-                className={`border px-1.5 py-0.5 font-bold ${
-                  resolution.verdict === "false" || resolution.verdict === "partial"
-                    ? "border-[var(--accent-red)] text-[var(--accent-red)]"
-                    : "border-[var(--ink)] text-[var(--ink)]"
-                }`}
-              >
+          <li key={resolution.id} className="card card-pad">
+            <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
+              <span className="font-semibold uppercase tracking-[0.06em] text-[var(--ink)]">
                 {VERDICT_LABEL[resolution.verdict]}
               </span>
               <span className="text-[var(--ink-light)]">{claim.topic}</span>
-              <span className="text-[var(--rule-light)]">|</span>
               <span className="text-[var(--ink-faint)]">{resolution.resolvedBy}</span>
             </div>
 
-            <p className="font-headline-serif text-base font-bold text-[var(--ink)]">
+            <p className="news-label text-[18px] text-[var(--ink)]">
               {claim.speakerName}
               {claim.party ? ` (${claim.party})` : ""} · {claim.utteredAt}
             </p>
-            <blockquote className="mt-2 border-l-2 border-[var(--rule)] pl-3 font-body-serif text-sm leading-relaxed text-[var(--ink)]">
+            <blockquote className="mt-2 font-news text-[17px] leading-relaxed text-[var(--ink)]">
               &ldquo;{claim.verbatimQuote}&rdquo;
             </blockquote>
-            <p className="mt-1 pl-3 font-body-serif text-xs text-[var(--ink-light)]">
+            <p className="mt-1 text-[13px] text-[var(--ink-light)]">
               {claim.normalizedClaim} &middot;{" "}
               <a
                 href={claim.sourceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[var(--accent-red)] underline"
+                className="text-[var(--ink)] underline underline-offset-2"
               >
                 Hansard
               </a>
             </p>
 
-            <div className="mt-4 border-t border-[var(--rule-light)] pt-3">
-              <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+            <div className="mt-4 rounded-xl bg-[var(--paper-tint)] p-3 @lg:p-4">
+              <p className="text-[12px] text-[var(--ink-faint)]">
                 Proposer&rsquo;s basis (not published)
               </p>
-              <p className="mt-1 font-body-serif text-sm text-[var(--ink-light)]">
+              <p className="mt-1 text-sm text-[var(--ink-light)]">
                 {resolution.reasoning}
               </p>
-              <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+              <p className="mt-3 text-[12px] text-[var(--ink-faint)]">
                 Evidence chain
               </p>
               <ul className="mt-1 space-y-1">
                 {resolution.evidence.map((e, i) => (
-                  <li key={i} className="font-body-serif text-xs text-[var(--ink-light)]">
+                  <li key={i} className="text-[13px] text-[var(--ink-light)]">
                     <a
                       href={e.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[var(--accent-red)] underline"
+                      className="text-[var(--ink)] underline underline-offset-2"
                     >
                       [{e.kind}]
                     </a>{" "}
@@ -405,25 +398,25 @@ export default function LedgerReviewPage() {
                   </li>
                 ))}
                 {resolution.evidence.length === 0 && (
-                  <li className="font-body-serif text-xs italic text-[var(--ink-faint)]">
+                  <li className="text-[13px] italic text-[var(--ink-faint)]">
                     none (unresolved proposals carry no evidence)
                   </li>
                 )}
               </ul>
             </div>
 
-            <div className="mt-4 flex gap-3">
+            <div className="mt-4 flex flex-wrap gap-2">
               <button
                 onClick={() => decide(resolution.id, "approve")}
                 disabled={busy === resolution.id}
-                className="border border-[var(--ink)] px-4 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)] transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)] disabled:opacity-40"
+                className="rounded-full bg-[var(--ink)] px-5 py-2 text-sm font-medium text-[var(--paper)] transition-shadow hover:shadow-[var(--shadow-2)] disabled:opacity-40"
               >
                 Approve &amp; publish
               </button>
               <button
                 onClick={() => decide(resolution.id, "reject")}
                 disabled={busy === resolution.id}
-                className="border border-[var(--rule-light)] px-4 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-faint)] transition-colors hover:border-[var(--accent-red)] hover:text-[var(--accent-red)] disabled:opacity-40"
+                className="ctl px-5 py-2 text-sm text-[var(--ink-light)] disabled:opacity-40"
               >
                 Reject
               </button>

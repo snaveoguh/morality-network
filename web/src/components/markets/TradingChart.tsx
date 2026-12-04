@@ -33,6 +33,7 @@ interface IndicatorResponse {
   direction: "long" | "short" | "neutral";
   strength: number;
   confidence: number;
+  votes?: { with: number; against: number; neutral: number; total: number };
   indicators: {
     rsi14: number;
     ichimoku: {
@@ -394,11 +395,10 @@ export default function TradingChart({
         : "—";
 
   const dirClass =
-    indicators?.direction === "long"
-      ? "text-green-700"
-      : indicators?.direction === "short"
-        ? "text-red-600"
-        : "text-[var(--ink-faint)]";
+    // One ink: direction is in the word, not red/green (pooter-brand).
+    indicators?.direction === "long" || indicators?.direction === "short"
+      ? "text-[var(--ink)]"
+      : "text-[var(--ink-faint)]";
 
   const cloudLabel = indicators?.indicators?.ichimoku
     ? `${indicators.indicators.ichimoku.priceVsCloud} ${indicators.indicators.ichimoku.cloudColor} cloud`
@@ -433,8 +433,8 @@ export default function TradingChart({
             </span>
           )}
           {priceChange !== null && (
-            <span className={priceChange >= 0 ? "text-green-700" : "text-red-600"}>
-              {priceChange >= 0 ? "+" : ""}{priceChange.toFixed(2)}%
+            <span className="text-[var(--ink)]">
+              {priceChange >= 0 ? "▲ " : "▼ "}{Math.abs(priceChange).toFixed(2)}%
             </span>
           )}
         </div>
@@ -485,7 +485,13 @@ export default function TradingChart({
       {indicators && (
         <div className="flex items-center gap-3 px-3 py-1.5 border-t border-[var(--rule-light)] font-mono text-[9px] text-[var(--ink-faint)] overflow-x-auto">
           <span className={`font-bold ${dirClass}`}>{dirLabel}</span>
-          <span>conf {(indicators.confidence * 100).toFixed(0)}%</span>
+          {indicators.votes && (
+            <span title="How many of the indicators lean each way. Not a probability.">
+              {indicators.votes.with} for
+              {indicators.votes.against > 0 ? ` · ${indicators.votes.against} against` : ""}
+              {indicators.votes.neutral > 0 ? ` · ${indicators.votes.neutral} neutral` : ""}
+            </span>
+          )}
           <span>rsi {indicators.indicators.rsi14.toFixed(0)}</span>
           <span>macd {indicators.indicators.macd.crossover}</span>
           <span>ema {indicators.indicators.ema.trendAlignment}</span>

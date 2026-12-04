@@ -147,6 +147,10 @@ export async function GET(request: Request) {
     const includeAccount = authState.authorized || accountMatched;
     const includeFunders = authState.authorized;
     const fullAccess = holderAccess.fullAccess;
+    // Viewing is public (Hugo, 2026-12-04): balances, readiness and the full
+    // position record are shown to everyone. Funding, trading and the funder
+    // list stay gated; `access.fullAccess` still reports holder status.
+    const fullView = true;
 
     if (isWorkerTraderRuntime()) {
       const backendUrl = getIndexerBackendUrl();
@@ -174,10 +178,10 @@ export async function GET(request: Request) {
       return NextResponse.json(
         {
           performance:
-            state.performance && !fullAccess
+            state.performance && !fullView
               ? sanitizePerformance(state.performance)
               : state.performance,
-          parallel: fullAccess
+          parallel: fullView
             ? state.parallelPerformance
             : state.parallelPerformance.map((runner) => ({
                 ...runner,
@@ -222,10 +226,10 @@ export async function GET(request: Request) {
 
     return NextResponse.json(
       {
-        performance: fullAccess
+        performance: fullView
           ? performanceByRunner.primary
           : sanitizePerformance(performanceByRunner.primary),
-        parallel: fullAccess
+        parallel: fullView
           ? performanceByRunner.parallel
           : performanceByRunner.parallel.map((runner) => ({
               ...runner,

@@ -100,39 +100,40 @@ function days(n: number | null): string {
 
 // ── Layout ──────────────────────────────────────────────────────────────────
 
-const LINK =
-  "text-[var(--ink)] underline decoration-[var(--ink-faint)] decoration-1 underline-offset-4 hover:decoration-[var(--ink)]";
+/** Small grey pill for the links at the band's foot. */
+const PILL = "ctl inline-flex min-h-9 items-center px-3.5 text-[13px] font-medium";
 
-/** Shared frame, so the Suspense skeleton has the same footprint. */
+/** Shared frame, so the Suspense skeleton has the same footprint. One white
+ *  card; it lays itself out by its own width (container queries). */
 function RecordFrame({ figures, foot }: { figures: React.ReactNode; foot: React.ReactNode }) {
   return (
-    <section
-      aria-labelledby="record-band-title"
-      className="border-b-4 border-double border-[var(--ink)] pb-4 pt-4 lg:grid lg:grid-cols-12 lg:gap-x-6 lg:pb-6 lg:pt-6"
-    >
-      <div className="lg:col-span-4">
-        <h2 id="record-band-title" className="news-label text-[22px] leading-tight text-[var(--ink)] lg:text-[28px]">
+    <section aria-labelledby="record-band-title" className="card card-pad mb-4 @3xl:grid @3xl:grid-cols-12 @3xl:gap-x-8">
+      <div className="@3xl:col-span-4">
+        <h2 id="record-band-title" className="news-label text-[22px] leading-tight text-[var(--ink)] @3xl:text-[28px]">
           <Link href="/ledger" className="hover:underline hover:decoration-1 hover:underline-offset-4">
             Accountability record
           </Link>
         </h2>
-        <p className="mt-1.5 text-[14px] leading-snug text-[var(--ink-light)] lg:mt-2 lg:text-[15px] lg:leading-normal">
+        <p className="mt-1.5 text-[14px] leading-snug text-[var(--ink-light)] @3xl:mt-2 @3xl:text-[15px] @3xl:leading-normal">
           {RECORD_LINE}
         </p>
       </div>
-      <div className="mt-3 lg:col-span-8 lg:mt-1">
-        <div className="grid grid-cols-3 gap-x-3 gap-y-3 lg:gap-x-6 lg:gap-y-5">{figures}</div>
-        <div className="mt-3 text-xs leading-relaxed text-[var(--ink-faint)] lg:mt-4 lg:text-[13px]">{foot}</div>
+      <div className="mt-4 @3xl:col-span-8 @3xl:mt-0">
+        <div className="grid grid-cols-2 gap-2 @sm:grid-cols-3 @3xl:gap-3">{figures}</div>
+        <div className="mt-3 text-xs leading-relaxed text-[var(--ink-faint)] @3xl:mt-4 @3xl:text-[13px]">{foot}</div>
       </div>
     </section>
   );
 }
 
+/** One figure: a soft tinted tile inside the card (no rules). */
+const TILE = "flex flex-col gap-1.5 rounded-xl bg-[var(--paper-tint)] px-3 py-3 @3xl:px-4 @3xl:py-3.5";
+
 function Figure({ value, label, href }: { value: React.ReactNode; label: string; href: string }) {
   return (
-    <Link href={href} className="group flex flex-col gap-1 border-t border-[var(--rule-light)] pt-2">
-      <span className="news-head text-[26px] leading-none text-[var(--ink)] lg:text-4xl">{value}</span>
-      <span className="text-[12px] leading-snug text-[var(--ink-light)] group-hover:underline group-hover:decoration-1 group-hover:underline-offset-2 lg:text-[13px]">
+    <Link href={href} className={`group ${TILE} transition-colors hover:bg-[var(--paper-dark)]`}>
+      <span className="news-head text-[26px] leading-none text-[var(--ink)] @3xl:text-4xl">{value}</span>
+      <span className="text-[12px] leading-snug text-[var(--ink-light)] group-hover:underline group-hover:decoration-1 group-hover:underline-offset-2 @3xl:text-[13px]">
         {label}
       </span>
     </Link>
@@ -140,12 +141,12 @@ function Figure({ value, label, href }: { value: React.ReactNode; label: string;
 }
 
 export function RecordBandSkeleton() {
-  const bar = (w: string) => <span className={`inline-block h-3 ${w} animate-pulse bg-[var(--skel)]`} />;
+  const bar = (w: string) => <span className={`skel inline-block h-3 ${w} rounded-md`} />;
   return (
     <RecordFrame
       figures={[0, 1, 2, 3, 4, 5].map((i) => (
-        <div key={i} className="flex flex-col gap-2 border-t border-[var(--rule-light)] pt-2">
-          <span className="h-[26px] w-14 animate-pulse bg-[var(--skel)] lg:h-9" />
+        <div key={i} className={TILE}>
+          <span className="skel h-[26px] w-14 rounded-md @3xl:h-9" />
           {bar("w-20")}
         </div>
       ))}
@@ -188,14 +189,14 @@ export async function RecordBand() {
             {window ? `, ${shortDate(window.from)} to ${shortDate(window.to)}` : ""}. Source: Parliament written
             questions, statements and Hansard.
           </p>
-          <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px] lg:text-sm">
-            <Link href="/ledger" className={LINK}>
+          <p className="mt-3 flex flex-wrap gap-2">
+            <Link href="/ledger" className={PILL}>
               Claim Ledger
             </Link>
-            <Link href="/ledger/corrections" className={LINK}>
+            <Link href="/ledger/corrections" className={PILL}>
               Corrections Register
             </Link>
-            <Link href="/ledger/pledges" className={LINK}>
+            <Link href="/ledger/pledges" className={PILL}>
               Pledges
             </Link>
           </p>

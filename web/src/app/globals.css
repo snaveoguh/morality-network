@@ -451,7 +451,9 @@ body { background: var(--paper); color: var(--ink); }
 .newspaper-cell:nth-child(even):hover { transform: translateY(-3px) rotate(0.4deg); }
 @media (prefers-reduced-motion: reduce) { .newspaper-cell:hover, .newspaper-cell:nth-child(even):hover { transform: none; } }
 .newspaper-img { border-radius: 10px; }
-input[type="search"], input[type="text"], input[type="email"], select, textarea { border-radius: var(--radius-ctl); }
+@layer base {
+  input[type="search"], input[type="text"], input[type="email"], select, textarea { border-radius: var(--radius-ctl); }
+}
 
 /* Skeleton bone: grey fill with a soft light sweep. Static for reduced motion. */
 @utility skel {

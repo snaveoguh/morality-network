@@ -25,22 +25,22 @@ export default async function MpCorrectionsPage() {
   return (
     <article className="mx-auto max-w-3xl py-6">
       <LegalReviewBanner />
-      <h1 className="font-headline text-3xl text-[var(--ink)]">MP Record corrections</h1>
-      <p className="mt-3 font-body-serif text-sm leading-relaxed text-[var(--ink)]">
+      <h1 className="news-label text-[30px] leading-tight text-[var(--ink)] sm:text-[36px]">MP Record corrections</h1>
+      <p className="mb-5 mt-2 text-[15px] leading-relaxed text-[var(--ink-light)]">
         Every error we make on the MP Record is logged here: what was wrong, what changed and when. Nothing is changed
         silently. Changes made by a Member to their own register entries are not corrections; they appear in the
         entry&rsquo;s history.
       </p>
       {corrections.length === 0 ? (
-        <p className="mt-6 font-body-serif text-sm text-[var(--ink-light)]">No corrections have been made.</p>
+        <p className="card card-pad text-sm text-[var(--ink-light)]">No corrections have been made.</p>
       ) : (
-        <ul className="mt-6 divide-y divide-[var(--rule-light)]">
+        <ul className="card card-pad">
           {corrections.map((c) => (
-            <li key={c.id} className="py-3 font-body-serif text-sm text-[var(--ink)]">
-              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+            <li key={c.id} className="-mx-3 rounded-xl px-3 py-3 text-sm text-[var(--ink)] transition-colors hover:bg-[var(--paper-tint)]">
+              <p className="text-[12px] text-[var(--ink-faint)]">
                 {formatLongDate(c.correctedAt)}
                 {c.memberId !== null ? (
-                  <> · <Link href={`/mp/${c.memberId}`} className="text-[var(--accent-red)] underline">Member {c.memberId}</Link></>
+                  <> · <Link href={`/mp/${c.memberId}`} className="text-[var(--ink-light)] underline underline-offset-2 hover:text-[var(--ink)]">Member {c.memberId}</Link></>
                 ) : " · site-wide"}
                 {c.subjectRecord ? ` · ${c.subjectRecord}` : ""}
               </p>

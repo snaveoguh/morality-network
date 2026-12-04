@@ -26,11 +26,15 @@ function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T
   return Promise.race([promise, new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms))]);
 }
 
-const COLUMN = "order-6 flex flex-col pt-7 lg:order-[12] lg:col-span-4 lg:self-start lg:pr-2";
+// A column of white cards (one per block); entries are separated by space and
+// a soft fill on hover, not rules (depth system).
+const COLUMN = "order-6 flex flex-col gap-4 lg:order-[12] lg:col-span-4 lg:self-start";
+const BLOCK = "card card-pad flex flex-col";
+const ENTRY = "group -mx-2 flex flex-col gap-1.5 rounded-xl px-2 py-3 transition-colors hover:bg-[var(--paper-tint)]";
 
 function Heading({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="pb-1 text-[15px] font-bold text-[var(--ink)]">
+    <Link href={href} className="news-label pb-1 text-xl leading-tight text-[var(--ink)] hover:underline hover:decoration-1 hover:underline-offset-4">
       {children}
     </Link>
   );
@@ -39,14 +43,16 @@ function Heading({ href, children }: { href: string; children: React.ReactNode }
 export function CommentarySkeleton() {
   return (
     <div className={COLUMN}>
-      <span className="text-[15px] font-bold text-[var(--ink)]">pooter1 on the news ›</span>
-      {[0, 1, 2].map((i) => (
-        <div key={i} className="flex flex-col gap-2 border-b border-[var(--rule-light)] py-3.5">
-          <div className="h-3 w-40 animate-pulse bg-[var(--skel)]" />
-          <div className="h-4 w-full animate-pulse bg-[var(--skel)]" />
-          <div className="h-4 w-4/5 animate-pulse bg-[var(--skel)]" />
-        </div>
-      ))}
+      <div className={BLOCK}>
+        <span className="news-label pb-1 text-xl leading-tight text-[var(--ink)]">pooter1 on the news ›</span>
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="flex flex-col gap-2 py-3">
+            <div className="skel h-3 w-40 rounded-md" />
+            <div className="skel h-4 w-full rounded-md" />
+            <div className="skel h-4 w-4/5 rounded-md" />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -76,13 +82,13 @@ export async function AsyncCommentary() {
   return (
     <div className={COLUMN}>
       {comments.length > 0 && (
-        <section aria-label="pooter1 on the news" className="flex flex-col">
+        <section aria-label="pooter1 on the news" className={BLOCK}>
           <Heading href="/discuss">pooter1 on the news ›</Heading>
           {comments.map(({ comment, title }) => (
             <Link
               key={comment.id.toString()}
               href={`/article/${comment.entityHash}`}
-              className="group flex flex-col gap-1.5 border-b border-[var(--rule-light)] py-3.5"
+              className={ENTRY}
             >
               <span className="text-xs text-[var(--ink-faint)]">
                 {["pooter1, our bot", timeAgo(new Date(Number(comment.timestamp) * 1000).toISOString())]
@@ -101,7 +107,7 @@ export async function AsyncCommentary() {
       )}
 
       {casts.length > 0 && (
-        <section aria-label="Conversation" className={`flex flex-col ${comments.length > 0 ? "pt-7" : ""}`}>
+        <section aria-label="Conversation" className={BLOCK}>
           <Heading href="/discuss">Conversation ›</Heading>
           {casts.slice(0, SHOWN).map((c) => (
             <a
@@ -109,7 +115,7 @@ export async function AsyncCommentary() {
               href={`https://warpcast.com/${c.author.username}/${c.hash.slice(0, 10)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex flex-col gap-1.5 border-b border-[var(--rule-light)] py-3.5"
+              className={ENTRY}
             >
               <span className="text-xs text-[var(--ink-faint)]">
                 {[`@${c.author.username}`, timeAgo(c.timestamp), c.replies ? `${c.replies} ${c.replies === 1 ? "reply" : "replies"}` : null]

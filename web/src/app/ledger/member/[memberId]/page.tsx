@@ -65,108 +65,101 @@ export default async function MemberLedgerPage({
   const speaker = claims[0].speaker;
 
   return (
-    <section className="mx-auto max-w-4xl py-8">
-      <header className="mb-8 border-b-2 border-[var(--rule)] pb-6">
-        <div className="mb-3 flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.25em] text-[var(--ink-faint)]">
+    <section className="mx-auto max-w-4xl py-6">
+      <header className="mb-5">
+        <div className="mb-2 flex items-center gap-2 text-[13px] text-[var(--ink-faint)]">
           <Link href="/ledger" className="transition-colors hover:text-[var(--ink)]">
             &larr; The Ledger
           </Link>
-          <span className="text-[var(--rule-light)]">|</span>
+          <span aria-hidden>&middot;</span>
           <span>Member Record</span>
         </div>
-        <h1 className="font-headline text-4xl text-[var(--ink)] md:text-5xl">
+        <h1 className="news-label text-[30px] leading-tight text-[var(--ink)] sm:text-[40px]">
           {speaker.name}
         </h1>
-        <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-light)]">
+        <p className="mt-1 text-sm text-[var(--ink-light)]">
           {[speaker.constituency, speaker.party].filter(Boolean).join(" · ") || "—"}
           {" · "}
           <a
             href={`https://members.parliament.uk/member/${memberId}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[var(--accent-red)] underline decoration-1 underline-offset-2"
+            className="underline decoration-1 underline-offset-2 hover:text-[var(--ink)]"
           >
             Parliament profile
           </a>
         </p>
+      </header>
 
-        <div className="mt-5 grid grid-cols-2 gap-4 border border-[var(--rule-light)] p-4 md:grid-cols-4">
-          <div>
-            <p className="font-headline text-3xl text-[var(--ink)]">
+      <div className="mb-4">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <div className="card card-pad">
+            <p className="font-mono text-[22px] text-[var(--ink)]">
               {calibration.nClaims}
             </p>
-            <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
-              claims on record
-            </p>
+            <p className="text-[12px] text-[var(--ink-faint)]">claims on record</p>
           </div>
-          <div>
-            <p className="font-headline text-3xl text-[var(--ink)]">
+          <div className="card card-pad">
+            <p className="font-mono text-[22px] text-[var(--ink)]">
               {calibration.nResolved}
             </p>
-            <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
-              resolved
-            </p>
+            <p className="text-[12px] text-[var(--ink-faint)]">resolved</p>
           </div>
-          <div>
-            <p className="font-headline text-3xl text-[var(--ink)]">
+          <div className="card card-pad">
+            <p className="font-mono text-[22px] text-[var(--ink)]">
               {calibration.checkabilityRate}%
             </p>
-            <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
-              checkability rate
-            </p>
+            <p className="text-[12px] text-[var(--ink-faint)]">checkability rate</p>
           </div>
-          <div>
+          <div className="card card-pad">
             {calibration.scoreVisible ? (
               <>
-                <p className="font-headline text-3xl text-[var(--ink)]">
+                <p className="font-mono text-[22px] text-[var(--ink)]">
                   {calibration.pctTrue}%
                 </p>
-                <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+                <p className="text-[12px] text-[var(--ink-faint)]">
                   resolved true (n={calibration.nResolved})
                 </p>
               </>
             ) : (
               <>
-                <p className="font-headline text-3xl text-[var(--ink-faint)]">
+                <p className="font-mono text-[22px] text-[var(--ink-faint)]">
                   &mdash;
                 </p>
-                <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+                <p className="text-[12px] text-[var(--ink-faint)]">
                   score at 20 resolved ({calibration.resolvedNeeded} to go)
                 </p>
               </>
             )}
           </div>
         </div>
-        <p className="mt-2 font-mono text-[8px] uppercase tracking-[0.25em] text-[var(--ink-faint)]">
+        <p className="mt-2 text-[12px] text-[var(--ink-faint)]">
           no score displays below 20 resolved claims — small samples mislead
           in both directions
         </p>
-      </header>
+      </div>
 
-      <ul className="divide-y divide-[var(--rule-light)]">
+      <ul className="card space-y-1 px-1 py-2 @lg:px-2">
         {claims.map((claim) => {
           const resolution = verdicts.get(claim.id);
           return (
-            <li key={claim.id} className="py-5">
-              <blockquote className="border-l-2 border-[var(--rule)] pl-4 font-body-serif text-base leading-relaxed text-[var(--ink)]">
+            <li
+              key={claim.id}
+              className="rounded-xl px-3 py-4 transition-colors hover:bg-[var(--paper-tint)] @lg:px-4"
+            >
+              <blockquote className="font-news text-[17px] leading-relaxed text-[var(--ink)] @lg:text-[19px]">
                 &ldquo;{claim.verbatimQuote}&rdquo;
               </blockquote>
-              <p className="mt-2 pl-4 font-body-serif text-sm text-[var(--ink-light)]">
+              <p className="mt-2 text-sm leading-relaxed text-[var(--ink-light)]">
                 {claim.normalizedClaim}
               </p>
-              <div className="mt-3 flex flex-wrap items-center gap-2 pl-4 font-mono text-[9px] uppercase tracking-[0.2em]">
+              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[var(--ink-faint)]">
                 {resolution && resolution.verdict !== "unresolved" ? (
-                  <span
-                    className={`border px-1.5 py-0.5 font-bold ${
-                      resolution.verdict === "false" || resolution.verdict === "partial"
-                        ? "border-[var(--accent-red)] bg-[var(--accent-red)] text-[var(--paper)]"
-                        : "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
-                    }`}
-                  >
+                  <span className="font-medium text-[var(--ink)]">
                     {VERDICT_LABEL[resolution.verdict]}
                   </span>
                 ) : (
-                  <span className="border border-[var(--ink)] px-1.5 py-0.5 font-bold text-[var(--ink)]">
+                  <span className="font-medium text-[var(--ink)]">
                     {CLAIM_TYPE_LABEL[claim.claimType]}
                   </span>
                 )}
@@ -174,25 +167,24 @@ export default async function MemberLedgerPage({
                   {claim.context === "budget" ? "Budget" : "PMQs"} ·{" "}
                   {claim.utteredAt}
                 </span>
-                <span className="text-[var(--rule-light)]">|</span>
                 <a
                   href={claim.sourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[var(--accent-red)] underline decoration-1 underline-offset-2"
+                  className="text-[var(--ink-light)] underline decoration-1 underline-offset-2 hover:text-[var(--ink)]"
                 >
                   Source: Hansard
                 </a>
               </div>
               {resolution && resolution.evidence.length > 0 && (
-                <ul className="mt-2 space-y-1 pl-4">
+                <ul className="mt-2 space-y-1">
                   {resolution.evidence.map((e, i) => (
-                    <li key={i} className="font-body-serif text-xs text-[var(--ink-light)]">
+                    <li key={i} className="text-[13px] leading-relaxed text-[var(--ink-light)]">
                       <a
                         href={e.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[var(--accent-red)] underline decoration-1 underline-offset-2"
+                        className="text-[var(--ink)] underline decoration-1 underline-offset-2"
                       >
                         [{e.kind}]
                       </a>{" "}
@@ -207,33 +199,36 @@ export default async function MemberLedgerPage({
       </ul>
 
       {/* Register of Members' Financial Interests — registry edges only, no inferred. */}
-      <section className="mt-12 border-t-2 border-[var(--rule)] pt-8">
-        <h2 className="mb-1 font-mono text-[10px] uppercase tracking-[0.3em] text-[var(--ink)]">
+      <section className="card card-pad mt-4">
+        <h2 className="news-label text-[20px] text-[var(--ink)]">
           Register of Members&rsquo; Financial Interests
         </h2>
-        <p className="mb-6 font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+        <p className="mb-4 mt-1 text-[12px] text-[var(--ink-faint)]">
           Registry-based only &mdash; every row is a stated entry in the
           Parliament register &mdash; no inferred edges
         </p>
 
         {interestGroups.length === 0 ? (
-          <p className="font-body-serif text-sm text-[var(--ink-light)]">
+          <p className="text-sm text-[var(--ink-light)]">
             No entries with stated counterparties in the Register of Members&rsquo; Financial Interests.
           </p>
         ) : (
-          <div className="space-y-8">
+          <div className="space-y-5">
             {interestGroups.map((group) => (
               <div key={group.category}>
-                <h3 className="mb-3 font-mono text-[9px] uppercase tracking-[0.25em] text-[var(--ink-light)]">
+                <h3 className="mb-1 text-[13px] font-semibold text-[var(--ink)]">
                   {group.category}
                 </h3>
-                <ul className="divide-y divide-[var(--rule-light)]">
+                <ul>
                   {group.edges.map((edge) => (
-                    <li key={edge.registryRef} className="py-3">
-                      <p className="font-body-serif text-sm text-[var(--ink)]">
+                    <li
+                      key={edge.registryRef}
+                      className="-mx-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-[var(--paper-tint)]"
+                    >
+                      <p className="text-sm text-[var(--ink)]">
                         {edge.description ?? edge.from.name}
                       </p>
-                      <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[9px] uppercase tracking-[0.2em]">
+                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
                         <span className="text-[var(--ink-light)]">
                           {edge.from.name}
                           {edge.from.role && edge.from.role !== "(status not stated in register)"
@@ -241,25 +236,18 @@ export default async function MemberLedgerPage({
                             : ""}
                         </span>
                         {edge.amountGbp !== undefined && (
-                          <>
-                            <span className="text-[var(--rule-light)]">|</span>
-                            <span className="text-[var(--ink-light)]">
-                              £{edge.amountGbp.toLocaleString("en-GB")}
-                            </span>
-                          </>
+                          <span className="font-mono text-[var(--ink-light)]">
+                            £{edge.amountGbp.toLocaleString("en-GB")}
+                          </span>
                         )}
                         {edge.date && (
-                          <>
-                            <span className="text-[var(--rule-light)]">|</span>
-                            <span className="text-[var(--ink-faint)]">{edge.date}</span>
-                          </>
+                          <span className="text-[var(--ink-faint)]">{edge.date}</span>
                         )}
-                        <span className="text-[var(--rule-light)]">|</span>
                         <a
                           href={edge.sourceUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-[var(--accent-red)] underline decoration-1 underline-offset-2"
+                          className="text-[var(--ink-light)] underline decoration-1 underline-offset-2 hover:text-[var(--ink)]"
                         >
                           Source: Register
                         </a>
@@ -273,10 +261,10 @@ export default async function MemberLedgerPage({
         )}
       </section>
 
-      <footer className="mt-12 border-t-2 border-[var(--rule)] pt-4 pb-8 text-center">
-        <p className="font-mono text-[8px] uppercase tracking-[0.3em] text-[var(--ink-faint)]">
-          {BRAND_NAME} &bull; the claim ledger &bull; every verdict links its
-          records &bull; disputes: any quoted figure may attach a response
+      <footer className="mt-10 pb-8 text-center text-[12px] text-[var(--ink-faint)]">
+        <p>
+          {BRAND_NAME} &middot; the claim ledger &middot; every verdict links its
+          records &middot; disputes: any quoted figure may attach a response
         </p>
       </footer>
     </section>

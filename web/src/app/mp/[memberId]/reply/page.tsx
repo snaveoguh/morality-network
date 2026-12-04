@@ -8,8 +8,10 @@ import { Suspense, use, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
-const inputClass = "mt-1 w-full border border-[var(--rule)] bg-transparent p-2 font-body-serif text-sm text-[var(--ink)]";
-const labelClass = "font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-faint)]";
+const inputClass =
+  "mt-1 w-full rounded-full bg-[var(--surface)] px-4 py-2.5 text-sm text-[var(--ink)] shadow-[var(--shadow-1)] transition-shadow focus:shadow-[var(--shadow-2)] focus:outline-none";
+const textareaClass = inputClass.replace("rounded-full", "rounded-2xl");
+const labelClass = "text-[12px] text-[var(--ink-faint)]";
 
 export default function MpReplyPage({ params }: { params: Promise<{ memberId: string }> }) {
   const { memberId } = use(params);
@@ -49,26 +51,26 @@ function ReplyForm({ memberId }: { memberId: string }) {
 
   return (
     <article className="mx-auto max-w-2xl py-6">
-      <p className={labelClass}>
-        <Link href={`/mp/${memberId}`} className="text-[var(--accent-red)] underline">Back to the record</Link>
+      <p className="mb-2 text-[13px] text-[var(--ink-faint)]">
+        <Link href={`/mp/${memberId}`} className="transition-colors hover:text-[var(--ink)]">&larr; Back to the record</Link>
       </p>
-      <h1 className="mt-2 font-headline text-3xl text-[var(--ink)]">Right of reply</h1>
-      <p className="mt-3 font-body-serif text-sm leading-relaxed text-[var(--ink)]">
+      <h1 className="news-label text-[30px] leading-tight text-[var(--ink)] sm:text-[36px]">Right of reply</h1>
+      <p className="mb-5 mt-2 text-[15px] leading-relaxed text-[var(--ink-light)]">
         The Member, or their office, can attach a response to this record or to a specific entry. We check that a reply
         comes from the Member&rsquo;s office before publishing it, then show it in full beside the record. Use the same
         form to tell us about an error; corrections are published in the corrections log.
       </p>
       {state === "done" ? (
-        <p className="mt-6 border border-[var(--rule)] p-4 font-body-serif text-sm text-[var(--ink)]">{message}</p>
+        <p className="card card-pad text-sm text-[var(--ink)]">{message}</p>
       ) : (
-        <form onSubmit={submit} className="mt-6 space-y-4">
+        <form onSubmit={submit} className="card card-pad space-y-4">
           <label className="block">
             <span className={labelClass}>Entry (optional — register entry id, ECRef or figure)</span>
             <input value={subjectRecord} onChange={(e) => setSubjectRecord(e.target.value)} className={inputClass} maxLength={200} />
           </label>
           <label className="block">
             <span className={labelClass}>Your reply (20–4,000 characters)</span>
-            <textarea value={body} onChange={(e) => setBody(e.target.value)} className={`${inputClass} h-40`} required minLength={20} maxLength={4000} />
+            <textarea value={body} onChange={(e) => setBody(e.target.value)} className={`${textareaClass} h-40`} required minLength={20} maxLength={4000} />
           </label>
           <label className="block">
             <span className={labelClass}>Who you are (e.g. office of the Member)</span>
@@ -78,10 +80,10 @@ function ReplyForm({ memberId }: { memberId: string }) {
             <span className={labelClass}>Contact email (not published)</span>
             <input type="email" value={contact} onChange={(e) => setContact(e.target.value)} className={inputClass} required maxLength={200} />
           </label>
-          <button type="submit" disabled={state === "busy"} className="border border-[var(--ink)] px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--ink)]">
+          <button type="submit" disabled={state === "busy"} className="rounded-full bg-[var(--ink)] px-5 py-2.5 text-sm font-medium text-[var(--paper)] transition-shadow hover:shadow-[var(--shadow-2)] disabled:opacity-40">
             {state === "busy" ? "Sending…" : "Send"}
           </button>
-          {state === "error" && message && <p className="font-body-serif text-sm text-[var(--accent-red)]">{message}</p>}
+          {state === "error" && message && <p className="text-sm text-[var(--ink)]">{message}</p>}
         </form>
       )}
     </article>

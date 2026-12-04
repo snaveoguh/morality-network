@@ -1,30 +1,32 @@
 // ============================================================================
 // MASTHEAD SKELETON — placeholder for the lead story while the edition loads
-// Same placement as <Masthead>: image above headline on phone, text 4 +
-// image 5 of the page's first 9 columns at ≥1024.
+// Same card as <Masthead>: image across the top when narrow; text left and
+// image right once the card is wide (@2xl). Grey bones, no rules.
 // ============================================================================
 
-const BAR = "animate-pulse bg-[var(--skel)]";
+const BONE = "skel rounded-md";
 
 export function MastheadSkeleton() {
   return (
-    <div
-      aria-hidden
-      className="order-1 flex flex-col pt-[18px] lg:col-span-9 lg:row-start-2 lg:grid lg:grid-cols-9 lg:gap-x-6 lg:pt-7"
-    >
-      <div className="flex min-h-11 items-center gap-2 pb-1 text-[15px] font-bold text-[var(--ink)] lg:col-span-4 lg:row-start-1 lg:min-h-0 lg:items-start">
-        <span className="h-2.5 w-2.5 bg-[var(--ink)]" />
-        Today&rsquo;s edition ›
-      </div>
-      <div className="-mx-4 lg:col-span-5 lg:col-start-5 lg:row-span-2 lg:row-start-1 lg:mx-0">
-        <div className="halftone aspect-[3/2] w-full lg:aspect-[4/3]" />
-      </div>
-      <div className="flex flex-col gap-2.5 pt-3.5 lg:col-span-4 lg:row-start-2 lg:border-r lg:border-[var(--rule-light)] lg:pr-6 lg:pt-3">
-        <div className={`h-8 w-11/12 ${BAR}`} />
-        <div className={`h-8 w-4/5 ${BAR}`} />
-        <div className={`h-8 w-3/5 ${BAR}`} />
-        <div className={`mt-1 h-4 w-full ${BAR} opacity-60`} />
-        <div className={`h-4 w-2/3 ${BAR} opacity-60`} />
+    <div aria-hidden className="card order-1 lg:col-span-9 lg:row-start-2">
+      <div className="flex flex-col @2xl:grid @2xl:grid-cols-[minmax(0,4fr)_minmax(0,5fr)]">
+        <div className="@2xl:col-start-2 @2xl:row-start-1">
+          <div className="skel aspect-[3/2] w-full @2xl:aspect-[4/3]" />
+        </div>
+        <div className="card-pad flex flex-col gap-3 @2xl:col-start-1 @2xl:row-start-1 @2xl:gap-3.5 @2xl:self-center">
+          <div className="flex min-h-11 items-center gap-2 text-[15px] font-bold text-[var(--ink)] @2xl:min-h-0">
+            <span className="h-2 w-2 rounded-full bg-[var(--ink)]" />
+            Today&rsquo;s edition ›
+          </div>
+          <div className="flex flex-col gap-2.5">
+            <div className={`h-8 w-11/12 ${BONE}`} />
+            <div className={`h-8 w-4/5 ${BONE}`} />
+            <div className={`h-8 w-3/5 ${BONE}`} />
+            <div className={`mt-1 h-4 w-full ${BONE}`} />
+            <div className={`h-4 w-2/3 ${BONE}`} />
+            <div className={`mt-1 h-3 w-40 ${BONE}`} />
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -61,8 +61,15 @@ export interface TechnicalSignal {
   direction: "long" | "short" | "neutral";
   /** strength of the signal (0-1) */
   strength: number;
-  /** fraction of indicators that agree (0-1) */
+  /**
+   * Share of indicator weight that does not oppose the direction (0-1).
+   * Neutral readings count as agreeing, so this reads high when little is
+   * happening: it is NOT a probability. Feeds the composite signal; for
+   * display use `votes` instead.
+   */
   confidence: number;
+  /** Plain count of indicators leaning each way (display only). */
+  votes?: { with: number; against: number; neutral: number; total: number };
   indicators: {
     rsi14: number;
     ichimoku: IchimokuReading;
@@ -481,6 +488,12 @@ export async function fetchTechnicalSignal(
   const rawStrength = Math.abs(weightedSum) / (totalWeight || 1);
   const strength = Math.min(1, rawStrength);
   const confidence = agreeingWeight / (totalWeight || 1);
+  const tally = {
+    with: votes.filter((v) => v.vote !== 0 && Math.sign(v.vote) === majoritySign).length,
+    against: votes.filter((v) => v.vote !== 0 && Math.sign(v.vote) !== majoritySign).length,
+    neutral: votes.filter((v) => v.vote === 0).length,
+    total: votes.length,
+  };
 
   let direction: "long" | "short" | "neutral" = "neutral";
   if (weightedSum > 0.1) direction = "long";
@@ -494,6 +507,7 @@ export async function fetchTechnicalSignal(
     direction,
     strength,
     confidence,
+    votes: tally,
     indicators: {
       rsi14,
       ichimoku,

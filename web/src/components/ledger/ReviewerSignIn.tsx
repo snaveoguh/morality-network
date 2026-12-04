@@ -84,26 +84,26 @@ export function ReviewerSignIn({ sessionAddress, reason, onSignedIn }: Props) {
   }, [onSignedIn]);
 
   return (
-    <div className="border border-[var(--rule)] p-5">
-      <p className="font-mono text-[9px] uppercase tracking-[0.25em] text-[var(--ink-faint)]">
+    <div className="card card-pad">
+      <p className="text-[12px] text-[var(--ink-faint)]">
         Reviewer access
       </p>
-      <h2 className="mt-2 font-headline text-2xl text-[var(--ink)]">
+      <h2 className="news-label mt-1 text-[22px] leading-snug text-[var(--ink)]">
         {reason === "forbidden" ? "This wallet is not on the reviewer list." : "Verdicts are approved by named reviewers."}
       </h2>
-      <p className="mt-2 max-w-2xl font-body-serif text-sm leading-relaxed text-[var(--ink-light)]">
+      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--ink-light)]">
         {reason === "forbidden" ? (
           <>
             You are signed in as{" "}
             <span className="font-mono text-xs text-[var(--ink)]">{sessionAddress ? shortHex(sessionAddress) : "an unlisted address"}</span>.
             Only addresses on the reviewer allowlist can approve or reject proposed verdicts. Switch wallet and sign in again,
-            or use the public <a href="/ledger/dispute" className="text-[var(--accent-red)] underline underline-offset-2">right-of-reply route</a> to challenge a claim.
+            or use the public <a href="/ledger/dispute" className="text-[var(--ink)] underline underline-offset-2">right-of-reply route</a> to challenge a claim.
           </>
         ) : (
           <>
             Nothing on the ledger is published as a negative verdict without a named human signing it off.
             If you are a reviewer, sign in with the wallet on the reviewer list. Anyone else can challenge a claim through the public{" "}
-            <a href="/ledger/dispute" className="text-[var(--accent-red)] underline underline-offset-2">right-of-reply route</a>.
+            <a href="/ledger/dispute" className="text-[var(--ink)] underline underline-offset-2">right-of-reply route</a>.
           </>
         )}
       </p>
@@ -113,7 +113,7 @@ export function ReviewerSignIn({ sessionAddress, reason, onSignedIn }: Props) {
           type="button"
           onClick={() => void signIn()}
           disabled={busy}
-          className="border border-[var(--ink)] bg-[var(--ink)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.15em] text-[var(--paper)] transition-colors hover:bg-transparent hover:text-[var(--ink)] disabled:opacity-50"
+          className="rounded-full bg-[var(--ink)] px-5 py-2 text-sm font-medium text-[var(--paper)] transition-shadow hover:shadow-[var(--shadow-2)] disabled:opacity-50"
         >
           {busy ? "Signing…" : isConnected ? `Sign in as ${address ? shortHex(address) : "reviewer"}` : "Connect wallet to sign in"}
         </button>
@@ -122,13 +122,13 @@ export function ReviewerSignIn({ sessionAddress, reason, onSignedIn }: Props) {
             type="button"
             onClick={() => void signOut()}
             disabled={busy}
-            className="border border-[var(--rule-light)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.15em] text-[var(--ink-light)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)] disabled:opacity-50"
+            className="ctl px-5 py-2 text-sm text-[var(--ink-light)] disabled:opacity-50"
           >
             Sign out
           </button>
         )}
         {note && (
-          <span className="font-mono text-[10px] text-[var(--accent-red)]">{note}</span>
+          <span className="text-[13px] text-[var(--ink-light)]">{note}</span>
         )}
       </div>
     </div>

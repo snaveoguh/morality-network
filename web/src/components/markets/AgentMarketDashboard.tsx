@@ -477,13 +477,6 @@ function symbolForPosition(position: Position): string {
   return KNOWN_TOKENS[position.tokenAddress.toLowerCase()] ?? shortHex(position.tokenAddress);
 }
 
-function pnlClass(value: number | null | undefined): string {
-  if (value === null || value === undefined || !Number.isFinite(value))
-    return "text-[var(--ink-faint)]";
-  if (value > 0) return "text-emerald-700";
-  if (value < 0) return "text-red-700";
-  return "text-[var(--ink-faint)]";
-}
 
 function formatDuration(ms: number | undefined): string {
   if (!ms) return "--";
@@ -580,7 +573,7 @@ function RationalePanel({ position }: { position: Position }) {
           <span className="font-bold text-[var(--ink)] uppercase tracking-wider">Signal: </span>
           <span className="text-[var(--ink-light)]">{position.signalSource}</span>
           {position.signalConfidence != null && (
-            <span className="text-[var(--ink-faint)]"> (confidence {(Math.min(position.signalConfidence, 1) * 100).toFixed(0)}%)</span>
+            <span className="text-[var(--ink-faint)]"> (signal score {(Math.min(position.signalConfidence, 1) * 100).toFixed(0)}/100)</span>
           )}
         </div>
       )}
@@ -624,16 +617,6 @@ function RationalePanel({ position }: { position: Position }) {
   );
 }
 
-function pnlWeiClass(value: string): string {
-  try {
-    const parsed = BigInt(value);
-    if (parsed > BigInt(0)) return "text-emerald-700";
-    if (parsed < BigInt(0)) return "text-red-700";
-    return "text-[var(--ink-faint)]";
-  } catch {
-    return "text-[var(--ink-faint)]";
-  }
-}
 
 const CHAIN_EXPLORERS: Record<number, string> = {
   1: "https://etherscan.io",
@@ -803,7 +786,6 @@ export function AgentMarketDashboard() {
     [vault]
   );
   const isOperatorView = metricsAccess?.operator === true;
-  const hasFullMarketAccess = metricsAccess?.fullAccess === true;
 
   // ── Merge parallel runner positions into unified views ──────────────
   // All positions from all runners (primary + parallel) in one table.
@@ -910,7 +892,8 @@ export function AgentMarketDashboard() {
       const v = runner.performance.executionVenue;
       if (!venues.includes(v)) venues.push(v);
     }
-    return venues.join(" + ");
+    const names: Record<string, string> = { "hyperliquid-perp": "Hyperliquid perps", "base-spot": "Base spot" };
+    return venues.map((v) => names[v] ?? v).join(" + ");
   }, [data, parallelRunners]);
 
   // Use a type guard so TS narrows `vault` in branches checking `isVaultEnabled`
@@ -1272,55 +1255,31 @@ export function AgentMarketDashboard() {
   ]);
 
   if (loading && !data) {
-    return (
-      <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
-        Loading market telemetry...
-      </p>
-    );
+    return <MarketsHeroSkeleton />;
   }
 
   if (!data) {
     return (
-      <div className="border border-[var(--rule-light)] p-4">
-        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--accent-red)]">
-          Market dashboard unavailable
-        </p>
-        <p className="mt-1 font-body-serif text-sm text-[var(--ink-faint)]">
-          {error ?? "Unknown error"}
-        </p>
+      <div className="card card-pad">
+        <p className="news-label text-[20px] text-[var(--ink)]">The agent&apos;s figures are not loading right now</p>
+        <p className="mt-1 text-[14px] text-[var(--ink-light)]">{error ?? "Unknown error"}. The page retries on its own.</p>
       </div>
     );
   }
 
-  const balances = hasFullMarketAccess ? data.readiness.balances.slice(0, 6) : [];
+  const balances = data.readiness.balances.slice(0, 6);
   const CLOSED_PAGE_SIZE = 15;
   const subscriptionUnlocked = subscription?.fullAccess === true;
   const holderWalletQualified = subscription?.account?.unlocked === true;
   const railFundingChainId = activeVaultRail?.baseChainId ?? null;
   const expectedFundingChainId = railFundingChainId ?? fundingChainIdForVenue(data.executionVenue);
-  const vaultAumWei = safeVault ? parseWeiOrZero(safeVault.totalManagedAssetsWei) : BigInt(0);
-  const vaultDeployedWei = safeVault ? parseWeiOrZero(safeVault.deployedCapitalWei) : BigInt(0);
-  const vaultIdle = isVaultEnabled && vaultDeployedWei === BigInt(0);
   const vaultAumLabel = safeVault ? formatEthFromWei(safeVault.totalManagedAssetsWei) : "--";
   const vaultDeployedLabel = safeVault ? formatEthFromWei(safeVault.deployedCapitalWei) : "--";
-  const railLiquidWei = activeVaultRail ? parseWeiOrZero(activeVaultRail.liquidEthWei) : BigInt(0);
   const railReserveWei = activeVaultRail ? parseWeiOrZero(activeVaultRail.reserveEthWei) : BigInt(0);
   const railPendingWei = activeVaultRail ? parseWeiOrZero(activeVaultRail.pendingBridgeEthWei) : BigInt(0);
   const railStrategyWei = activeVaultRail ? parseWeiOrZero(activeVaultRail.hlStrategyEthWei) : BigInt(0);
-  const railIdle = activeVaultRail ? railReserveWei === BigInt(0) && railPendingWei === BigInt(0) && railStrategyWei === BigInt(0) : false;
   const railDeployedWei = railReserveWei + railPendingWei + railStrategyWei;
-  const railAumLabel = activeVaultRail ? formatEthFromWei(activeVaultRail.totalAssetsEthWei) : "--";
   const railDeployedLabel = activeVaultRail ? formatEthFromWei(railDeployedWei.toString()) : "--";
-  const railLastReportLabel = activeVaultRail?.navLastReportedAt
-    ? new Date(activeVaultRail.navLastReportedAt * 1000).toLocaleString()
-    : "Never";
-  const railNavSettlementLabel = activeVaultRail?.lastNavTimestamp
-    ? new Date(activeVaultRail.lastNavTimestamp * 1000).toLocaleString()
-    : "Never";
-  const baseParallelRunner = parallelRunners.find(
-    (runner) => runner.performance.executionVenue === "base-spot"
-  );
-  const baseParallelOpenPositions = baseParallelRunner?.performance.totals.openPositions ?? 0;
   const fundingFacts = isVaultRailEnabled
     ? [
         "Deposit mints BaseCapitalVault shares to your wallet on Base, so your ownership stays onchain by address.",
@@ -1367,597 +1326,110 @@ export function AgentMarketDashboard() {
     : Infinity;
   const isStale = lastTradeAge > 24 * 60 * 60 * 1000; // no trade in 24h
 
+  // ── Hero figures ────────────────────────────────────────────────────
+  const primaryBalance = balances[0];
+  const otherBalances = balances.slice(1).filter((b) => !/^\$?0(\.0+)?\b/.test(b.formatted.trim()));
+  const wins = filteredClosed.filter((r) => (r.realizedPnlUsd ?? 0) > 0).length;
+  const winRate = filteredClosed.length > 0 ? wins / filteredClosed.length : null;
+  const isLive = !data.dryRun && data.readiness.liveReady;
+  const statusWord = data.dryRun ? "Paper trading" : data.readiness.liveReady ? "Live" : "Paused";
+  const showFunding = isVaultRailEnabled || isVaultEnabled || Boolean(data.fundingAddress);
+  const pagedClosed = filteredClosed.slice(closedPage * CLOSED_PAGE_SIZE, (closedPage + 1) * CLOSED_PAGE_SIZE);
+  const closedPages = Math.ceil(filteredClosed.length / CLOSED_PAGE_SIZE);
+
   return (
-    <div className="space-y-6">
-      {/* Honesty banner — show real state instead of looking dead */}
-      {isFlat && (
-        <div className="border border-[var(--rule-light)] bg-[var(--paper-tint)] px-4 py-3">
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-amber-500" />
-            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--ink)]">
-              {isStale ? "Awaiting Signal Consensus" : "Flat — No Open Positions"}
-            </span>
-          </div>
-          <p className="mt-1 font-mono text-[8px] tracking-[0.1em] text-[var(--ink-faint)]">
-            {isStale
-              ? "The composite signal pipeline requires 2+ sources to agree on direction before opening a position. Signals are being generated — waiting for consensus."
-              : `Last trade closed ${allClosed.length > 0 ? new Date(allClosed[0].position.closedAt ?? 0).toLocaleString() : "unknown"}. Agent is scanning for the next opportunity.`}
-          </p>
+    <div className="space-y-4">
+      {/* ── Hero: the balance is the headline ─────────────────────────── */}
+      <section className="card p-5 sm:p-8" aria-label="Agent account">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[var(--ink-faint)]">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ink)]">
+            <span
+              aria-hidden
+              className={`h-2 w-2 rounded-full ${isLive ? "animate-pulse bg-[var(--ink)]" : "bg-[var(--ink-faint)]"}`}
+            />
+            {statusWord}
+          </span>
+          <span>{activeVenues}</span>
+          {data.account ? <span className="font-mono">{shortHex(data.account)}</span> : null}
+          <span>Updated {new Date(data.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
         </div>
-      )}
 
-      <section className="border-b-2 border-[var(--rule)] pb-4">
-        <h1 className="font-headline text-2xl font-bold text-[var(--ink)]">
-          Agent Markets
-        </h1>
-        <p className="mt-1 font-body-serif text-sm text-[var(--ink-light)]">
-          Live agent performance, vault accounting, and terminal access.
+        <p className="mt-6 text-[14px] text-[var(--ink-light)]">
+          {primaryBalance ? primaryBalance.symbol : "Capital deployed"}
         </p>
-        <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
-          Venue: {activeVenues} | {data.dryRun ? "Dry Run" : "Live"} |
-          Updated {new Date(data.timestamp).toLocaleTimeString()}
+        <p className="news-head mt-1 break-words text-[56px] leading-[0.95] tracking-[-0.02em] tabular-nums text-[var(--ink)] @md:text-[84px] @3xl:text-[112px]">
+          {primaryBalance ? primaryBalance.formatted : formatUsd(combinedTotals?.deployedUsd ?? 0)}
         </p>
-      </section>
+        {otherBalances.length > 0 ? (
+          <p className="mt-3 font-mono text-[13px] text-[var(--ink-light)]">
+            {otherBalances.map((b) => `${b.formatted} ${b.symbol}`).join(" · ")}
+          </p>
+        ) : null}
 
-      <section className="grid gap-4 lg:grid-cols-3">
-        <div className="border border-[var(--rule-light)] p-4">
-          <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
-            {isVaultRailEnabled ? "BaseCapitalVault" : "Base Vault"}
-          </h2>
-          <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--ink-faint)]">
-            {isVaultRailEnabled
-              ? `Rail-backed vault • ${chainLabel(activeVaultRail.baseChainId)}`
-              : isVaultEnabled
-                ? "Share-tracked pool"
-                : "Vault not enabled"}
-          </p>
-          <p className="mt-2 font-body-serif text-sm text-[var(--ink-light)]">
-            {isVaultRailEnabled
-              ? `AUM ${railAumLabel} with ${railDeployedLabel} allocated across reserve, bridge, and HL sleeves.`
-              : isVaultEnabled
-              ? `AUM ${vaultAumLabel} with ${vaultDeployedLabel} deployed.`
-              : "This market view is not currently using the onchain vault flow."}
-          </p>
-          {isVaultRailEnabled ? (
-            <p className="mt-2 font-body-serif text-xs text-[var(--ink-light)]">
-              {railIdle
-                ? "The rail is deployed and readable, but capital is still sitting entirely liquid on Base right now."
-                : "The rail is active: some capital is already off the liquid Base bucket and tracked across reserve, bridge, or HL strategy sleeves."}
-            </p>
-          ) : isVaultEnabled ? (
-            <p className="mt-2 font-body-serif text-xs text-[var(--ink-light)]">
-              {vaultIdle
-                ? "Right now none of the vault's capital is allocated out to a live strategy wallet, so deposits are sitting idle in the vault."
-                : "Some vault capital is allocated out to a strategy wallet and is counted in deployed capital."}
-            </p>
-          ) : null}
+        <p className="mt-4 max-w-2xl text-[14px] leading-snug text-[var(--ink-light)]">
+          {isFlat
+            ? isStale
+              ? "No open positions. The agent waits until at least two signal sources agree before it trades."
+              : `No open positions. Last trade closed ${new Date(allClosed[0]?.position.closedAt ?? 0).toLocaleString()}.`
+            : `${allOpen.length} open position${allOpen.length === 1 ? "" : "s"}.`}
+          {!data.dryRun && !data.readiness.liveReady && data.readiness.reasons.length > 0
+            ? ` Not trading: ${data.readiness.reasons.join("; ")}.`
+            : ""}
+        </p>
+
+        <div className="mt-7 grid grid-cols-2 gap-3 @2xl:grid-cols-4">
+          <Figure label="Net PnL after fees" value={formatUsd(filteredTotals?.netPnlAfterFeeUsd ?? 0)} signed={filteredTotals?.netPnlAfterFeeUsd ?? 0} />
+          <Figure label="Open PnL" value={formatUsd(filteredTotals?.unrealizedPnlUsd ?? 0)} signed={filteredTotals?.unrealizedPnlUsd ?? 0} />
+          <Figure label="Realised PnL" value={formatUsd(filteredTotals?.realizedPnlUsd ?? 0)} signed={filteredTotals?.realizedPnlUsd ?? 0} />
+          <Figure
+            label={`Win rate${filteredClosed.length ? ` · ${filteredClosed.length} trades` : ""}`}
+            value={winRate === null ? "—" : `${Math.round(winRate * 100)}%`}
+          />
         </div>
 
-        <div className="border border-[var(--rule-light)] p-4">
-          <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
-            {isVaultRailEnabled ? "Bridge & Settlement" : "Live Executor"}
-          </h2>
-          <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--ink-faint)]">
-            {isVaultRailEnabled
-              ? `${chainLabel(activeVaultRail.baseChainId)} -> ${chainLabel(activeVaultRail.arbChainId)} -> Hyperliquid`
-              : data.executionVenue === "hyperliquid-perp" ? "Hyperliquid perp" : chainLabel(expectedFundingChainId)}
-          </p>
-          <p className="mt-2 font-body-serif text-sm text-[var(--ink-light)]">
-            {isVaultRailEnabled
-              ? `BridgeRouter ${shortHex(activeVaultRail.bridgeRouterAddress)} settles into HL manager ${activeVaultRail.hlStrategyManagerAddress ? shortHex(activeVaultRail.hlStrategyManagerAddress) : "not configured"}.`
-              : data.executionVenue === "hyperliquid-perp"
-              ? `The live trader is the Hyperliquid account ${isOperatorView && data.account ? shortHex(data.account) : "behind operator access"}.`
-              : `The active trader is using ${chainLabel(expectedFundingChainId)} spot execution.`}
-          </p>
-          <p className="mt-2 font-body-serif text-xs text-[var(--ink-light)]">
-            {isVaultRailEnabled
-              ? `Last NAV report: ${railLastReportLabel}. Last vault settlement: ${railNavSettlementLabel}.`
-              : data.executionVenue === "hyperliquid-perp"
-              ? combinedTotals?.openPositions
-                ? `It currently has ${combinedTotals.openPositions} open position${combinedTotals.openPositions === 1 ? "" : "s"} and is live.`
-                : "It is live and watching for entries right now, but currently flat with 0 open positions."
-              : baseParallelRunner
-                ? `Base parallel runner is enabled with ${baseParallelOpenPositions} open position${baseParallelOpenPositions === 1 ? "" : "s"}.`
-                : "No separate Base launch-sniping runner is active right now."}
-          </p>
-        </div>
-
-        <div className="border border-[var(--rule-light)] p-4">
-          <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
-            Ownership Model
-          </h2>
-          <p className="mt-2 font-body-serif text-sm text-[var(--ink-light)]">
-            {isVaultRailEnabled
-              ? "Deposits mint BaseCapitalVault shares, while bridge and HL deployment stay accounted for under the same share supply."
-              : isVaultEnabled
-              ? "Vault deposits mint onchain shares to your wallet on Base."
-              : "Direct funding does not mint shares or track a personal balance for you."}
-          </p>
-          <p className="mt-2 font-body-serif text-xs text-[var(--ink-light)]">
-            {isVaultRailEnabled
-              ? "That means Base depositors still own the pooled capital even when it is parked in reserve yield, moving across the bridge, or deployed into the HL execution sleeve."
-              : isVaultEnabled && data.executionVenue === "hyperliquid-perp"
-              ? "Important: those Base vault shares do not automatically become Hyperliquid margin today. Hyperliquid bankroll is still a separate capital rail."
-              : isVaultEnabled
-                ? "If the vault deploys capital into a strategy wallet, your exposure is through vault shares rather than a personal trading account."
-                : "If you fund the bot directly, that capital is operator-controlled strategy capital until a proper vault bridge/accounting rail exists."}
-          </p>
-        </div>
-      </section>
-
-      {/* PnL time filter */}
-      <div className="flex items-center gap-1">
-        <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-[var(--ink-faint)] mr-2">PnL Window</span>
-        {(["5m", "15m", "1h", "4h", "1d", "7d", "all"] as const).map((f) => (
-          <button
-            key={f}
-            onClick={() => { setPnlTimeFilter(f); setClosedPage(0); }}
-            className={`px-1.5 py-0.5 font-mono text-[9px] ${
-              pnlTimeFilter === f
-                ? "text-[var(--ink)] font-bold underline underline-offset-2"
-                : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
-            }`}
-          >
-            {f}
-          </button>
-        ))}
-      </div>
-
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        <MetricCard
-          label="Open PnL"
-          value={formatUsd(filteredTotals?.unrealizedPnlUsd ?? 0)}
-          valueClass={pnlClass(filteredTotals?.unrealizedPnlUsd ?? 0)}
-        />
-        <MetricCard
-          label="Realized PnL"
-          value={formatUsd(filteredTotals?.realizedPnlUsd ?? 0)}
-          valueClass={pnlClass(filteredTotals?.realizedPnlUsd ?? 0)}
-        />
-        <MetricCard
-          label="Gross PnL"
-          value={formatUsd(filteredTotals?.grossPnlUsd ?? 0)}
-          valueClass={pnlClass(filteredTotals?.grossPnlUsd ?? 0)}
-        />
-        <MetricCard
-          label="Exch Fees (est)"
-          value={`-${formatUsd(filteredTotals?.estimatedTradingFeesUsd ?? 0)}`}
-          valueClass="text-[var(--accent-red)]"
-        />
-        <MetricCard
-          label={`Perf Fee (${feePct.toFixed(1)}%)`}
-          value={formatUsd(filteredTotals?.performanceFeeUsd ?? 0)}
-        />
-        <MetricCard
-          label="Net PnL (after fees)"
-          value={formatUsd(filteredTotals?.netPnlAfterFeeUsd ?? 0)}
-          valueClass={pnlClass(filteredTotals?.netPnlAfterFeeUsd ?? 0)}
-        />
-      </section>
-
-      {isVaultRailEnabled ? (
-        <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-          <MetricCard
-            label="Rail AUM"
-            value={formatEthFromWei(activeVaultRail.totalAssetsEthWei)}
-          />
-          <MetricCard
-            label="Liquid ETH"
-            value={formatEthFromWei(activeVaultRail.liquidEthWei)}
-          />
-          <MetricCard
-            label="Reserve Bucket"
-            value={formatEthFromWei(activeVaultRail.reserveEthWei)}
-          />
-          <MetricCard
-            label="Pending Bridge"
-            value={formatEthFromWei(activeVaultRail.pendingBridgeEthWei)}
-          />
-          <MetricCard
-            label="HL Sleeve"
-            value={formatEthFromWei(activeVaultRail.hlStrategyEthWei)}
-          />
-          <MetricCard
-            label="Share Price"
-            value={`${trimDecimal(formatEther(BigInt(activeVaultRail.sharePriceE18)), 6)} ETH`}
-          />
-        </section>
-      ) : vault?.enabled ? (
-        <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <MetricCard
-            label="Vault AUM"
-            value={formatEthFromWei(vault.totalManagedAssetsWei)}
-          />
-          <MetricCard
-            label="Liquid"
-            value={formatEthFromWei(vault.liquidAssetsWei)}
-          />
-          <MetricCard
-            label="Deployed"
-            value={formatEthFromWei(vault.deployedCapitalWei)}
-          />
-          <MetricCard
-            label="Fees Paid"
-            value={formatEthFromWei(vault.totalFeesPaidWei)}
-          />
-        </section>
-      ) : null}
-
-      <section>
-        <CrossVenueSpreads />
-      </section>
-
-      <section>
-        <TradingChart height={340} watchMarkets={["BTC","ETH","SOL","HYPE","XRP","SUI","DOGE","LINK","AVAX","BNB","PAXG","TAO","ZEC","FET","TRUMP","BCH","WLD","AAVE","OP","ARB"]} />
-      </section>
-
-      <section className="grid gap-4 lg:grid-cols-3">
-        <div className="border border-[var(--rule-light)] p-4 lg:col-span-2">
-          <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
-            Readiness & Balances
-          </h2>
-          <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--ink-faint)]">
-            {data.readiness.liveReady ? "Live Ready" : "Gated"}
-            {isOperatorView && data.account ? ` | ${shortHex(data.account)}` : ""}
-          </p>
-
-          {hasFullMarketAccess ? (
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              {balances.map((balance) => (
-                <div
-                  key={balance.symbol}
-                  className="border border-[var(--rule-light)] p-2"
-                >
-                  <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-[var(--ink-faint)]">
-                    {balance.symbol}
-                  </p>
-                  <p
-                    className={`font-headline text-sm ${
-                      balance.meetsRequirement
-                        ? "text-[var(--ink)]"
-                        : "text-red-700"
-                    }`}
-                  >
-                    {balance.formatted}
-                  </p>
-                  {balance.requiredFormatted ? (
-                    <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-[var(--ink-faint)]">
-                      Min {balance.requiredFormatted}
-                    </p>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="mt-3 font-body-serif text-sm text-[var(--ink-faint)]">
-              Detailed balances and live readiness checks unlock for verified 100k MO holders.
-            </p>
-          )}
-
-          {data.readiness.reasons.length > 0 ? (
-            <div className="mt-3 border-t border-[var(--rule-light)] pt-2">
-              <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-[var(--accent-red)]">
-                Gating Reasons
-              </p>
-              <p className="mt-1 font-mono text-[9px] text-[var(--ink-light)]">
-                {data.readiness.reasons.join(" | ")}
-              </p>
-            </div>
-          ) : null}
-
-          {data.executionVenue === "hyperliquid-perp" ? (
-            <p className="mt-3 border-t border-[var(--rule-light)] pt-2 font-body-serif text-xs text-[var(--ink-light)]">
-              Hyperliquid readiness is based on the Hyperliquid account value, not just ETH
-              sitting in the Base wallet. Funding this page does not by itself guarantee live
-              Hyperliquid buying power.
-            </p>
-          ) : null}
-        </div>
-
-        <div className="border border-[var(--rule-light)] p-4">
-          <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
-            {isVaultRailEnabled ? "Fund Vault Rail" : isVaultEnabled ? "Fund Vault" : "Fund Agent"}
-          </h2>
-          <p className="mt-1 break-all font-mono text-[9px] text-[var(--ink-faint)]">
-            {isVaultRailEnabled
-              ? activeVaultRail.baseVaultAddress
-              : isVaultEnabled
-                ? vault!.address
-              : data.fundingAddress ?? "Holder access required"}
-          </p>
-          <p className="mt-2 font-body-serif text-xs text-[var(--ink-light)]">
-            {isVaultRailEnabled
-              ? `Deposit ETH into BaseCapitalVault on ${chainLabel(activeVaultRail.baseChainId)}. Share accounting continues across reserve, bridge, and HL settlement. Performance fee target is ${(activeVaultRail.performanceFeeBps / 100).toFixed(
-                  2
-                )}%.`
-              : isVaultEnabled
-              ? `Deposit ETH into the vault and receive shares. Withdrawals are limited by liquid capital. Performance fee is ${feePct.toFixed(
-                  2
-                )}% on realized strategy profit.`
-              : `Direct transfer to trading wallet fallback. Performance fee target is ${feePct.toFixed(
-                  2
-                )}% on realized profits.`}
-          </p>
-          <div className="mt-3 border border-[var(--rule-light)] bg-[var(--paper-dark)] p-3">
-            <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-[var(--ink-faint)]">
-              What This Actually Does
-            </p>
-            <ul className="mt-2 space-y-1 font-body-serif text-xs text-[var(--ink-light)]">
-              {fundingFacts.map((fact) => (
-                <li key={fact}>• {fact}</li>
-              ))}
-            </ul>
-            <p className="mt-2 font-mono text-[8px] uppercase tracking-[0.14em] text-[var(--accent-red)]">
-              Use {chainLabel(expectedFundingChainId)} for this flow.
-            </p>
-          </div>
-
-          <div className="mt-3 space-y-2">
-            <div className="flex gap-2">
-              <input
-                value={depositAmount}
-                onChange={(event) => setDepositAmount(event.target.value)}
-                placeholder="0.01"
-                className="w-full border border-[var(--rule-light)] bg-[var(--paper)] px-2 py-1 font-mono text-[10px] text-[var(--ink)] outline-none focus:border-[var(--rule)]"
-              />
-              <button
-                onClick={handleDeposit}
-                disabled={isActionPending}
-                className="border border-[var(--ink)] bg-[var(--ink)] px-3 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--paper)] transition-colors hover:bg-[var(--paper)] hover:text-[var(--ink)] disabled:opacity-50"
-              >
-                {isActionPending ? "Pending..." : isVaultRailEnabled || isVaultEnabled ? "Deposit" : "Fund"}
-              </button>
-            </div>
-
-            {isVaultRailEnabled || isVaultEnabled ? (
-              <div className="flex gap-2">
-                <input
-                  value={withdrawAmount}
-                  onChange={(event) => setWithdrawAmount(event.target.value)}
-                  placeholder="0.01"
-                  className="w-full border border-[var(--rule-light)] bg-[var(--paper)] px-2 py-1 font-mono text-[10px] text-[var(--ink)] outline-none focus:border-[var(--rule)]"
-                />
-                <button
-                  onClick={handleWithdraw}
-                  disabled={isActionPending}
-                  className="border border-[var(--rule)] bg-[var(--paper)] px-3 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--ink)] transition-colors hover:bg-[var(--paper-dark)] disabled:opacity-50"
-                >
-                  {isActionPending ? "Pending..." : isVaultRailEnabled ? "Request Withdraw" : "Withdraw"}
-                </button>
-              </div>
-            ) : null}
-          </div>
-
-          {lastTxHash ? (
-            <a
-              href={txExplorerUrl(lastTxChainId, lastTxHash)}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-2 block font-mono text-[8px] uppercase tracking-[0.14em] text-[var(--ink-faint)] underline"
+        <div className="mt-5 flex flex-wrap items-center gap-1.5" role="group" aria-label="PnL window">
+          {(["5m", "15m", "1h", "4h", "1d", "7d", "all"] as const).map((f) => (
+            <button
+              key={f}
+              type="button"
+              aria-pressed={pnlTimeFilter === f}
+              onClick={() => { setPnlTimeFilter(f); setClosedPage(0); }}
+              className={`rounded-full px-3 py-1.5 font-mono text-[12px] transition-colors ${
+                pnlTimeFilter === f
+                  ? "bg-[var(--ink)] text-[var(--paper)]"
+                  : "bg-[var(--paper-dark)] text-[var(--ink-light)] hover:text-[var(--ink)]"
+              }`}
             >
-              View Transaction
-            </a>
-          ) : null}
-          {txSuccess ? (
-            <p className="mt-2 font-mono text-[8px] uppercase tracking-[0.14em] text-emerald-700">
-              Transaction confirmed
-            </p>
-          ) : null}
-          {directFundingError ? (
-            <p className="mt-2 font-mono text-[8px] text-red-700">
-              {directFundingError.message}
-            </p>
-          ) : null}
-          {vaultWriteError ? (
-            <p className="mt-2 font-mono text-[8px] text-red-700">
-              {vaultWriteError.message}
-            </p>
-          ) : null}
-          {actionError ? (
-            <p className="mt-2 font-mono text-[8px] text-red-700">{actionError}</p>
-          ) : null}
+              {f === "all" ? "All time" : f}
+            </button>
+          ))}
+          <span className="ml-1 text-[12px] text-[var(--ink-faint)]">
+            Fees: {formatUsd(filteredTotals?.estimatedTradingFeesUsd ?? 0)} exchange (est) · {feePct.toFixed(1)}% performance
+          </span>
         </div>
       </section>
 
-      {isVaultRailEnabled ? (
-        <section className="grid gap-4 lg:grid-cols-3">
-          <div className="border border-[var(--rule-light)] p-4 lg:col-span-1">
-            <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
-              My Vault Rail Position
-            </h2>
-            {connectedAddress ? (
-              activeVaultRail.account ? (
-                <div className="mt-2 space-y-1 font-mono text-[10px] text-[var(--ink-light)]">
-                  <p>Address: {shortHex(connectedAddress)}</p>
-                  <p>Shares: {trimDecimal(formatEther(BigInt(activeVaultRail.account.shares)), 6)}</p>
-                  <p>Claim Value: {formatEthFromWei(activeVaultRail.account.assetsEthWei)}</p>
-                  <p>Share of Vault: {formatUnsignedPctBps(activeVaultRail.account.shareOfSupplyBps)}</p>
-                  <p>NAV Report: {railLastReportLabel}</p>
-                </div>
-              ) : (
-                <p className="mt-2 font-body-serif text-sm text-[var(--ink-faint)]">
-                  No vault rail position yet.
-                </p>
-              )
-            ) : (
-              <p className="mt-2 font-body-serif text-sm text-[var(--ink-faint)]">
-                Connect wallet to view your vault rail position.
-              </p>
-            )}
-          </div>
+      {/* ── Chart ─────────────────────────────────────────────────────── */}
+      <section className="card overflow-hidden">
+        <TradingChart height={360} watchMarkets={["BTC","ETH","SOL","HYPE","XRP","SUI","DOGE","LINK","AVAX","BNB","PAXG","TAO","ZEC","FET","TRUMP","BCH","WLD","AAVE","OP","ARB"]} />
+      </section>
 
-          <div className="border border-[var(--rule-light)] p-4 lg:col-span-2">
-            <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
-              Rail Topology
-            </h2>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <div className="border border-[var(--rule-light)] p-3">
-                <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-[var(--ink-faint)]">
-                  Contracts
-                </p>
-                <div className="mt-2 space-y-1 break-all font-mono text-[9px] text-[var(--ink-light)]">
-                  <p>Vault: {activeVaultRail.baseVaultAddress}</p>
-                  <p>BridgeRouter: {activeVaultRail.bridgeRouterAddress}</p>
-                  <p>NavReporter: {activeVaultRail.navReporterAddress}</p>
-                  {activeVaultRail.reserveAllocatorAddress ? (
-                    <p>ReserveAllocator: {activeVaultRail.reserveAllocatorAddress}</p>
-                  ) : null}
-                  {activeVaultRail.hlStrategyManagerAddress ? (
-                    <p>HLStrategyManager: {activeVaultRail.hlStrategyManagerAddress}</p>
-                  ) : null}
-                </div>
-              </div>
-              <div className="border border-[var(--rule-light)] p-3">
-                <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-[var(--ink-faint)]">
-                  Targets & Status
-                </p>
-                <div className="mt-2 space-y-1 font-mono text-[9px] text-[var(--ink-light)]">
-                  <p>Liquid target: {formatUnsignedPctBps(activeVaultRail.targetLiquidBps)}</p>
-                  <p>Reserve target: {formatUnsignedPctBps(activeVaultRail.targetReserveBps)}</p>
-                  <p>HL target: {formatUnsignedPctBps(activeVaultRail.targetHlBps)}</p>
-                  <p>Auto NAV: {activeVaultRail.autoReportNav ? "enabled" : "disabled"}</p>
-                  <p>Min NAV interval: {Math.round(activeVaultRail.navMinIntervalMs / 60_000)} min</p>
-                  <p>Status: {activeVaultRail.paused ? "paused" : "live"}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-      ) : vault?.enabled ? (
-        <section className="grid gap-4 lg:grid-cols-3">
-          <div className="border border-[var(--rule-light)] p-4 lg:col-span-1">
-            <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
-              My Vault Position
-            </h2>
-            {connectedAddress ? (
-              vault.account ? (
-                <div className="mt-2 space-y-1 font-mono text-[10px] text-[var(--ink-light)]">
-                  <p>Address: {shortHex(connectedAddress)}</p>
-                  <p>Shares: {vault.account.shares}</p>
-                  <p>Equity: {formatEthFromWei(vault.account.equityWei)}</p>
-                  <p>Deposited: {formatEthFromWei(vault.account.depositedWei)}</p>
-                  <p>Withdrawn: {formatEthFromWei(vault.account.withdrawnWei)}</p>
-                  <p className={pnlWeiClass(vault.account.pnlWei)}>
-                    PnL: {formatEthFromWei(vault.account.pnlWei)} (
-                    {formatSignedPctBps(vault.account.pnlBps)})
-                  </p>
-                </div>
-              ) : (
-                <p className="mt-2 font-body-serif text-sm text-[var(--ink-faint)]">
-                  No vault position yet.
-                </p>
-              )
-            ) : (
-              <p className="mt-2 font-body-serif text-sm text-[var(--ink-faint)]">
-                Connect wallet to view your vault position.
-              </p>
-            )}
-          </div>
-
-          {isOperatorView ? (
-            <div className="border border-[var(--rule-light)] p-4 lg:col-span-2">
-            <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
-              Funder Leaderboard ({vault.funderCount})
-            </h2>
-            {funderRows.length === 0 ? (
-              <p className="mt-2 font-body-serif text-sm text-[var(--ink-faint)]">
-                No funders yet.
-              </p>
-            ) : (
-              <div className="mt-3 overflow-x-auto">
-                <table className="min-w-full border-collapse text-left">
-                  <thead>
-                    <tr className="border-b border-[var(--rule-light)] font-mono text-[8px] uppercase tracking-[0.16em] text-[var(--ink-faint)]">
-                      <th className="py-2 pr-3">Funder</th>
-                      <th className="py-2 pr-3">Equity</th>
-                      <th className="py-2 pr-3">Deposited</th>
-                      <th className="py-2 pr-3">Withdrawn</th>
-                      <th className="py-2 pr-3">Shares</th>
-                      <th className="py-2 pr-0">PnL</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {funderRows.map((row) => (
-                      <tr
-                        key={row.address}
-                        className="border-b border-[var(--rule-light)] last:border-0"
-                      >
-                        <td className="py-2 pr-3 font-mono text-[10px] text-[var(--ink)]">
-                          {shortHex(row.address)}
-                        </td>
-                        <td className="py-2 pr-3 font-mono text-[10px] text-[var(--ink-light)]">
-                          {formatEthFromWei(row.equityWei)}
-                        </td>
-                        <td className="py-2 pr-3 font-mono text-[10px] text-[var(--ink-light)]">
-                          {formatEthFromWei(row.depositedWei)}
-                        </td>
-                        <td className="py-2 pr-3 font-mono text-[10px] text-[var(--ink-light)]">
-                          {formatEthFromWei(row.withdrawnWei)}
-                        </td>
-                        <td className="py-2 pr-3 font-mono text-[10px] text-[var(--ink-light)]">
-                          {row.shares}
-                        </td>
-                        <td
-                          className={`py-2 pr-0 font-mono text-[10px] ${pnlWeiClass(
-                            row.pnlWei
-                          )}`}
-                        >
-                          {formatEthFromWei(row.pnlWei)} (
-                          {formatSignedPctBps(row.pnlBps)})
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            </div>
-          ) : (
-            <div className="border border-[var(--rule-light)] p-4 lg:col-span-2">
-              <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
-                Funder Leaderboard
-              </h2>
-              <p className="mt-2 font-body-serif text-sm text-[var(--ink-faint)]">
-                Individual funder data is restricted to operator view.
-              </p>
-            </div>
-          )}
-        </section>
-      ) : null}
-
-      {isVaultRailEnabled && safeVault ? (
-        <section className="border border-[var(--rule-light)] p-4">
-          <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
-            Legacy Agent Vault
+      {/* ── Open positions (only when there are some) ─────────────────── */}
+      {filteredOpen.length > 0 ? (
+        <section className="card">
+          <h2 className="news-label px-5 pt-5 text-[20px] text-[var(--ink)]">
+            Open positions <span className="font-mono text-[14px] font-normal text-[var(--ink-faint)]">{filteredOpen.length}</span>
           </h2>
-          <p className="mt-2 font-body-serif text-sm text-[var(--ink-faint)]">
-            The older agent vault is still configured at {shortHex(safeVault.address)}, but `/markets` is now prioritizing the new BaseCapitalVault rail as the canonical share-backed flow.
-          </p>
-        </section>
-      ) : null}
-
-      <section className="border border-[var(--rule-light)] p-4">
-        <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
-          Open Positions ({filteredTotals?.openPositions ?? 0})
-        </h2>
-        {filteredOpen.length === 0 ? (
-          <p className="mt-2 font-body-serif text-sm text-[var(--ink-faint)]">
-            No open positions.
-          </p>
-        ) : (
-          <div className="mt-3 overflow-x-auto">
-            <table className="min-w-full border-collapse text-left">
-              <thead>
-                <tr className="border-b border-[var(--rule-light)] font-mono text-[8px] uppercase tracking-[0.16em] text-[var(--ink-faint)]">
-                  <th className="py-2 pr-3">Market</th>
-                  <th className="py-2 pr-3">Chain</th>
-                  <th className="py-2 pr-3">Side</th>
-                  <th className="py-2 pr-3">Lev</th>
-                  <th className="py-2 pr-3">Entry</th>
-                  <th className="py-2 pr-3">Current</th>
-                  <th className="py-2 pr-3">Size</th>
-                  <th className="py-2 pr-3">Unrealized</th>
-                  <th className="py-2 pr-0">Opened</th>
+          <div className="mt-2 overflow-x-auto pb-2">
+            <table className="w-full min-w-[520px] border-collapse text-left text-[14px]">
+              <thead className="text-[12px] text-[var(--ink-faint)]">
+                <tr>
+                  <th className="px-5 py-2 font-medium">Market</th>
+                  <th className="px-2 py-2 font-medium">Side</th>
+                  <th className="px-2 py-2 text-right font-medium">Size</th>
+                  <th className="hidden px-2 py-2 text-right font-medium @2xl:table-cell">Entry</th>
+                  <th className="hidden px-2 py-2 text-right font-medium @2xl:table-cell">Now</th>
+                  <th className="px-5 py-2 text-right font-medium">Unrealised</th>
                 </tr>
               </thead>
               <tbody>
@@ -1966,45 +1438,23 @@ export function AgentMarketDashboard() {
                   return (
                     <Fragment key={row.position.id}>
                       <tr
-                        className="border-b border-[var(--rule-light)] last:border-0 cursor-pointer hover:bg-[var(--paper-tint)]"
+                        className={`cursor-pointer transition-colors hover:bg-[var(--paper-tint)] ${isExpanded ? "bg-[var(--paper-tint)]" : ""}`}
                         onClick={() => setExpandedPositionId(isExpanded ? null : row.position.id)}
                       >
-                        <td className="py-2 pr-3 font-mono text-[10px] text-[var(--ink)]">
+                        <td className="px-5 py-3 font-semibold text-[var(--ink)]">
                           {symbolForPosition(row.position)}
-                          <span className="text-[8px] text-[var(--ink-faint)] ml-1">{isExpanded ? "▾" : "▸"}</span>
+                          <span className="ml-2 text-[12px] font-normal text-[var(--ink-faint)]">
+                            {venueLabel(row.position.venue)}{row.position.leverage ? ` · ${row.position.leverage}x` : ""}
+                          </span>
                         </td>
-                        <td className="py-2 pr-3 font-mono text-[9px] text-[var(--ink-faint)]">
-                          {venueLabel(row.position.venue)}
-                        </td>
-                        <td className={`py-2 pr-3 font-mono text-[10px] ${row.position.direction === "short" ? "text-red-700" : "text-emerald-700"}`}>
-                          {row.position.direction === "short" ? "SHORT" : "LONG"}
-                        </td>
-                        <td className="py-2 pr-3 font-mono text-[10px] text-[var(--ink-light)]">
-                          {row.position.leverage ? `${row.position.leverage}x` : "--"}
-                        </td>
-                        <td className="py-2 pr-3 font-mono text-[10px] text-[var(--ink-light)]">
-                          {formatUsd(row.position.entryPriceUsd)}
-                        </td>
-                        <td className="py-2 pr-3 font-mono text-[10px] text-[var(--ink-light)]">
-                          {formatUsd(row.currentPriceUsd)}
-                        </td>
-                        <td className="py-2 pr-3 font-mono text-[10px] text-[var(--ink-light)]">
-                          {formatUsd(row.position.entryNotionalUsd)}
-                        </td>
-                        <td
-                          className={`py-2 pr-3 font-mono text-[10px] ${pnlClass(
-                            row.unrealizedPnlUsd
-                          )}`}
-                        >
-                          {formatUsd(row.unrealizedPnlUsd)} (
-                          {formatPct(row.unrealizedPnlPct)})
-                        </td>
-                        <td className="py-2 pr-0 font-mono text-[10px] text-[var(--ink-faint)]">
-                          {new Date(row.position.openedAt).toLocaleString()}
-                        </td>
+                        <td className="px-2 py-3"><Side direction={row.position.direction} /></td>
+                        <td className="px-2 py-3 text-right font-mono text-[13px] text-[var(--ink-light)]">{formatUsd(row.position.entryNotionalUsd)}</td>
+                        <td className="hidden px-2 py-3 text-right font-mono text-[13px] text-[var(--ink-light)] @2xl:table-cell">{formatUsd(row.position.entryPriceUsd)}</td>
+                        <td className="hidden px-2 py-3 text-right font-mono text-[13px] text-[var(--ink-light)] @2xl:table-cell">{formatUsd(row.currentPriceUsd)}</td>
+                        <td className="px-5 py-3 text-right font-mono text-[13px]"><Signed value={row.unrealizedPnlUsd} pct={row.unrealizedPnlPct} /></td>
                       </tr>
                       {isExpanded && (
-                        <tr><td colSpan={9} className="p-0"><RationalePanel position={row.position} /></td></tr>
+                        <tr className="bg-[var(--paper-tint)]"><td colSpan={6} className="p-0"><RationalePanel position={row.position} /></td></tr>
                       )}
                     </Fragment>
                   );
@@ -2012,126 +1462,211 @@ export function AgentMarketDashboard() {
               </tbody>
             </table>
           </div>
-        )}
-      </section>
+        </section>
+      ) : null}
 
-      <section className="border border-[var(--rule-light)] p-4">
-        <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
-          Closed Positions ({filteredTotals?.closedPositions ?? 0})
-        </h2>
-        {filteredClosed.length === 0 ? (
-          <p className="mt-2 font-body-serif text-sm text-[var(--ink-faint)]">
-            No closed positions yet.
-          </p>
-        ) : (
-          <div className="mt-3 overflow-x-auto">
-            <table className="min-w-full border-collapse text-left">
-              <thead>
-                <tr className="border-b border-[var(--rule-light)] font-mono text-[8px] uppercase tracking-[0.16em] text-[var(--ink-faint)]">
-                  <th className="py-2 pr-3">Market</th>
-                  <th className="py-2 pr-3">Chain</th>
-                  <th className="py-2 pr-3">Side</th>
-                  <th className="py-2 pr-3">Lev</th>
-                  <th className="py-2 pr-3">Size</th>
-                  <th className="py-2 pr-3">Entry</th>
-                  <th className="py-2 pr-3">Exit</th>
-                  <th className="py-2 pr-3">Fees (est)</th>
-                  <th className="py-2 pr-3">Realized</th>
-                  <th className="py-2 pr-3">Held</th>
-                  <th className="py-2 pr-0">Closed</th>
+      {/* ── Trade history ─────────────────────────────────────────────── */}
+      {filteredClosed.length > 0 ? (
+        <section className="card">
+          <h2 className="news-label px-5 pt-5 text-[20px] text-[var(--ink)]">
+            Trade history <span className="font-mono text-[14px] font-normal text-[var(--ink-faint)]">{filteredClosed.length}</span>
+          </h2>
+          <div className="mt-2 overflow-x-auto">
+            <table className="w-full min-w-[520px] border-collapse text-left text-[14px]">
+              <thead className="text-[12px] text-[var(--ink-faint)]">
+                <tr>
+                  <th className="px-5 py-2 font-medium">Market</th>
+                  <th className="px-2 py-2 font-medium">Side</th>
+                  <th className="hidden px-2 py-2 text-right font-medium @xl:table-cell">Size</th>
+                  <th className="hidden px-2 py-2 text-right font-medium @3xl:table-cell">Entry → exit</th>
+                  <th className="hidden px-2 py-2 text-right font-medium @2xl:table-cell">Held</th>
+                  <th className="px-5 py-2 text-right font-medium">Realised</th>
                 </tr>
               </thead>
               <tbody>
-                {filteredClosed.slice(closedPage * CLOSED_PAGE_SIZE, (closedPage + 1) * CLOSED_PAGE_SIZE).map((row) => {
+                {pagedClosed.map((row) => {
                   const isExpanded = expandedPositionId === row.position.id;
                   return (
                     <Fragment key={row.position.id}>
                       <tr
-                        className="border-b border-[var(--rule-light)] last:border-0 cursor-pointer hover:bg-[var(--paper-tint)]"
+                        className={`cursor-pointer transition-colors hover:bg-[var(--paper-tint)] ${isExpanded ? "bg-[var(--paper-tint)]" : ""}`}
                         onClick={() => setExpandedPositionId(isExpanded ? null : row.position.id)}
                       >
-                        <td className="py-2 pr-3 font-mono text-[10px] text-[var(--ink)]">
+                        <td className="px-5 py-3 font-semibold text-[var(--ink)]">
                           {symbolForPosition(row.position)}
-                          <span className="text-[8px] text-[var(--ink-faint)] ml-1">{isExpanded ? "▾" : "▸"}</span>
+                          <span className="ml-2 text-[12px] font-normal text-[var(--ink-faint)]">
+                            {row.position.closedAt ? new Date(row.position.closedAt).toLocaleDateString([], { day: "numeric", month: "short" }) : ""}
+                            {row.position.leverage ? ` · ${row.position.leverage}x` : ""}
+                          </span>
                         </td>
-                        <td className="py-2 pr-3 font-mono text-[9px] text-[var(--ink-faint)]">
-                          {venueLabel(row.position.venue)}
+                        <td className="px-2 py-3"><Side direction={row.position.direction} /></td>
+                        <td className="hidden px-2 py-3 text-right font-mono text-[13px] text-[var(--ink-light)] @xl:table-cell">{formatUsd(row.position.entryNotionalUsd)}</td>
+                        <td className="hidden px-2 py-3 text-right font-mono text-[13px] text-[var(--ink-light)] @3xl:table-cell">
+                          {formatUsd(row.position.entryPriceUsd)} → {formatUsd(row.position.exitPriceUsd)}
                         </td>
-                        <td className={`py-2 pr-3 font-mono text-[10px] ${row.position.direction === "short" ? "text-red-700" : "text-emerald-700"}`}>
-                          {row.position.direction === "short" ? "SHORT" : "LONG"}
-                        </td>
-                        <td className="py-2 pr-3 font-mono text-[10px] text-[var(--ink-light)]">
-                          {row.position.leverage ? `${row.position.leverage}x` : "--"}
-                        </td>
-                        <td className="py-2 pr-3 font-mono text-[10px] text-[var(--ink)]">
-                          {formatUsd(row.position.entryNotionalUsd)}
-                        </td>
-                        <td className="py-2 pr-3 font-mono text-[10px] text-[var(--ink-light)]">
-                          {formatUsd(row.position.entryPriceUsd)}
-                        </td>
-                        <td className="py-2 pr-3 font-mono text-[10px] text-[var(--ink-light)]">
-                          {formatUsd(row.position.exitPriceUsd)}
-                        </td>
-                        <td className="py-2 pr-3 font-mono text-[10px] text-[var(--accent-red)]">
-                          {row.estimatedFeesUsd ? `-${formatUsd(row.estimatedFeesUsd)}` : "--"}
-                        </td>
-                        <td
-                          className={`py-2 pr-3 font-mono text-[10px] ${pnlClass(
-                            row.realizedPnlUsd
-                          )}`}
-                        >
-                          {formatUsd(row.realizedPnlUsd)} (
-                          {formatPct(row.realizedPnlPct)})
-                        </td>
-                        <td className="py-2 pr-3 font-mono text-[10px] text-[var(--ink-faint)]">
+                        <td className="hidden px-2 py-3 text-right font-mono text-[13px] text-[var(--ink-faint)] @2xl:table-cell">
                           {formatHoldDuration(row.position.openedAt, row.position.closedAt)}
                         </td>
-                        <td className="py-2 pr-0 font-mono text-[10px] text-[var(--ink-faint)]">
-                          {row.position.closedAt
-                            ? new Date(row.position.closedAt).toLocaleString()
-                            : "--"}
-                        </td>
+                        <td className="px-5 py-3 text-right font-mono text-[13px]"><Signed value={row.realizedPnlUsd} pct={row.realizedPnlPct} /></td>
                       </tr>
                       {isExpanded && (
-                        <tr><td colSpan={11} className="p-0"><RationalePanel position={row.position} /></td></tr>
+                        <tr className="bg-[var(--paper-tint)]"><td colSpan={6} className="p-0"><RationalePanel position={row.position} /></td></tr>
                       )}
                     </Fragment>
                   );
                 })}
               </tbody>
             </table>
-            {filteredClosed.length > CLOSED_PAGE_SIZE && (
-              <div className="mt-3 flex items-center justify-between font-mono text-[9px] text-[var(--ink-faint)]">
-                <span>
-                  Page {closedPage + 1} of {Math.ceil(filteredClosed.length / CLOSED_PAGE_SIZE)}
-                  {" "}({filteredClosed.length} total)
-                </span>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setClosedPage((p) => Math.max(0, p - 1))}
-                    disabled={closedPage === 0}
-                    className="border border-[var(--rule)] px-2 py-0.5 uppercase tracking-wider hover:bg-[var(--bg-alt)] disabled:opacity-30"
-                  >
-                    ← Prev
-                  </button>
-                  <button
-                    onClick={() => setClosedPage((p) => Math.min(Math.ceil(filteredClosed.length / CLOSED_PAGE_SIZE) - 1, p + 1))}
-                    disabled={(closedPage + 1) * CLOSED_PAGE_SIZE >= filteredClosed.length}
-                    className="border border-[var(--rule)] px-2 py-0.5 uppercase tracking-wider hover:bg-[var(--bg-alt)] disabled:opacity-30"
-                  >
-                    Next →
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
-        )}
+          {closedPages > 1 && (
+            <div className="flex items-center justify-between px-5 py-4 text-[13px] text-[var(--ink-faint)]">
+              <span>Page {closedPage + 1} of {closedPages}</span>
+              <div className="flex gap-2">
+                <button type="button" aria-label="Previous page" onClick={() => setClosedPage((p) => Math.max(0, p - 1))} disabled={closedPage === 0} className="ctl h-9 w-9 disabled:opacity-30">←</button>
+                <button type="button" aria-label="Next page" onClick={() => setClosedPage((p) => Math.min(closedPages - 1, p + 1))} disabled={closedPage + 1 >= closedPages} className="ctl h-9 w-9 disabled:opacity-30">→</button>
+              </div>
+            </div>
+          )}
+        </section>
+      ) : null}
+
+      {/* ── Spreads across venues ─────────────────────────────────────── */}
+      <section className="card overflow-hidden">
+        <CrossVenueSpreads />
       </section>
 
-      <section className="space-y-2">
-        <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
-          Bot Terminal
-        </h2>
+      {/* ── Funding + vault (only when a funding route exists) ────────── */}
+      {showFunding ? (
+        <section className="grid gap-4 @container lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="card card-pad">
+            <h2 className="news-label text-[20px] text-[var(--ink)]">
+              {isVaultRailEnabled || isVaultEnabled ? "Fund the vault" : "Fund the agent"}
+            </h2>
+            <p className="mt-1 break-all font-mono text-[12px] text-[var(--ink-faint)]">
+              {isVaultRailEnabled ? activeVaultRail.baseVaultAddress : isVaultEnabled ? vault!.address : data.fundingAddress}
+              {" · "}{chainLabel(expectedFundingChainId)}
+            </p>
+
+            <div className="mt-4 flex gap-2">
+              <input
+                value={depositAmount}
+                onChange={(event) => setDepositAmount(event.target.value)}
+                placeholder="0.01"
+                inputMode="decimal"
+                aria-label="Amount in ETH"
+                className="h-11 min-w-0 flex-1 rounded-full bg-[var(--paper-dark)] px-4 font-mono text-[14px] text-[var(--ink)] outline-none focus:bg-[var(--surface)] focus:shadow-[var(--shadow-2)]"
+              />
+              <button
+                type="button"
+                onClick={handleDeposit}
+                disabled={isActionPending}
+                className="h-11 rounded-full bg-[var(--ink)] px-5 text-[14px] font-semibold text-[var(--paper)] transition-transform active:scale-[.97] disabled:opacity-50"
+              >
+                {isActionPending ? "Pending…" : isVaultRailEnabled || isVaultEnabled ? "Deposit" : "Fund"}
+              </button>
+            </div>
+            {isVaultRailEnabled || isVaultEnabled ? (
+              <div className="mt-2 flex gap-2">
+                <input
+                  value={withdrawAmount}
+                  onChange={(event) => setWithdrawAmount(event.target.value)}
+                  placeholder="0.01"
+                  inputMode="decimal"
+                  aria-label="Amount to withdraw in ETH"
+                  className="h-11 min-w-0 flex-1 rounded-full bg-[var(--paper-dark)] px-4 font-mono text-[14px] text-[var(--ink)] outline-none focus:bg-[var(--surface)] focus:shadow-[var(--shadow-2)]"
+                />
+                <button type="button" onClick={handleWithdraw} disabled={isActionPending} className="ctl h-11 px-5 text-[14px] font-semibold disabled:opacity-50">
+                  {isActionPending ? "Pending…" : isVaultRailEnabled ? "Request withdraw" : "Withdraw"}
+                </button>
+              </div>
+            ) : null}
+
+            {lastTxHash ? (
+              <a href={txExplorerUrl(lastTxChainId, lastTxHash)} target="_blank" rel="noreferrer" className="mt-3 block text-[13px] text-[var(--ink-light)] underline underline-offset-2">
+                {txSuccess ? "Confirmed · view transaction ↗" : isTxConfirming ? "Confirming · view transaction ↗" : "View transaction ↗"}
+              </a>
+            ) : null}
+            {directFundingError || vaultWriteError || actionError ? (
+              <p role="alert" className="mt-3 text-[13px] font-medium text-[var(--ink)]">
+                {directFundingError?.message ?? vaultWriteError?.message ?? actionError}
+              </p>
+            ) : null}
+
+            <details className="group mt-4">
+              <summary className="cursor-pointer list-none text-[13px] font-medium text-[var(--ink-light)] hover:text-[var(--ink)]">
+                <span className="mr-1 inline-block transition-transform group-open:rotate-90">›</span> How funding works
+              </summary>
+              <ul className="mt-2 space-y-1.5 text-[13px] leading-snug text-[var(--ink-light)]">
+                {fundingFacts.map((fact) => (
+                  <li key={fact}>{fact}</li>
+                ))}
+                <li>Performance fee: {feePct.toFixed(1)}% of realised profit.</li>
+              </ul>
+            </details>
+          </div>
+
+          {isVaultRailEnabled ? (
+            <div className="card card-pad">
+              <h2 className="news-label text-[20px] text-[var(--ink)]">Vault</h2>
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <Figure label="Total assets" value={formatEthFromWei(activeVaultRail.totalAssetsEthWei)} />
+                <Figure label="Share price" value={`${trimDecimal(formatEther(BigInt(activeVaultRail.sharePriceE18)), 6)} ETH`} />
+                <Figure label="Liquid on Base" value={formatEthFromWei(activeVaultRail.liquidEthWei)} />
+                <Figure label="Deployed" value={railDeployedLabel} />
+              </div>
+              {connectedAddress && activeVaultRail.account ? (
+                <p className="mt-4 text-[14px] text-[var(--ink-light)]">
+                  Your position: <span className="font-mono text-[var(--ink)]">{formatEthFromWei(activeVaultRail.account.assetsEthWei)}</span>
+                  {" "}({formatUnsignedPctBps(activeVaultRail.account.shareOfSupplyBps)} of the vault)
+                </p>
+              ) : null}
+              {activeVaultRail.paused ? <p className="mt-2 text-[13px] text-[var(--ink-light)]">Deposits are paused.</p> : null}
+            </div>
+          ) : isVaultEnabled ? (
+            <div className="card card-pad">
+              <h2 className="news-label text-[20px] text-[var(--ink)]">Vault</h2>
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <Figure label="Total assets" value={vaultAumLabel} />
+                <Figure label="Deployed" value={vaultDeployedLabel} />
+                <Figure label="Liquid" value={formatEthFromWei(vault!.liquidAssetsWei)} />
+                <Figure label="Fees paid" value={formatEthFromWei(vault!.totalFeesPaidWei)} />
+              </div>
+              {connectedAddress && vault!.account ? (
+                <p className="mt-4 text-[14px] text-[var(--ink-light)]">
+                  Your position: <span className="font-mono text-[var(--ink)]">{formatEthFromWei(vault!.account.equityWei)}</span>
+                  {" "}({formatSignedPctBps(vault!.account.pnlBps)})
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      {/* Funder list: operator view only; hidden otherwise */}
+      {isOperatorView && vault?.enabled && funderRows.length > 0 ? (
+        <section className="card">
+          <h2 className="news-label px-5 pt-5 text-[20px] text-[var(--ink)]">Funders <span className="font-mono text-[14px] font-normal text-[var(--ink-faint)]">{vault.funderCount}</span></h2>
+          <div className="mt-2 overflow-x-auto pb-2">
+            <table className="w-full border-collapse text-left text-[14px]">
+              <thead className="text-[12px] text-[var(--ink-faint)]">
+                <tr><th className="px-5 py-2 font-medium">Funder</th><th className="px-2 py-2 text-right font-medium">Equity</th><th className="px-5 py-2 text-right font-medium">PnL</th></tr>
+              </thead>
+              <tbody>
+                {funderRows.map((row) => (
+                  <tr key={row.address} className="hover:bg-[var(--paper-tint)]">
+                    <td className="px-5 py-2.5 font-mono text-[13px] text-[var(--ink)]">{shortHex(row.address)}</td>
+                    <td className="px-2 py-2.5 text-right font-mono text-[13px] text-[var(--ink-light)]">{formatEthFromWei(row.equityWei)}</td>
+                    <td className="px-5 py-2.5 text-right font-mono text-[13px] text-[var(--ink)]">{formatEthFromWei(row.pnlWei)} ({formatSignedPctBps(row.pnlBps)})</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
+
+      {/* ── Terminal ──────────────────────────────────────────────────── */}
+      <section className="card overflow-hidden">
         <AgentBotTerminal
           feePct={feePct}
           executionVenue={activeVenues}
@@ -2190,212 +1725,67 @@ export function AgentMarketDashboard() {
           } satisfies TerminalTradingContext}
         />
       </section>
-
-      {/* Strategy Config shell — visual preview, not wired to auto-execution */}
-      <StrategyConfigShell />
     </div>
   );
 }
 
-// ============================================================================
-// STRATEGY CONFIG SHELL — "coming soon" strategy configuration panel
-// ============================================================================
-
-const STRATEGY_STORAGE_KEY = "pooter:user-strategy";
-
-interface UserStrategy {
-  stopLossPct: number;
-  takeProfitPct: number;
-  maxLeverage: number;
-  markets: string[];
-  autoTrade: boolean;
-}
-
-const DEFAULT_STRATEGY: UserStrategy = {
-  stopLossPct: 12,
-  takeProfitPct: 30,
-  maxLeverage: 40,
-  markets: ["BTC", "ETH", "SOL"],
-  autoTrade: false,
-};
-
-const AVAILABLE_MARKETS = [
-  "BTC", "ETH", "SOL", "HYPE", "XRP", "SUI", "DOGE", "LINK",
-  "AVAX", "BNB", "PAXG", "TAO", "ZEC", "FET", "TRUMP", "BCH",
-  "WLD", "AAVE", "OP", "ARB",
-];
-
-function StrategyConfigShell() {
-  const [expanded, setExpanded] = useState(false);
-  const [strategy, setStrategy] = useState<UserStrategy>(DEFAULT_STRATEGY);
-  const [showComingSoon, setShowComingSoon] = useState(false);
-
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STRATEGY_STORAGE_KEY);
-      if (raw) setStrategy(JSON.parse(raw));
-    } catch {}
-  }, []);
-
-  function updateStrategy(partial: Partial<UserStrategy>) {
-    const next = { ...strategy, ...partial };
-    setStrategy(next);
-    try {
-      localStorage.setItem(STRATEGY_STORAGE_KEY, JSON.stringify(next));
-    } catch {}
-  }
-
-  function toggleMarket(market: string) {
-    const markets = strategy.markets.includes(market)
-      ? strategy.markets.filter((m) => m !== market)
-      : [...strategy.markets, market];
-    updateStrategy({ markets });
-  }
-
+/** Same footprint as the hero card, while the first fetch runs. */
+export function MarketsHeroSkeleton() {
   return (
-    <section className="space-y-2">
-      <button
-        onClick={() => setExpanded(!expanded)}
-        className="flex w-full items-center justify-between"
-      >
-        <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
-          Strategy Config
-        </h2>
-        <span className="font-mono text-[10px] text-[var(--ink-faint)]">
-          {expanded ? "▾" : "▸"}
-        </span>
-      </button>
-
-      {expanded && (
-        <div className="border border-[var(--rule-light)] p-4 space-y-4">
-          <p className="font-mono text-[9px] text-[var(--ink-faint)]">
-            Configure your personal trading strategy. Connect a Bankr API key in the terminal to trade.
-            Auto-execution coming soon — for now, use the terminal to manually execute trades.
-          </p>
-
-          {/* Stop Loss */}
-          <div className="flex items-center justify-between">
-            <label className="font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--ink)]">
-              Stop Loss %
-            </label>
-            <input
-              type="number"
-              value={strategy.stopLossPct}
-              onChange={(e) => updateStrategy({ stopLossPct: Number(e.target.value) })}
-              min={1}
-              max={50}
-              className="w-20 border border-[var(--rule-light)] bg-[var(--paper)] px-2 py-1 text-right font-mono text-[11px] text-[var(--ink)] outline-none focus:border-[var(--rule)]"
-            />
-          </div>
-
-          {/* Take Profit */}
-          <div className="flex items-center justify-between">
-            <label className="font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--ink)]">
-              Take Profit %
-            </label>
-            <input
-              type="number"
-              value={strategy.takeProfitPct}
-              onChange={(e) => updateStrategy({ takeProfitPct: Number(e.target.value) })}
-              min={1}
-              max={200}
-              className="w-20 border border-[var(--rule-light)] bg-[var(--paper)] px-2 py-1 text-right font-mono text-[11px] text-[var(--ink)] outline-none focus:border-[var(--rule)]"
-            />
-          </div>
-
-          {/* Max Leverage */}
-          <div className="flex items-center justify-between">
-            <label className="font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--ink)]">
-              Max Leverage
-            </label>
-            <div className="flex items-center gap-1">
-              <input
-                type="number"
-                value={strategy.maxLeverage}
-                onChange={(e) => updateStrategy({ maxLeverage: Number(e.target.value) })}
-                min={1}
-                max={50}
-                className="w-20 border border-[var(--rule-light)] bg-[var(--paper)] px-2 py-1 text-right font-mono text-[11px] text-[var(--ink)] outline-none focus:border-[var(--rule)]"
-              />
-              <span className="font-mono text-[10px] text-[var(--ink-faint)]">x</span>
+    <div role="status" aria-busy="true" className="space-y-4">
+      <span className="sr-only">Loading the agent&apos;s figures…</span>
+      <div className="card p-5 sm:p-8">
+        <span className="skel block h-3.5 w-56 rounded-md" />
+        <span className="skel mt-7 block h-3.5 w-28 rounded-md" />
+        <span className="skel mt-3 block h-14 w-72 max-w-full rounded-xl sm:h-20 sm:w-96" />
+        <span className="skel mt-5 block h-3.5 w-80 max-w-full rounded-md" />
+        <div className="mt-7 grid grid-cols-2 gap-3 @2xl:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="rounded-2xl bg-[var(--paper-tint)] p-4">
+              <span className="skel block h-3 w-20 rounded-md" />
+              <span className="skel mt-3 block h-7 w-24 rounded-md" />
             </div>
-          </div>
-
-          {/* Markets */}
-          <div>
-            <label className="mb-2 block font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--ink)]">
-              Markets
-            </label>
-            <div className="flex flex-wrap gap-1">
-              {AVAILABLE_MARKETS.map((market) => (
-                <button
-                  key={market}
-                  onClick={() => toggleMarket(market)}
-                  className={`border px-2 py-1 font-mono text-[8px] uppercase tracking-[0.1em] ${
-                    strategy.markets.includes(market)
-                      ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
-                      : "border-[var(--rule-light)] text-[var(--ink-faint)] hover:border-[var(--rule)]"
-                  }`}
-                >
-                  {market}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Auto-Trade Toggle — Coming Soon */}
-          <div className="relative flex items-center justify-between border-t border-[var(--rule-light)] pt-4">
-            <div>
-              <label className="font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--ink)]">
-                Auto-Execute Signals
-              </label>
-              <p className="font-mono text-[8px] text-[var(--ink-faint)]">
-                Route platform signals to your Bankr wallet automatically
-              </p>
-            </div>
-            <button
-              onClick={() => setShowComingSoon(true)}
-              onMouseLeave={() => setShowComingSoon(false)}
-              className="relative border border-[var(--rule-light)] px-3 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--ink-faint)] opacity-60 cursor-not-allowed"
-            >
-              Off
-              {showComingSoon && (
-                <span className="absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap border border-[var(--rule)] bg-[var(--paper)] px-2 py-1 font-mono text-[8px] text-[var(--ink)]">
-                  Coming Soon
-                </span>
-              )}
-            </button>
-          </div>
-
-          <p className="font-mono text-[8px] text-[var(--ink-faint)]">
-            Settings saved locally. When auto-execution launches, these parameters will define
-            your personal strategy — including stop loss, take profit, leverage caps, and which
-            markets to trade. The platform&apos;s signal engine will generate entries and exits
-            routed through your connected Bankr wallet.
-          </p>
+          ))}
         </div>
-      )}
-    </section>
+      </div>
+      <div className="card"><span className="skel block h-[360px] w-full rounded-none" /></div>
+    </div>
   );
 }
 
-function MetricCard({
-  label,
-  value,
-  valueClass,
-}: {
-  label: string;
-  value: string;
-  valueClass?: string;
-}) {
+/** A headline figure inside a card: big number, quiet label. */
+function Figure({ label, value, signed }: { label: string; value: string; signed?: number | null }) {
+  const arrow = signed == null || signed === 0 || !Number.isFinite(signed) ? "" : signed > 0 ? "▲ " : "▼ ";
   return (
-    <div className="border border-[var(--rule-light)] p-3">
-      <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-[var(--ink-faint)]">
-        {label}
-      </p>
-      <p className={`mt-1 font-headline text-xl ${valueClass ?? "text-[var(--ink)]"}`}>
+    <div className="rounded-2xl bg-[var(--paper-tint)] p-4">
+      <p className="text-[12px] text-[var(--ink-faint)]">{label}</p>
+      <p className="news-head mt-1 break-words text-[24px] leading-tight tabular-nums text-[var(--ink)] sm:text-[30px]">
+        {arrow ? <span aria-hidden className="mr-0.5 align-middle text-[0.5em]">{arrow}</span> : null}
         {value}
       </p>
     </div>
+  );
+}
+
+/** Long / short in words with an arrow: one ink, no red/green (pooter-brand). */
+function Side({ direction }: { direction?: string }) {
+  const short = direction === "short";
+  return (
+    <span className="text-[13px] font-medium text-[var(--ink)]">
+      <span aria-hidden className="mr-1 text-[10px]">{short ? "▼" : "▲"}</span>
+      {short ? "Short" : "Long"}
+    </span>
+  );
+}
+
+/** Signed money with an arrow and the percentage, one ink. */
+function Signed({ value, pct }: { value: number | null | undefined; pct?: number | null }) {
+  if (value == null || !Number.isFinite(value)) return <span className="text-[var(--ink-faint)]">—</span>;
+  return (
+    <span className={value === 0 ? "text-[var(--ink-faint)]" : "text-[var(--ink)]"}>
+      {value !== 0 ? <span aria-hidden className="mr-1 text-[10px]">{value > 0 ? "▲" : "▼"}</span> : null}
+      {formatUsd(value)}
+      {pct != null && Number.isFinite(pct) ? <span className="ml-1 text-[var(--ink-faint)]">{formatPct(pct)}</span> : null}
+    </span>
   );
 }

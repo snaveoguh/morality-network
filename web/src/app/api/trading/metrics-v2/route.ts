@@ -179,6 +179,10 @@ export async function GET(request: Request) {
       account!.toLowerCase() === holderAccess.sessionAddress!.toLowerCase();
     const includeAccount = authState.authorized || accountMatched;
     const fullAccess = holderAccess.fullAccess;
+    // Viewing is public (Hugo, 2026-12-04): balances, readiness and the full
+    // position record are shown to everyone. Funding, trading and the funder
+    // list stay gated; `access.fullAccess` still reports holder status.
+    const fullView = true;
     const includeFunders = authState.authorized;
 
     const config = getTraderConfig();
@@ -504,7 +508,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json(
       {
-        performance: fullAccess ? performance : sanitizePerformance(performance),
+        performance: fullView ? performance : sanitizePerformance(performance),
         parallel: [],
         vaultRails: [],
         vault: vault

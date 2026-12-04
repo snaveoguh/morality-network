@@ -29,43 +29,43 @@ export default async function ManifestosPage() {
   const counts = await claimCounts();
 
   return (
-    <section className="mx-auto max-w-4xl py-8">
-      <header className="mb-8 border-b-2 border-[var(--rule)] pb-6">
-        <div className="mb-3 flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.25em] text-[var(--ink-faint)]">
+    <section className="mx-auto max-w-4xl py-6">
+      <header className="mb-5">
+        <div className="mb-2 flex flex-wrap items-center gap-2 text-[13px] text-[var(--ink-faint)]">
           <Link href="/ledger" className="transition-colors hover:text-[var(--ink)]">
             &larr; The Ledger
           </Link>
-          <span className="text-[var(--rule-light)]">|</span>
+          <span aria-hidden>&middot;</span>
           <span>Manifestos</span>
         </div>
-        <h1 className="font-headline text-4xl text-[var(--ink)] md:text-5xl">
+        <h1 className="news-label text-[30px] leading-tight text-[var(--ink)] sm:text-[40px]">
           Manifesto Commitments
         </h1>
-        <p className="mt-3 max-w-2xl font-body-serif text-base leading-relaxed text-[var(--ink-light)]">
+        <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-[var(--ink-light)]">
           What the parties committed to in writing, quoted verbatim from their
           manifestos and tracked against the enacted record. Commitments are
           claims with the parliament as their horizon.
         </p>
       </header>
 
-      <ul className="divide-y divide-[var(--rule-light)]">
+      <ul className="grid gap-3 md:grid-cols-2">
         {MANIFESTOS.map((m) => {
           const n = counts.get(manifestoDebateExtId(m.key)) ?? 0;
           return (
-            <li key={m.key}>
+            <li key={m.key} className="card lift">
               <Link
                 href={`/ledger/manifestos/${m.key}`}
-                className="group flex items-baseline justify-between gap-4 py-5"
+                className="group card-pad flex h-full items-baseline justify-between gap-4"
               >
                 <div>
-                  <h2 className="font-headline-serif text-xl font-bold text-[var(--ink)] transition-colors group-hover:text-[var(--accent-red)]">
+                  <h2 className="news-label text-[19px] leading-snug text-[var(--ink)] group-hover:underline">
                     {m.title}
                   </h2>
-                  <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+                  <p className="mt-1 text-[12px] text-[var(--ink-faint)]">
                     {m.party} &middot; published {m.publishedAt}
                   </p>
                 </div>
-                <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-light)]">
+                <span className="shrink-0 text-[12px] text-[var(--ink-light)]">
                   {n > 0 ? `${n} claims` : "ingest pending"}
                 </span>
               </Link>
@@ -74,9 +74,9 @@ export default async function ManifestosPage() {
         })}
       </ul>
 
-      <footer className="mt-12 border-t-2 border-[var(--rule)] pt-4 pb-8 text-center">
-        <p className="font-mono text-[8px] uppercase tracking-[0.3em] text-[var(--ink-faint)]">
-          {BRAND_NAME} &bull; the claim ledger &bull; quotes are verbatim from
+      <footer className="mt-10 pb-8 text-center">
+        <p className="text-[12px] text-[var(--ink-faint)]">
+          {BRAND_NAME} &middot; the claim ledger &middot; quotes are verbatim from
           the published documents
         </p>
       </footer>

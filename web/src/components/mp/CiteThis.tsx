@@ -26,18 +26,18 @@ export function CiteThis({ citation, permalink }: { citation: string; permalink:
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--accent-red)] underline decoration-1 underline-offset-2"
+        className="ctl px-3 py-1 text-[12px] text-[var(--ink-light)]"
       >
         Cite this
       </button>
       {open && (
-        <div className="mt-2 border border-[var(--rule-light)] p-3">
-          <p className="select-all break-words font-body-serif text-sm leading-relaxed text-[var(--ink)]">{citation}</p>
-          <div className="mt-2 flex flex-wrap gap-4 font-mono text-[10px] uppercase tracking-[0.2em]">
-            <button type="button" onClick={copy} className="text-[var(--accent-red)] underline decoration-1 underline-offset-2">
+        <div className="mt-2 rounded-xl bg-[var(--paper-tint)] p-3">
+          <p className="select-all break-words text-sm leading-relaxed text-[var(--ink)]">{citation}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px]">
+            <button type="button" onClick={copy} className="rounded-full bg-[var(--ink)] px-3 py-1 font-medium text-[var(--paper)] transition-shadow hover:shadow-[var(--shadow-2)]">
               {copied ? "Copied" : "Copy"}
             </button>
-            <a href={permalink} className="text-[var(--accent-red)] underline decoration-1 underline-offset-2">
+            <a href={permalink} className="ctl px-3 py-1 text-[var(--ink-light)]">
               Permalink
             </a>
           </div>
