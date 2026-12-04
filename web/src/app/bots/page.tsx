@@ -355,14 +355,14 @@ export default function BotsPage() {
   return (
     <div>
       {/* ── Header ───────────────────────────────────────── */}
-      <div className="mb-4 pb-4">
-        <h1 className="font-headline text-3xl text-[var(--ink)]">
+      <div className="mb-5">
+        <h1 className="news-label text-[28px] leading-tight text-[var(--ink)] sm:text-[34px]">
           Bot Telemetry
         </h1>
-        <p className="mt-1 font-body-serif text-sm italic text-[var(--ink-light)]">
+        <p className="mt-1 text-sm leading-normal text-[var(--ink-light)]">
           Live swarm console, token scanner output, and inter-agent message telemetry.
         </p>
-        <div className="mt-2 flex items-center gap-3">
+        <div className="mt-2 flex flex-wrap items-center gap-3">
           <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
             Last refresh:{" "}
             {lastRefresh ? new Date(lastRefresh).toLocaleTimeString() : "..."}
@@ -375,7 +375,7 @@ export default function BotsPage() {
               void refresh(true);
             }}
             disabled={loading}
-            className="font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-faint)] underline hover:text-[var(--ink)] disabled:opacity-40"
+            className="ctl px-3 py-1 font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-light)] disabled:opacity-40"
           >
             {loading ? "Polling..." : "Refresh Now"}
           </button>
@@ -386,15 +386,17 @@ export default function BotsPage() {
       <HealthStrip dots={healthDots} sentence={statusSentence} />
 
       {/* ── Tab Switcher ────────────────────────────────── */}
-      <div className="mb-4 flex gap-0">
+      <div className="mb-4 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]" role="tablist">
         {(["overview", "console", "agents", "scanner", "bus", "logs"] as const).map((tab) => (
           <button
             key={tab}
+            role="tab"
+            aria-selected={activeTab === tab}
             onClick={() => setActiveTab(tab)}
-            className={`px-4 py-2 font-mono text-[10px] uppercase tracking-[0.15em] transition-colors ${
+            className={`h-8 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[12px] transition-colors ${
               activeTab === tab
-                ? "border-b-2 border-[var(--rule)] font-bold text-[var(--ink)]"
-                : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
+                ? "bg-[var(--ink)] text-[var(--paper)]"
+                : "ctl text-[var(--ink-light)]"
             }`}
           >
             {tab === "overview" && "Overview"}
@@ -425,7 +427,7 @@ export default function BotsPage() {
       {activeTab === "agents" && (
         <div className="space-y-4">
           {agents.length === 0 && (
-            <p className="font-mono text-[10px] text-[var(--ink-faint)]">
+            <p className="card card-pad font-mono text-[10px] text-[var(--ink-faint)]">
               No agents registered.
             </p>
           )}
@@ -439,9 +441,9 @@ export default function BotsPage() {
       {activeTab === "scanner" && (
         <div>
           <ScannerStatsBar stats={scannerStats} />
-          <div className="mt-4 space-y-0">
+          <div className="card mt-3">
             {launches.length === 0 ? (
-              <p className="font-mono text-[10px] text-[var(--ink-faint)]">
+              <p className="card-pad font-mono text-[10px] text-[var(--ink-faint)]">
                 No launches visible yet. In worker mode this page reads persisted Base launch data
                 from the indexer. Refresh Now will trigger a DexScreener-backed backend sync if
                 the store is empty.
@@ -459,11 +461,11 @@ export default function BotsPage() {
       {activeTab === "bus" && (
         <div>
           {busMessages.length === 0 ? (
-            <p className="font-mono text-[10px] text-[var(--ink-faint)]">
+            <p className="card card-pad font-mono text-[10px] text-[var(--ink-faint)]">
               No messages on the bus yet.
             </p>
           ) : (
-            <div className="space-y-0">
+            <div className="card">
               {busMessages.map((msg) => (
                 <BusMessageRow key={msg.id} message={msg} />
               ))}
@@ -600,19 +602,12 @@ function deriveStatusSentence({
 // ─── Health Strip ────────────────────────────────────────────────────────────
 
 function HealthStrip({ dots, sentence }: { dots: HealthDot[]; sentence: string }) {
-  const dotColor: Record<DotStatus, string> = {
-    green: "text-[#2d6a2e]",
-    amber: "text-[#b8860b]",
-    red: "text-[var(--accent-red)]",
-    unknown: "text-[var(--ink-faint)]",
-  };
-
   return (
-    <div className="mb-4 bg-[var(--bg-alt)] px-4 py-3 rounded-xl">
+    <div className="card mb-4 px-4 py-3">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
         {dots.map((dot) => (
           <div key={dot.label} className="flex items-center gap-1.5" title={dot.detail}>
-            <span className={`text-base leading-none ${dotColor[dot.status]}`}>●</span>
+            <StatusMark status={dot.status} className="text-base" />
             <span className="font-mono text-[9px] uppercase tracking-[0.15em] text-[var(--ink)]">
               {dot.label}
             </span>
@@ -638,7 +633,7 @@ function OverviewPanel({
   nowMs: number;
 }) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Trader card */}
       <TraderCard metricsV2={metricsV2} consoleState={consoleState} agents={agents} nowMs={nowMs} />
 
@@ -695,11 +690,11 @@ function TraderCard({
   );
 
   return (
-    <div className="p-4 bg-[var(--paper-tint)] rounded-xl">
+    <div className="card card-pad">
       <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
         Trader
         {dryRun && (
-          <span className="ml-2 text-[#b8860b]">DRY RUN</span>
+          <span className="ml-2 text-[var(--ink-light)]">DRY RUN</span>
         )}
       </p>
       <h2 className="mt-1 font-headline text-2xl text-[var(--ink)]">
@@ -708,7 +703,7 @@ function TraderCard({
           : "HL Perps Trader"}
       </h2>
 
-      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="mt-3 grid grid-cols-2 gap-3 @2xl:grid-cols-4">
         <OverviewMetric label="Balance" value={balance} />
         <OverviewMetric
           label="Open Positions"
@@ -725,8 +720,8 @@ function TraderCard({
             realizedPnl == null
               ? undefined
               : realizedPnl >= 0
-                ? "text-[#2d6a2e]"
-                : "text-[var(--accent-red)]"
+                ? "text-[var(--ink)]"
+                : "text-[var(--ink-light)]"
           }
         />
         <OverviewMetric
@@ -740,18 +735,18 @@ function TraderCard({
             unrealizedPnl == null
               ? undefined
               : unrealizedPnl >= 0
-                ? "text-[#2d6a2e]"
-                : "text-[var(--accent-red)]"
+                ? "text-[var(--ink)]"
+                : "text-[var(--ink-light)]"
           }
         />
       </div>
 
       {/* Last cycle */}
-      <div className="mt-3 pt-2">
+      <div className="mt-3">
         <p className="font-mono text-[8px] text-[var(--ink-faint)]">
           Last cycle:{" "}
           {lastCycle == null ? (
-            <span className="text-[#b8860b]">no cycle recorded</span>
+            <span className="text-[var(--ink-light)]">no cycle recorded</span>
           ) : (
             <span className="text-[var(--ink-light)]">
               {cycleSinceMs != null ? `${formatDurationMs(cycleSinceMs)} ago` : "—"}
@@ -762,7 +757,7 @@ function TraderCard({
         </p>
         {workerAgent && (
           <p className="mt-0.5 font-mono text-[8px] text-[var(--ink-faint)]">
-            Worker: <span className={workerAgent.status === "running" ? "text-[#2d6a2e]" : "text-[var(--accent-red)]"}>{workerAgent.status}</span>
+            Worker: <span className={workerAgent.status === "running" ? "text-[var(--ink)]" : "text-[var(--ink-light)]"}>{workerAgent.status}</span>
             {workerAgent.lastActivityAt && (
               <> · last active {timeSince(workerAgent.lastActivityAt)} ago</>
             )}
@@ -783,11 +778,11 @@ function OverviewMetric({
   valueClass?: string;
 }) {
   return (
-    <div className="p-2 bg-[var(--paper-tint)] rounded-xl">
+    <div className="rounded-xl bg-[var(--paper-tint)] p-3">
       <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
         {label}
       </p>
-      <p className={`mt-0.5 font-headline text-xl text-[var(--ink)] ${valueClass ?? ""}`}>
+      <p className={`mt-1 font-headline text-[26px] leading-none text-[var(--ink)] ${valueClass ?? ""}`}>
         {value}
       </p>
     </div>
@@ -800,10 +795,13 @@ function OpenPositionsTable({ metricsV2 }: { metricsV2: MetricsV2Response | null
   const open = metricsV2?.performance?.open ?? [];
   const fullAccess = metricsV2?.access?.fullAccess ?? false;
 
+  // Nothing to show (no access, or no positions): hide the panel.
+  if (!fullAccess || open.length === 0) return null;
+
   return (
-    <div className="bg-[var(--paper-tint)] rounded-xl">
-      <div className="flex items-baseline justify-between px-4 py-2">
-        <h3 className="font-mono text-[10px] uppercase tracking-[0.15em] text-[var(--ink)]">
+    <div className="card">
+      <div className="flex items-baseline justify-between px-4 pb-1 pt-3">
+        <h3 className="news-label text-[17px] text-[var(--ink)]">
           Open Positions
         </h3>
         <span className="font-mono text-[8px] text-[var(--ink-faint)]">
@@ -827,7 +825,7 @@ function OpenPositionsTable({ metricsV2 }: { metricsV2: MetricsV2Response | null
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="">
+              <tr>
                 {["Coin", "Side", "Entry", "Current", "Unreal PnL", "Notional", "Age", "Signal"].map((h) => (
                   <th
                     key={h}
@@ -842,20 +840,20 @@ function OpenPositionsTable({ metricsV2 }: { metricsV2: MetricsV2Response | null
               {open.map((row) => {
                 const pnl = row.unrealizedPnlUsd;
                 const pnlColor = pnl > 0
-                  ? "text-[#2d6a2e]"
+                  ? "text-[var(--ink)]"
                   : pnl < 0
-                    ? "text-[var(--accent-red)]"
+                    ? "text-[var(--ink-light)]"
                     : "text-[var(--ink-faint)]";
                 const age = timeSince(row.position.openedAt);
                 return (
                   <tr
                     key={row.position.id}
-                    className=""
+                    className="transition-colors hover:bg-[var(--paper-tint)]"
                   >
                     <td className="px-3 py-1.5 font-mono text-[10px] font-bold text-[var(--ink)]">
                       {row.position.marketSymbol}
                     </td>
-                    <td className={`px-3 py-1.5 font-mono text-[9px] uppercase ${row.position.direction === "long" ? "text-[#2d6a2e]" : "text-[var(--accent-red)]"}`}>
+                    <td className={`px-3 py-1.5 font-mono text-[9px] uppercase ${row.position.direction === "long" ? "text-[var(--ink)]" : "text-[var(--ink-light)]"}`}>
                       {row.position.direction}
                       {row.position.leverage ? ` ${row.position.leverage}x` : ""}
                     </td>
@@ -975,41 +973,28 @@ function SignalPipelineFlow({ consoleState, nowMs }: { consoleState: SwarmConsol
     },
   ];
 
-  const dotColor: Record<DotStatus, string> = {
-    green: "text-[#2d6a2e]",
-    amber: "text-[#b8860b]",
-    red: "text-[var(--accent-red)]",
-    unknown: "text-[var(--ink-faint)]",
-  };
-  const stageBorder: Record<DotStatus, string> = {
-    green: "border-[#2d6a2e]/40",
-    amber: "border-[#b8860b]/40",
-    red: "",
-    unknown: "",
-  };
-
   return (
-    <div className="p-4 bg-[var(--paper-tint)] rounded-xl">
+    <div className="card card-pad">
       <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
         Signal Pipeline
       </p>
       <h3 className="mt-1 font-headline text-2xl text-[var(--ink)]">
         Pipeline Health
       </h3>
-      <div className="mt-3 flex flex-wrap items-center gap-0">
+      <div className="mt-3 flex flex-wrap items-center gap-y-2">
         {stages.map((stage, i) => (
           <div key={stage.label} className="flex items-center">
             <div
-              className={`bg-[var(--paper-tint)] rounded-xl ${stageBorder[stage.status]} px-3 py-2 min-w-[100px]`}
+              className="min-w-[100px] rounded-xl bg-[var(--paper-tint)] px-3 py-2"
               title={stage.lastRun ? `Last: ${stage.lastRun}` : undefined}
             >
               <div className="flex items-center gap-1">
-                <span className={`text-[10px] leading-none ${dotColor[stage.status]}`}>●</span>
+                <StatusMark status={stage.status} className="text-[10px]" />
                 <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--ink)]">
                   {stage.label}
                 </span>
               </div>
-              <p className={`mt-0.5 font-mono text-[8px] ${stage.status === "red" ? "text-[var(--accent-red)]" : "text-[var(--ink-faint)]"}`}>
+              <p className={`mt-0.5 font-mono text-[8px] ${stage.status === "red" ? "font-bold text-[var(--ink)]" : "text-[var(--ink-faint)]"}`}>
                 {stage.detail}
               </p>
               {stage.lastRun && (
@@ -1031,10 +1016,13 @@ function SignalPipelineFlow({ consoleState, nowMs }: { consoleState: SwarmConsol
 function RecentDecisions({ consoleState }: { consoleState: SwarmConsoleState | null }) {
   const decisions = consoleState?.trader?.decisions?.slice(0, 10) ?? [];
 
+  // No decisions (or no operator access): hide the panel.
+  if (decisions.length === 0) return null;
+
   return (
-    <div className="bg-[var(--paper-tint)] rounded-xl">
-      <div className="flex items-baseline justify-between px-4 py-2">
-        <h3 className="font-mono text-[10px] uppercase tracking-[0.15em] text-[var(--ink)]">
+    <div className="card">
+      <div className="flex items-baseline justify-between px-4 pb-1 pt-3">
+        <h3 className="news-label text-[17px] text-[var(--ink)]">
           Recent Decisions
         </h3>
         <span className="font-mono text-[8px] text-[var(--ink-faint)]">
@@ -1051,7 +1039,7 @@ function RecentDecisions({ consoleState }: { consoleState: SwarmConsoleState | n
           {decisions.map((d) => (
             <div
               key={d.id}
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 px-4 py-2"
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 px-4 py-2 transition-colors hover:bg-[var(--paper-tint)]"
             >
               <div className="min-w-0">
                 <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--ink)]">
@@ -1071,8 +1059,8 @@ function RecentDecisions({ consoleState }: { consoleState: SwarmConsoleState | n
                     d.pnlUsd == null
                       ? "text-[var(--ink-faint)]"
                       : d.pnlUsd >= 0
-                        ? "text-[#2d6a2e]"
-                        : "text-[var(--accent-red)]"
+                        ? "text-[var(--ink)]"
+                        : "text-[var(--ink-light)]"
                   }`}
                 >
                   {d.pnlUsd == null
@@ -1095,7 +1083,7 @@ function RecentDecisions({ consoleState }: { consoleState: SwarmConsoleState | n
 function SwarmConsolePanel({ state }: { state: SwarmConsoleState | null }) {
   if (!state) {
     return (
-      <div className="p-4 space-y-2 bg-[var(--paper-tint)] rounded-xl">
+      <div className="card card-pad space-y-2">
         <p className="font-mono text-[10px] text-[var(--ink-faint)]">
           Console aggregate view is gated on operator access — sign in with an operator
           wallet (or hit <span className="font-mono">/api/agents/console</span> with a bearer
@@ -1251,8 +1239,8 @@ function SwarmConsolePanel({ state }: { state: SwarmConsoleState | null }) {
                         decision.pnlUsd == null
                           ? "text-[var(--ink-faint)]"
                           : decision.pnlUsd >= 0
-                            ? "text-[#2d6a2e]"
-                            : "text-[var(--accent-red)]"
+                            ? "text-[var(--ink)]"
+                            : "text-[var(--ink-light)]"
                       }`}
                     >
                       {decision.pnlUsd == null
@@ -1282,7 +1270,7 @@ function SwarmConsolePanel({ state }: { state: SwarmConsoleState | null }) {
                     </p>
                     <p
                       className={`font-mono text-[8px] uppercase tracking-[0.15em] ${
-                        budget.allowed ? "text-[#2d6a2e]" : "text-[var(--accent-red)]"
+                        budget.allowed ? "text-[var(--ink)]" : "text-[var(--ink-light)]"
                       }`}
                     >
                       {budget.allowed ? "allowed" : "blocked"}
@@ -1292,9 +1280,9 @@ function SwarmConsolePanel({ state }: { state: SwarmConsoleState | null }) {
                     Spend ${spend.toFixed(2)}
                     {cap != null ? ` / $${cap.toFixed(2)}` : " / no provider cap"}
                   </p>
-                  <div className="mt-1 h-1.5 bg-[var(--skel)]">
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[var(--paper-dark)]">
                     <div
-                      className={`h-full ${budget.allowed ? "bg-[var(--ink)]" : "bg-[var(--accent-red)]"}`}
+                      className={`h-full ${budget.allowed ? "bg-[var(--ink)]" : "bg-[var(--ink-faint)]"}`}
                       style={{ width: `${Math.max(4, ratio * 100)}%` }}
                     />
                   </div>
@@ -1323,7 +1311,7 @@ function SwarmConsolePanel({ state }: { state: SwarmConsoleState | null }) {
 
 function AgentCard({ agent }: { agent: AgentSnapshot }) {
   return (
-    <div className="p-4 bg-[var(--paper-tint)] rounded-xl">
+    <div className="card card-pad">
       {/* Header */}
       <div className="flex items-start justify-between">
         <div>
@@ -1366,7 +1354,7 @@ function AgentCard({ agent }: { agent: AgentSnapshot }) {
       {/* Errors */}
       {agent.errors.length > 0 && (
         <div className="mt-3 pt-2">
-          <span className="font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--accent-red)]">
+          <span className="font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--ink-light)]">
             Recent Errors
           </span>
           {agent.errors.map((err, i) => (
@@ -1402,13 +1390,13 @@ function ScannerStatsBar({ stats }: { stats: Record<string, number> }) {
   if (Object.keys(stats).length === 0) return null;
 
   return (
-    <div className="flex flex-wrap gap-6 p-3 bg-[var(--paper-tint)] rounded-xl">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {Object.entries(stats).map(([key, val]) => (
-        <div key={key} className="flex flex-col">
+        <div key={key} className="card card-pad flex flex-col">
           <span className="font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
             {formatStatKey(key)}
           </span>
-          <span className="font-headline text-lg text-[var(--ink)]">
+          <span className="mt-1 font-headline text-[26px] leading-none text-[var(--ink)]">
             {formatStatValue(key, val)}
           </span>
         </div>
@@ -1431,7 +1419,7 @@ function LaunchRow({ launch }: { launch: TokenLaunch }) {
   const age = timeSince(launch.discoveredAt * 1000);
 
   return (
-    <div className="">
+    <div>
       <button
         onClick={() => setExpanded(!expanded)}
         className="flex w-full items-center gap-3 px-2 py-2.5 text-left hover:bg-[var(--paper-tint)]"
@@ -1441,7 +1429,7 @@ function LaunchRow({ launch }: { launch: TokenLaunch }) {
           <span
             className={`font-headline text-lg ${
               launch.score >= 50
-                ? "text-[#2d6a2e]"
+                ? "text-[var(--ink)]"
                 : launch.score >= 20
                 ? "text-[var(--ink)]"
                 : "text-[var(--ink-faint)]"
@@ -1489,7 +1477,7 @@ function LaunchRow({ launch }: { launch: TokenLaunch }) {
                   &middot;{" "}
                   <span
                     className={
-                      change24 >= 0 ? "text-[#2d6a2e]" : "text-[var(--accent-red)]"
+                      change24 >= 0 ? "text-[var(--ink)]" : "text-[var(--ink-light)]"
                     }
                   >
                     {change24 >= 0 ? "+" : ""}
@@ -1620,7 +1608,7 @@ function BusMessageRow({ message }: { message: BusMessage }) {
   const bridgeTrusted = Boolean(message.meta?.bridge?.trusted);
 
   return (
-    <div className="">
+    <div>
       <button
         onClick={() => setExpanded(!expanded)}
         className="flex w-full items-center gap-3 px-2 py-2 text-left hover:bg-[var(--paper-tint)]"
@@ -1632,7 +1620,7 @@ function BusMessageRow({ message }: { message: BusMessage }) {
           {message.from} &rarr; {message.to}
         </span>
         {message.meta?.humanPrompt && (
-          <span className="font-mono text-[8px] text-[#2d6a2e]">
+          <span className="font-mono text-[8px] text-[var(--ink)]">
             sender {senderLabel ?? "unknown"}
           </span>
         )}
@@ -1642,7 +1630,7 @@ function BusMessageRow({ message }: { message: BusMessage }) {
         {bridgeVerified && (
           <span
             className={`font-mono text-[8px] ${
-              bridgeTrusted ? "text-[#2d6a2e]" : "text-[#b8860b]"
+              bridgeTrusted ? "text-[var(--ink)]" : "text-[var(--ink-light)]"
             }`}
           >
             {bridgeTrusted ? "trusted signer" : "verified signer"} {bridgeSigner ?? ""}
@@ -1727,18 +1715,30 @@ function BusMessageRow({ message }: { message: BusMessage }) {
 
 // ─── Tiny Components ────────────────────────────────────────────────────────
 
+/** Status as a shape in one ink (brand: no red/green): ● ok, ◐ degraded, ○ down, · unknown. */
+function StatusMark({ status, className = "" }: { status: DotStatus; className?: string }) {
+  const mark: Record<DotStatus, string> = { green: "●", amber: "◐", red: "○", unknown: "·" };
+  const label: Record<DotStatus, string> = { green: "OK", amber: "Degraded", red: "Down", unknown: "Unknown" };
+  return (
+    <span className={`leading-none text-[var(--ink)] ${className}`} role="img" aria-label={label[status]}>
+      {mark[status]}
+    </span>
+  );
+}
+
 function StatusPill({ status }: { status: string }) {
+  // Plain small text in one ink (brand: no badges, no red/green meaning).
   const colors: Record<string, string> = {
-    running: "bg-[#2d6a2e] text-[#e8f5e9]",
-    idle: "bg-[var(--skel)] text-[var(--ink-faint)]",
-    starting: "bg-[#b8860b] text-[#fff8dc]",
-    stopping: "bg-[#b8860b] text-[#fff8dc]",
-    error: "bg-[var(--accent-red)] text-white",
+    running: "text-[var(--ink)]",
+    idle: "text-[var(--ink-faint)]",
+    starting: "text-[var(--ink-light)]",
+    stopping: "text-[var(--ink-light)]",
+    error: "font-bold text-[var(--ink)]",
   };
 
   return (
     <span
-      className={`rounded-sm px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.2em] ${
+      className={`font-mono text-[9px] uppercase tracking-[0.2em] ${
         colors[status] ?? colors.idle
       }`}
     >
@@ -1757,11 +1757,11 @@ function ConsoleMetricCard({
   detail: string;
 }) {
   return (
-    <div className="p-3 bg-[var(--paper-tint)] rounded-xl">
+    <div className="card card-pad">
       <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
         {label}
       </p>
-      <p className="mt-1 font-headline text-2xl text-[var(--ink)]">{value}</p>
+      <p className="mt-1 font-headline text-[28px] leading-none text-[var(--ink)]">{value}</p>
       <p className="mt-1 font-mono text-[8px] text-[var(--ink-faint)]">{detail}</p>
     </div>
   );
@@ -1777,7 +1777,7 @@ function ConsolePanel({
   children: React.ReactNode;
 }) {
   return (
-    <div className="p-4 bg-[var(--paper-tint)] rounded-xl">
+    <div className="card card-pad">
       <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
         {eyebrow}
       </p>

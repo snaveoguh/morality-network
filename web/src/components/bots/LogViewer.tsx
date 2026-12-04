@@ -94,17 +94,17 @@ export function LogViewer() {
   return (
     <div className="space-y-3">
       {/* ── Toolbar ───────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center gap-3 p-2 bg-[var(--paper-tint)] rounded-xl">
+      <div className="card flex flex-wrap items-center gap-3 px-3 py-2">
         <span
           className={`font-mono text-[9px] uppercase tracking-[0.2em] ${
             status === "live"
-              ? "text-[#2d6a2e]"
+              ? "text-[var(--ink)]"
               : status === "connecting"
                 ? "text-[var(--ink-faint)]"
-                : "text-[var(--accent-red)]"
+                : "font-bold text-[var(--ink-light)]"
           }`}
         >
-          ● {status}
+          {status === "live" ? "●" : "○"} {status}
         </span>
 
         <div className="flex items-center gap-1">
@@ -112,10 +112,11 @@ export function LogViewer() {
             <button
               key={f.id}
               onClick={() => setLevelFilter(f.id)}
-              className={`px-2 py-1 font-mono text-[9px] uppercase tracking-[0.15em] ${
+              aria-pressed={levelFilter === f.id}
+              className={`rounded-full px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.15em] ${
                 levelFilter === f.id
                   ? "bg-[var(--ink)] text-[var(--paper)]"
-                  : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
+                  : "ctl text-[var(--ink-light)]"
               }`}
             >
               {f.label}
@@ -138,10 +139,11 @@ export function LogViewer() {
 
         <button
           onClick={() => setPaused((p) => !p)}
-          className={`px-2 py-1 font-mono text-[9px] uppercase tracking-[0.15em] ${
+          aria-pressed={paused}
+          className={`rounded-full px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.15em] ${
             paused
-              ? "bg-[var(--accent-red)] text-white"
-              : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
+              ? "bg-[var(--ink)] text-[var(--paper)]"
+              : "ctl text-[var(--ink-light)]"
           }`}
         >
           {paused ? "Paused" : "Pause"}
@@ -159,7 +161,7 @@ export function LogViewer() {
 
         <button
           onClick={() => setEntries([])}
-          className="ml-auto px-2 py-1 font-mono text-[9px] uppercase tracking-[0.15em] text-[var(--ink-faint)] underline hover:text-[var(--ink)]"
+          className="ctl ml-auto px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.15em] text-[var(--ink-light)]"
         >
           Clear
         </button>
@@ -172,7 +174,7 @@ export function LogViewer() {
       {/* ── Log lines ─────────────────────────────────────── */}
       <div
         ref={scrollRef}
-        className="h-[60vh] overflow-y-auto p-2 font-mono text-[10px] leading-relaxed bg-[var(--paper-tint)] rounded-xl"
+        className="card h-[60vh] overflow-y-auto p-3 font-mono text-[10px] leading-relaxed"
       >
         {filtered.length === 0 ? (
           <p className="text-[var(--ink-faint)]">
@@ -197,9 +199,9 @@ function LogLine({ entry }: { entry: AgentLogEntry }) {
 
   const levelColor =
     entry.level === "error"
-      ? "text-[var(--accent-red)]"
+      ? "font-bold text-[var(--ink)]"
       : entry.level === "warn"
-        ? "text-[#b8860b]"
+        ? "text-[var(--ink)]"
         : entry.level === "debug"
           ? "text-[var(--ink-faint)]"
           : "text-[var(--ink-light)]";
@@ -220,7 +222,7 @@ function LogLine({ entry }: { entry: AgentLogEntry }) {
         >
           {entry.level}
         </span>
-        <span className="flex-shrink-0 text-[#6E9EF5]">{entry.source}</span>
+        <span className="flex-shrink-0 text-[var(--ink-faint)]">{entry.source}</span>
         <span className={`break-all ${levelColor}`}>{entry.message}</span>
         {hasMeta && (
           <span className="ml-auto flex-shrink-0 text-[var(--ink-faint)]">
@@ -229,7 +231,7 @@ function LogLine({ entry }: { entry: AgentLogEntry }) {
         )}
       </div>
       {expanded && hasMeta && (
-        <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-all bg-[var(--paper-tint)] p-2 text-[9px] text-[var(--ink-light)]">
+        <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-[var(--paper-tint)] p-2 text-[9px] text-[var(--ink-light)]">
           {JSON.stringify(entry.meta, null, 2)}
         </pre>
       )}

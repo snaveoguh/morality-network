@@ -27,7 +27,7 @@ export function NotificationPanel() {
       />
 
       {/* Panel */}
-      <div className="fixed bottom-28 right-4 z-50 w-80 shadow-xl lg:bottom-28 lg:right-4 max-lg:inset-x-4 max-lg:bottom-[calc(80px+env(safe-area-inset-bottom))] max-lg:w-auto bg-[var(--paper-tint)] rounded-xl">
+      <div className="fixed bottom-28 right-4 z-50 glass w-80 rounded-[var(--radius-card)] lg:bottom-28 lg:right-4 max-lg:inset-x-4 max-lg:bottom-[calc(80px+env(safe-area-inset-bottom))] max-lg:w-auto">
         {/* Header */}
         <div className="flex items-center justify-between px-3 py-2">
           <span className="font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-[var(--ink)]">
@@ -62,7 +62,7 @@ export function NotificationPanel() {
             history.map((n) => (
               <div
                 key={n.id}
-                className="flex gap-2 px-3 py-2"
+                className="flex gap-2 px-3 py-2 transition-colors hover:bg-[var(--paper-tint)]"
               >
                 <span className="mt-0.5 shrink-0 font-mono text-[10px] text-[var(--ink-light)]">
                   {TYPE_ICONS[n.type] ?? "•"}

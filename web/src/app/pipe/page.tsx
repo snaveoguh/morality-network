@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useRef, useMemo } from "react";
+import { useEffect, useState, useCallback, useRef, useMemo, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { createReconnectingEventSource } from "@/lib/sse";
 
@@ -265,182 +265,149 @@ export default function PipePage() {
   );
 
   return (
-    <div className="min-h-screen bg-[var(--paper)]">
-      {/* ─── Top Metrics Strip ─── */}
-      <div className="bg-[var(--paper-dark)]">
-        <div className="mx-auto flex max-w-[1600px] items-center justify-between px-4 py-1.5">
-          <div className="flex items-center gap-2">
-            <PulseIndicator />
-            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--ink)]">
-              Pipe
-            </span>
-            <span className="font-mono text-[7px] uppercase tracking-[0.16em] text-[var(--ink-faint)]">
-              {isLive ? "Live" : "Dry Run"}
-            </span>
-          </div>
-          <div className="flex items-center gap-4">
-            <MetricPill label="P&L" value={`${totalPnl >= 0 ? "+" : ""}$${totalPnl.toFixed(2)}`} color={totalPnl >= 0 ? "green" : "red"} />
-            <MetricPill label="Trades" value={String(totalTrades)} />
-            <MetricPill label="Win" value={`${(winRate * 100).toFixed(0)}%`} color={winRate >= 0.5 ? "green" : "red"} />
-            <MetricPill label="Open" value={String(openCount)} />
-            <MetricPill label="Agents" value={String(agents.length)} />
-            <MetricPill label="Signals" value={String(signals.length)} />
-            <MetricPill label="Feeds" value={String(feed.length)} />
-            <span className="font-mono text-[7px] text-[var(--ink-faint)]">
-              {new Date(lastUpdate).toLocaleTimeString()}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* ─── Equity Curve + Globe ─── */}
-      <div className="">
-        <div className="mx-auto max-w-[1600px] px-4 py-2">
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            {/* Left: Equity info + chart */}
-            <div className="lg:col-span-2">
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
-                    Net Equity // {isLive ? "Live Session" : "Paper"}
-                  </span>
-                  <div className="mt-0.5 font-mono text-2xl font-bold" style={{ color: totalPnl >= 0 ? "var(--accent-green)" : "var(--accent-red)" }}>
-                    {totalPnl >= 0 ? "+" : ""}${totalPnl.toFixed(2)}
-                  </div>
-                  <div className="font-mono text-[8px] text-[var(--ink-faint)]">
-                    {totalTrades} trades &middot; Account ${accountValue.toFixed(2)}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={refresh}
-                  className="px-3 py-1 font-mono text-[8px] uppercase tracking-[0.16em] text-[var(--ink-faint)] transition-colors hover:text-[var(--ink)] ctl"
-                >
-                  Refresh
-                </button>
-              </div>
-              <div className="mt-2 h-[180px]">
-                <EquityCurve data={equityHistory} />
-              </div>
+    <div className="min-h-screen">
+      <div className="mx-auto max-w-[1600px] space-y-3 px-4 py-6">
+        {/* ─── Header ─── */}
+        <header className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <PulseIndicator />
+              <h1 className="news-label text-[28px] leading-tight text-[var(--ink)] sm:text-[34px]">Pipe</h1>
+              <span className="text-[12px] text-[var(--ink-faint)]">{isLive ? "Live" : "Dry Run"}</span>
             </div>
+            <p className="mt-1 text-sm leading-normal text-[var(--ink-light)]">
+              Updated {new Date(lastUpdate).toLocaleTimeString()}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={refresh}
+            className="ctl h-8 rounded-full px-3.5 text-[12px] text-[var(--ink-light)] transition-colors hover:text-[var(--ink)]"
+          >
+            Refresh
+          </button>
+        </header>
 
-            {/* Right: 3D News Globe */}
-            <div className="hidden lg:block">
-              <div className="font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--ink-faint)] mb-1">
-                Source Activity
-              </div>
-              <div className="h-[200px]">
-                <NewsGlobe activeSources={activeSources} />
-              </div>
+        {/* ─── Metric tiles ─── */}
+        <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+          <MetricPill label="P&L" value={`${totalPnl >= 0 ? "+" : ""}$${totalPnl.toFixed(2)}`} />
+          <MetricPill label="Trades" value={String(totalTrades)} />
+          <MetricPill label="Win" value={`${(winRate * 100).toFixed(0)}%`} />
+          <MetricPill label="Open" value={String(openCount)} />
+          <MetricPill label="Agents" value={String(agents.length)} />
+          <MetricPill label="Signals" value={String(signals.length)} />
+          <MetricPill label="Feeds" value={String(feed.length)} />
+        </div>
+
+        {/* ─── Equity Curve + Globe ─── */}
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+          <section className="card card-pad lg:col-span-2">
+            <div className="text-[12px] text-[var(--ink-faint)]">
+              Net Equity · {isLive ? "Live Session" : "Paper"}
             </div>
-          </div>
-        </div>
-      </div>
+            <div className="mt-1 font-mono text-[40px] font-bold leading-none text-[var(--ink)]">
+              {totalPnl >= 0 ? "+" : ""}${totalPnl.toFixed(2)}
+            </div>
+            <div className="mt-1 text-[12px] text-[var(--ink-faint)]">
+              {totalTrades} trades &middot; Account ${accountValue.toFixed(2)}
+            </div>
+            <div className="mt-3 h-[180px]">
+              <EquityCurve data={equityHistory} />
+            </div>
+          </section>
 
-      {/* ─── 3-Column Dashboard ─── */}
-      <div className="mx-auto grid max-w-[1600px] grid-cols-1 gap-0 lg:grid-cols-3">
-        {/* Column 1: Scan Log */}
-        <div className="">
-          <PanelHeader title="Scan Log" subtitle={`${feed.length} items scanned`} />
-          <div className="h-[calc(100vh-380px)] overflow-y-auto px-3 py-2 space-y-1">
-            {feed.map((item, i) => (
-              <ScanLogEntry key={`${item.link}-${i}`} item={item} />
-            ))}
-            {events.length > 0 && (
-              <>
-                <div className="pt-2 mt-2">
-                  <div className="font-mono text-[7px] uppercase tracking-[0.2em] text-[var(--ink-faint)] mb-1">
-                    Agent Bus
-                  </div>
-                </div>
-                {events.slice(0, 15).map((ev) => (
-                  <BusEventEntry key={ev.id} event={ev} />
-                ))}
-              </>
-            )}
-          </div>
+          <section className="card card-pad hidden lg:block">
+            <h2 className="news-label text-[17px] text-[var(--ink)]">Source Activity</h2>
+            <div className="mt-2 h-[220px]">
+              <NewsGlobe activeSources={activeSources} />
+            </div>
+          </section>
         </div>
 
-        {/* Column 2: Signals + Narratives */}
-        <div className="">
-          <PanelHeader title="Edge Scanner" subtitle={`${signals.length} signals / ${clusters.length} clusters`} />
-          <div className="h-[calc(100vh-380px)] overflow-y-auto px-3 py-2 space-y-1">
-            {signals.map((sig, i) => (
-              <SignalEntry key={`sig-${i}`} signal={sig} />
-            ))}
-            {deliberations.length > 0 && (
-              <>
-                <div className="pt-2 mt-2">
-                  <div className="font-mono text-[7px] uppercase tracking-[0.2em] text-[var(--ink-faint)] mb-1">
-                    Council Deliberation
-                  </div>
-                </div>
-                {deliberations.map((d) => (
-                  <DeliberationCard key={d.id} deliberation={d} />
-                ))}
-              </>
-            )}
-            {clusters.length > 0 && (
-              <>
-                <div className="pt-2 mt-2">
-                  <div className="font-mono text-[7px] uppercase tracking-[0.2em] text-[var(--ink-faint)] mb-1">
-                    Emerging Narratives
-                  </div>
-                </div>
-                {clusters.map((cluster, i) => (
-                  <NarrativeEntry key={`cluster-${i}`} cluster={cluster} />
-                ))}
-              </>
-            )}
-            {signals.length === 0 && clusters.length === 0 && (
-              <EmptyState label="Scanning..." />
-            )}
-          </div>
-        </div>
+        {/* ─── 3-Column Dashboard ─── */}
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+          {/* Column 1: Scan Log */}
+          <section className="card">
+            <PanelHeader title="Scan Log" subtitle={`${feed.length} items scanned`} />
+            <div className="h-[calc(100vh-380px)] min-h-[320px] space-y-0.5 overflow-y-auto px-3 pb-3">
+              {feed.map((item, i) => (
+                <ScanLogEntry key={`${item.link}-${i}`} item={item} />
+              ))}
+              {feed.length === 0 && events.length === 0 && <EmptyState label="Scanning..." />}
+              {events.length > 0 && (
+                <>
+                  <SubHead>Agent Bus</SubHead>
+                  {events.slice(0, 15).map((ev) => (
+                    <BusEventEntry key={ev.id} event={ev} />
+                  ))}
+                </>
+              )}
+            </div>
+          </section>
 
-        {/* Column 3: Active Positions + Agents */}
-        <div>
-          <PanelHeader title="Active Positions" subtitle={`${openCount} open / $${unrealizedPnl.toFixed(2)} P&L`} />
-          <div className="h-[calc(100vh-380px)] overflow-y-auto px-3 py-2 space-y-1">
-            {openPositions.map((pos, i) => (
-              <PositionEntry key={`open-${i}`} position={pos} />
-            ))}
-            {openPositions.length === 0 && (
-              <div className="p-3 text-center bg-[var(--paper-tint)] rounded-xl">
-                <span className="font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+          {/* Column 2: Signals + Narratives */}
+          <section className="card">
+            <PanelHeader title="Edge Scanner" subtitle={`${signals.length} signals / ${clusters.length} clusters`} />
+            <div className="h-[calc(100vh-380px)] min-h-[320px] space-y-1 overflow-y-auto px-3 pb-3">
+              {signals.map((sig, i) => (
+                <SignalEntry key={`sig-${i}`} signal={sig} />
+              ))}
+              {deliberations.length > 0 && (
+                <>
+                  <SubHead>Council Deliberation</SubHead>
+                  {deliberations.map((d) => (
+                    <DeliberationCard key={d.id} deliberation={d} />
+                  ))}
+                </>
+              )}
+              {clusters.length > 0 && (
+                <>
+                  <SubHead>Emerging Narratives</SubHead>
+                  {clusters.map((cluster, i) => (
+                    <NarrativeEntry key={`cluster-${i}`} cluster={cluster} />
+                  ))}
+                </>
+              )}
+              {signals.length === 0 && clusters.length === 0 && (
+                <EmptyState label="Scanning..." />
+              )}
+            </div>
+          </section>
+
+          {/* Column 3: Active Positions + Agents */}
+          <section className="card">
+            <PanelHeader title="Active Positions" subtitle={`${openCount} open / $${unrealizedPnl.toFixed(2)} P&L`} />
+            <div className="h-[calc(100vh-380px)] min-h-[320px] space-y-1 overflow-y-auto px-3 pb-3">
+              {openPositions.map((pos, i) => (
+                <PositionEntry key={`open-${i}`} position={pos} />
+              ))}
+              {openPositions.length === 0 && (
+                <div className="rounded-xl bg-[var(--paper-tint)] p-3 text-center text-[12px] text-[var(--ink-faint)]">
                   Flat — Awaiting Signal Consensus
-                </span>
-              </div>
-            )}
-
-            {/* Closed trades */}
-            {closedPositions.length > 0 && (
-              <>
-                <div className="pt-2 mt-3">
-                  <div className="font-mono text-[7px] uppercase tracking-[0.2em] text-[var(--ink-faint)] mb-1">
-                    Recent Closed ({closedPositions.length})
-                  </div>
                 </div>
-                {closedPositions.slice(0, 10).map((row, i) => (
-                  <ClosedTradeEntry key={`closed-${i}`} trade={row} />
-                ))}
-              </>
-            )}
+              )}
 
-            {/* Agents strip */}
-            {agents.length > 0 && (
-              <>
-                <div className="pt-2 mt-3">
-                  <div className="font-mono text-[7px] uppercase tracking-[0.2em] text-[var(--ink-faint)] mb-1">
-                    Agents ({agents.length})
-                  </div>
-                </div>
-                {agents.map((agent) => (
-                  <AgentEntry key={agent.id} agent={agent} />
-                ))}
-              </>
-            )}
-          </div>
+              {/* Closed trades */}
+              {closedPositions.length > 0 && (
+                <>
+                  <SubHead>Recent Closed ({closedPositions.length})</SubHead>
+                  {closedPositions.slice(0, 10).map((row, i) => (
+                    <ClosedTradeEntry key={`closed-${i}`} trade={row} />
+                  ))}
+                </>
+              )}
+
+              {/* Agents strip */}
+              {agents.length > 0 && (
+                <>
+                  <SubHead>Agents ({agents.length})</SubHead>
+                  {agents.map((agent) => (
+                    <AgentEntry key={agent.id} agent={agent} />
+                  ))}
+                </>
+              )}
+            </div>
+          </section>
         </div>
       </div>
     </div>
@@ -449,47 +416,41 @@ export default function PipePage() {
 
 // ─── UI Components ───────────────────────────────────────────────────────────
 
-function MetricPill({ label, value, color }: { label: string; value: string; color?: "green" | "red" }) {
-  const colorClass =
-    color === "green" ? "text-[var(--accent-green)]" :
-    color === "red" ? "text-[var(--accent-red)]" :
-    "text-[var(--ink)]";
+function MetricPill({ label, value }: { label: string; value: string }) {
   return (
-    <div className="hidden sm:flex items-center gap-1">
-      <span className="font-mono text-[7px] uppercase tracking-[0.14em] text-[var(--ink-faint)]">{label}</span>
-      <span className={`font-mono text-[10px] font-bold ${colorClass}`}>{value}</span>
+    <div className="card px-3 py-2.5">
+      <div className="text-[11px] text-[var(--ink-faint)]">{label}</div>
+      <div className="mt-0.5 font-mono text-[20px] font-bold leading-tight text-[var(--ink)]">{value}</div>
     </div>
   );
 }
 
 function PulseIndicator() {
   return (
-    <span className="relative flex h-2 w-2">
-      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-500 opacity-75" />
-      <span className="relative inline-flex h-2 w-2 rounded-full bg-green-500" />
+    <span className="relative flex h-2 w-2" aria-hidden>
+      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--ink)] opacity-40" />
+      <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--ink)]" />
     </span>
   );
 }
 
 function PanelHeader({ title, subtitle }: { title: string; subtitle: string }) {
   return (
-    <div className="sticky top-9 z-10 bg-[var(--paper)] px-3 py-2">
-      <div className="flex items-center justify-between">
-        <span className="font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--ink)]">
-          {title}
-        </span>
-        <span className="font-mono text-[7px] uppercase tracking-[0.1em] text-[var(--ink-faint)]">
-          {subtitle}
-        </span>
-      </div>
+    <div className="flex items-baseline justify-between gap-2 px-3 pb-2 pt-3">
+      <h2 className="news-label text-[17px] text-[var(--ink)]">{title}</h2>
+      <span className="text-[11px] text-[var(--ink-faint)]">{subtitle}</span>
     </div>
   );
 }
 
+function SubHead({ children }: { children: ReactNode }) {
+  return <div className="pb-1 pt-4 text-[11px] font-medium text-[var(--ink-faint)]">{children}</div>;
+}
+
 function EmptyState({ label }: { label: string }) {
   return (
-    <div className="flex h-16 items-center justify-center">
-      <span className="font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">{label}</span>
+    <div className="flex h-16 items-center justify-center rounded-xl bg-[var(--paper-tint)]">
+      <span className="text-[12px] text-[var(--ink-faint)]">{label}</span>
     </div>
   );
 }
@@ -498,28 +459,23 @@ function EmptyState({ label }: { label: string }) {
 
 function ScanLogEntry({ item }: { item: FeedItem }) {
   const age = timeAgo(item.pubDate);
-  const catColor = item.category === "Crypto" ? "var(--accent-green)" : item.category === "Business" ? "var(--accent-amber)" : "var(--ink-faint)";
-  return (
-    <a href={item.link} target="_blank" rel="noopener noreferrer" className="flex items-start gap-2 py-0.5 transition-colors hover:bg-[var(--paper-dark)] -mx-1 px-1">
-      <span className="mt-0.5 font-mono text-[7px] uppercase" style={{ color: catColor }}>
+    return (
+    <a href={item.link} target="_blank" rel="noopener noreferrer" className="-mx-1.5 flex items-start gap-2 rounded-lg px-1.5 py-1 transition-colors hover:bg-[var(--paper-tint)]">
+      <span className="mt-0.5 w-8 shrink-0 font-mono text-[9px] uppercase text-[var(--ink-faint)]">
         {(item.category ?? "news").slice(0, 4)}
       </span>
-      <span className="min-w-0 flex-1 font-mono text-[8px] leading-tight text-[var(--ink)]">
+      <span className="min-w-0 flex-1 text-[12px] leading-snug text-[var(--ink)]">
         {item.title}
       </span>
-      <span className="shrink-0 font-mono text-[7px] text-[var(--ink-faint)]">{age}</span>
+      <span className="shrink-0 font-mono text-[10px] text-[var(--ink-faint)]">{age}</span>
     </a>
   );
 }
 
 function BusEventEntry({ event }: { event: BusEvent }) {
-  const topicColor =
-    event.topic.includes("trade") ? "var(--accent-green)" :
-    event.topic.includes("error") ? "var(--accent-red)" :
-    "var(--accent-amber)";
   return (
-    <div className="flex items-center gap-2 py-0.5 font-mono text-[7px]">
-      <span style={{ color: topicColor }} className="uppercase font-bold">{event.topic.slice(0, 12)}</span>
+    <div className="flex items-center gap-2 py-0.5 font-mono text-[10px]">
+      <span className="font-bold uppercase text-[var(--ink)]">{event.topic.slice(0, 12)}</span>
       <span className="text-[var(--ink-faint)]">{event.from}</span>
       <span className="ml-auto text-[var(--ink-faint)]">{timeAgo(new Date(event.timestamp).toISOString())}</span>
     </div>
@@ -530,16 +486,15 @@ function BusEventEntry({ event }: { event: BusEvent }) {
 
 function SignalEntry({ signal }: { signal: TradingSignal }) {
   const isBullish = signal.direction === "bullish";
-  const color = isBullish ? "var(--accent-green)" : "var(--accent-red)";
   return (
-    <div className="flex items-center gap-2 py-1">
-      <span className="font-mono text-[9px] font-bold uppercase" style={{ color }}>
+    <div className="flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-[var(--paper-tint)]">
+      <span className={`font-mono text-[11px] uppercase ${isBullish ? "font-bold text-[var(--ink)]" : "text-[var(--ink-light)]"}`}>
         {isBullish ? "LONG" : "SHRT"}
       </span>
-      <span className="font-mono text-[10px] font-bold text-[var(--ink)]">{signal.symbol}</span>
+      <span className="font-mono text-[13px] font-bold text-[var(--ink)]">{signal.symbol}</span>
       <div className="ml-auto flex items-center gap-2">
-        <span className="font-mono text-[8px] text-[var(--ink-faint)]">EV:{signal.score.toFixed(1)}%</span>
-        <span className="font-mono text-[7px] text-[var(--ink-faint)]">{signal.observations} obs</span>
+        <span className="font-mono text-[11px] text-[var(--ink-light)]">EV:{signal.score.toFixed(1)}%</span>
+        <span className="font-mono text-[10px] text-[var(--ink-faint)]">{signal.observations} obs</span>
       </div>
     </div>
   );
@@ -548,15 +503,15 @@ function SignalEntry({ signal }: { signal: TradingSignal }) {
 function NarrativeEntry({ cluster }: { cluster: SwarmCluster }) {
   const hasConflict = cluster.contradictionFlags.length > 0;
   return (
-    <div className="py-1">
-      <div className="font-mono text-[8px] leading-tight text-[var(--ink)]">
+    <div className="rounded-xl bg-[var(--paper-tint)] p-2.5">
+      <div className="text-[12px] leading-snug text-[var(--ink)]">
         {cluster.canonicalClaim.slice(0, 120)}{cluster.canonicalClaim.length > 120 ? "..." : ""}
       </div>
       <div className="mt-0.5 flex items-center gap-2">
-        <span className="font-mono text-[7px] text-[var(--ink-faint)]">{cluster.itemCount}x</span>
-        {hasConflict && <span className="font-mono text-[7px] text-[var(--accent-red)]">CONTESTED</span>}
+        <span className="font-mono text-[10px] text-[var(--ink-faint)]">{cluster.itemCount}x</span>
+        {hasConflict && <span className="font-mono text-[10px] font-bold text-[var(--ink-light)]">CONTESTED</span>}
         {cluster.tags.slice(0, 2).map((t) => (
-          <span key={t} className="font-mono text-[6px] uppercase tracking-[0.1em] text-[var(--ink-faint)] bg-[var(--paper-dark)] px-1">{t}</span>
+          <span key={t} className="text-[10px] text-[var(--ink-faint)]">#{t}</span>
         ))}
       </div>
     </div>
@@ -567,31 +522,24 @@ function NarrativeEntry({ cluster }: { cluster: SwarmCluster }) {
 
 function DeliberationCard({ deliberation: d }: { deliberation: DeliberationData }) {
   const [expanded, setExpanded] = useState(false);
-  const posColor =
-    d.winningThesis.position === "LONG" ? "var(--accent-green)" :
-    d.winningThesis.position === "SHORT" ? "var(--accent-red)" :
-    "var(--ink-faint)";
   const qualityPct = Math.round(d.winningThesis.argumentQuality * 100);
 
   return (
-    <div className="p-2 mb-1 bg-[var(--paper-tint)] rounded-xl">
+    <div className="rounded-xl bg-[var(--paper-tint)] p-2.5">
       {/* Header row */}
       <div className="flex items-center gap-2">
-        <span className="font-mono text-[10px] font-bold text-[var(--ink)]">{d.symbol}</span>
-        <span className="font-mono text-[9px] font-bold uppercase" style={{ color: posColor }}>
+        <span className="font-mono text-[13px] font-bold text-[var(--ink)]">{d.symbol}</span>
+        <span className="font-mono text-[11px] font-bold uppercase text-[var(--ink-light)]">
           {d.winningThesis.position}
         </span>
-        <span className="font-mono text-[7px] text-[var(--ink-faint)]">${d.price.toFixed(2)}</span>
+        <span className="font-mono text-[10px] text-[var(--ink-faint)]">${d.price.toFixed(2)}</span>
         <div className="ml-auto flex items-center gap-1">
-          <span className="font-mono text-[7px] text-[var(--ink-faint)]">Q:{qualityPct}%</span>
+          <span className="font-mono text-[10px] text-[var(--ink-faint)]">Q:{qualityPct}%</span>
           {/* Quality bar */}
-          <div className="h-1 w-12 bg-[var(--paper-dark)]">
+          <div className="h-1 w-12 overflow-hidden rounded-full bg-[var(--paper-dark)]">
             <div
-              className="h-full transition-all"
-              style={{
-                width: `${qualityPct}%`,
-                backgroundColor: qualityPct > 60 ? "var(--accent-green)" : qualityPct > 30 ? "var(--accent-amber)" : "var(--accent-red)",
-              }}
+              className="h-full rounded-full bg-[var(--ink)] transition-all"
+              style={{ width: `${qualityPct}%` }}
             />
           </div>
         </div>
@@ -599,7 +547,7 @@ function DeliberationCard({ deliberation: d }: { deliberation: DeliberationData 
 
       {/* Key contention */}
       {d.winningThesis.keyContention && (
-        <div className="mt-1 font-mono text-[7px] leading-tight text-[var(--ink-faint)]">
+        <div className="mt-1 text-[11px] leading-snug text-[var(--ink-light)]">
           {d.winningThesis.keyContention.slice(0, 140)}
         </div>
       )}
@@ -608,7 +556,7 @@ function DeliberationCard({ deliberation: d }: { deliberation: DeliberationData 
       <button
         type="button"
         onClick={() => setExpanded(!expanded)}
-        className="mt-1 font-mono text-[7px] uppercase tracking-[0.14em] text-[var(--accent-amber)] hover:underline"
+        className="ctl mt-2 h-7 rounded-full px-3 text-[11px] text-[var(--ink-light)] transition-colors hover:text-[var(--ink)]"
       >
         {expanded ? "Collapse" : `${d.arguments.length} Arguments`}
       </button>
@@ -617,40 +565,36 @@ function DeliberationCard({ deliberation: d }: { deliberation: DeliberationData 
       {expanded && (
         <div className="mt-1 space-y-1.5">
           {d.arguments.map((arg, i) => {
-            const argColor =
-              arg.position === "LONG" ? "var(--accent-green)" :
-              arg.position === "SHORT" ? "var(--accent-red)" :
-              "var(--ink-faint)";
             return (
-              <div key={i} className="pl-2" style={{ borderColor: argColor }}>
+              <div key={i} className="rounded-lg bg-[var(--surface)] p-2">
                 <div className="flex items-center gap-1">
-                  <span className="font-mono text-[7px] font-bold uppercase text-[var(--ink)]">
+                  <span className="font-mono text-[11px] font-bold uppercase text-[var(--ink)]">
                     {arg.persona.split(" ")[0]}
                   </span>
-                  <span className="font-mono text-[7px] font-bold uppercase" style={{ color: argColor }}>
+                  <span className="font-mono text-[11px] font-bold uppercase text-[var(--ink-light)]">
                     {arg.position}
                   </span>
-                  <span className="font-mono text-[6px] text-[var(--ink-faint)]">{arg.conviction}%</span>
+                  <span className="font-mono text-[10px] text-[var(--ink-faint)]">{arg.conviction}%</span>
                   {arg.counterToPersona && (
-                    <span className="font-mono text-[6px] text-[var(--accent-amber)]">
+                    <span className="font-mono text-[10px] text-[var(--ink-faint)]">
                       vs {arg.counterToPersona.split(" ")[0]}
                     </span>
                   )}
                 </div>
-                <div className="font-mono text-[7px] leading-tight text-[var(--ink)] mt-0.5">
+                <div className="font-mono text-[11px] mt-0.5 leading-snug text-[var(--ink)]">
                   {arg.thesis}
                 </div>
                 {arg.dataPoints.length > 0 && (
                   <div className="flex flex-wrap gap-1 mt-0.5">
                     {arg.dataPoints.slice(0, 5).map((dp, j) => (
-                      <span key={j} className="bg-[var(--paper-dark)] px-1 py-px font-mono text-[6px] text-[var(--ink-faint)]">
+                      <span key={j} className="rounded-full bg-[var(--paper-tint)] px-1.5 py-px font-mono text-[10px] text-[var(--ink-faint)]">
                         {dp}
                       </span>
                     ))}
                   </div>
                 )}
                 {arg.vulnerabilities.length > 0 && (
-                  <div className="font-mono text-[6px] text-[var(--accent-red)] mt-0.5">
+                  <div className="mt-0.5 font-mono text-[10px] text-[var(--ink-light)]">
                     Falsifiable: {arg.vulnerabilities[0]}
                   </div>
                 )}
@@ -661,8 +605,8 @@ function DeliberationCard({ deliberation: d }: { deliberation: DeliberationData 
           {/* Winning summary */}
           {d.winningThesis.summary && (
             <div className="pt-1 mt-1">
-              <div className="font-mono text-[7px] font-bold uppercase text-[var(--ink-faint)]">Verdict</div>
-              <div className="font-mono text-[7px] leading-tight text-[var(--ink)]">
+              <div className="font-mono text-[11px] font-bold uppercase text-[var(--ink-faint)]">Verdict</div>
+              <div className="font-mono text-[11px] leading-tight text-[var(--ink)]">
                 {d.winningThesis.summary}
               </div>
             </div>
@@ -670,7 +614,7 @@ function DeliberationCard({ deliberation: d }: { deliberation: DeliberationData 
 
           {/* Falsifiable countdown */}
           {d.falsifiableAt && (
-            <div className="font-mono text-[6px] text-[var(--ink-faint)]">
+            <div className="font-mono text-[10px] text-[var(--ink-faint)]">
               Check at: {new Date(d.falsifiableAt).toLocaleString()}
             </div>
           )}
@@ -693,12 +637,12 @@ function PositionEntry({ position }: { position: OpenPosition }) {
   const levRaw = p.leverage ?? position.leverage;
   const lev = typeof levRaw === "number" ? levRaw : levRaw?.value;
   return (
-    <div className="flex items-center gap-2 p-2 bg-[var(--paper-tint)] rounded-xl">
-      <span className="font-mono text-[10px] font-bold text-[var(--ink)]">{symbol}</span>
-      <span className="font-mono text-[8px] font-bold uppercase" style={{ color: isLong ? "var(--accent-green)" : "var(--accent-red)" }}>
+    <div className="flex items-center gap-2 rounded-xl bg-[var(--paper-tint)] p-2.5">
+      <span className="font-mono text-[13px] font-bold text-[var(--ink)]">{symbol}</span>
+      <span className="font-mono text-[10px] font-bold uppercase text-[var(--ink-light)]">
         {isLong ? "Long" : "Short"}{lev ? ` ${lev}x` : ""}
       </span>
-      <span className="ml-auto font-mono text-[10px] font-bold" style={{ color: isProfit ? "var(--accent-green)" : "var(--accent-red)" }}>
+      <span className={`ml-auto font-mono text-[13px] font-bold ${isProfit ? "text-[var(--ink)]" : "text-[var(--ink-light)]"}`}>
         {isProfit ? "+" : ""}${pnl.toFixed(2)}
       </span>
     </div>
@@ -711,13 +655,13 @@ function ClosedTradeEntry({ trade }: { trade: any }) {
   const isWin = pnl >= 0;
   const symbol = p.symbol ?? p.marketSymbol ?? "?";
   return (
-    <div className="flex items-center gap-2 py-0.5 font-mono text-[8px]">
-      <span className="font-bold uppercase" style={{ color: isWin ? "var(--accent-green)" : "var(--accent-red)" }}>
+    <div className="flex items-center gap-2 rounded-lg px-1.5 py-1 font-mono text-[11px] hover:bg-[var(--paper-tint)]">
+      <span className={`font-bold uppercase ${isWin ? "text-[var(--ink)]" : "text-[var(--ink-faint)]"}`}>
         {isWin ? "W" : "L"}
       </span>
       <span className="text-[var(--ink)]">{symbol}</span>
       <span className="text-[var(--ink-faint)]">{p.direction ?? "?"} {p.leverage ?? "?"}x</span>
-      <span className="ml-auto font-bold" style={{ color: isWin ? "var(--accent-green)" : "var(--accent-red)" }}>
+      <span className={`ml-auto font-bold ${isWin ? "text-[var(--ink)]" : "text-[var(--ink-light)]"}`}>
         {isWin ? "+" : ""}${pnl.toFixed(2)}
       </span>
     </div>
@@ -727,11 +671,11 @@ function ClosedTradeEntry({ trade }: { trade: any }) {
 function AgentEntry({ agent }: { agent: AgentSnapshot }) {
   const isOk = agent.status === "running";
   return (
-    <div className="flex items-center gap-2 py-0.5 font-mono text-[8px]">
-      <span className={`h-1.5 w-1.5 rounded-full ${isOk ? "bg-green-500" : "bg-amber-500"}`} />
+    <div className="flex items-center gap-2 rounded-lg px-1.5 py-1 font-mono text-[11px] hover:bg-[var(--paper-tint)]">
+      <span aria-label={isOk ? "running" : agent.status} className="text-[var(--ink)]">{isOk ? "●" : "○"}</span>
       <span className="font-bold uppercase text-[var(--ink)]">{agent.name}</span>
       {agent.remote && <span className="text-[var(--ink-faint)]">remote</span>}
-      {agent.errors.length > 0 && <span className="ml-auto text-[var(--accent-red)]">{agent.errors[0].slice(0, 30)}</span>}
+      {agent.errors.length > 0 && <span className="ml-auto text-[var(--ink-light)]">{agent.errors[0].slice(0, 30)}</span>}
     </div>
   );
 }
