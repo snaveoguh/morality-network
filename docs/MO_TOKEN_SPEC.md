@@ -17,6 +17,24 @@ The MO currently on Base (`0x8729…746C`) is a **test token** and will not be u
 | Native Zcash token | **Not now** | Zcash Shielded Assets (ZIP 226/227) are testnet-only with no mainnet date. Revisit if they activate. |
 | ZEC payouts | **For taking part only. No payouts for holding.** | Pro-rata payouts to holders funded by trading fees resemble profit-sharing, the core of a security. Rewards for work done on the site are payment for a service. To be confirmed by the solicitor. |
 
+## Built around ZEC
+
+1. **MO/ZEC is the main pool.** Liquidity pairs MO against ZEC on Solana (as ZCAT does on
+   StonkFun), not SOL or USDC, so MO's price tracks ZEC and fee conversion is one swap.
+2. **Fees become ZEC.** A keeper (Railway, beside the trader) harvests withheld transfer fees on
+   a schedule, swaps MO → ZEC through that pool and splits the ZEC: rewards pool / treasury.
+   Every batch is published.
+3. **Rewards are paid in native, shielded ZEC** on Zcash, to an address the person gives:
+   "earn private ZEC for holding politicians to account". Not tied to MO held.
+4. **Treasury holds shielded ZEC.** The `/markets` subscription is priced in MO and may also
+   accept ZEC sent to a shielded address.
+5. **Native MO on Zcash later.** If Zcash Shielded Assets reach mainnet, MO is issued there and
+   swapped 1:1. Supply and allocation are fixed now so that move is clean.
+
+To confirm before building: which ZEC representation on Solana has real liquidity (reports
+mention a "Zolana" bridge backed by NEAR Intents), and the route from it to native shielded ZEC
+(NEAR Intents is the likely one). Devnet uses a stand-in ZEC token.
+
 ## Token
 
 - Standard: SPL Token-2022, 9 decimals (to confirm), fixed supply minted once.
