@@ -30,6 +30,7 @@ Reference mockups: the Design canvas "Pooter Mobile-First Redesign" (claude.ai/a
 - Headlines: **Newsreader** (500 for headlines, 600 for section labels). Archivo Black is retired from the front page with direction C.
 - Body and UI: **Inter**.
 - Meta (dates, counts, prices): JetBrains Mono, used sparingly. Prefer plain Inter for bylines and source lines.
+- **Figures are Swiss bold** (Hugo, 2026-12-05; replaces serif and mono numbers): balances, stats, counts, scores and vote tallies use the `numeral` utility (Inter Tight 700, tabular lining digits, tight tracking). Never Newsreader for a number that is the point of the element. Why: Hugo hated the serif numerals; numbers should read bold and plain.
 
 ## Depth system (Hugo, 2026-12-04; replaces lines, double rules and cream paper)
 Why: the site felt flat and AI-generated. Content (headlines, body, images) should lead; chrome should recede.
@@ -41,7 +42,7 @@ Why: the site felt flat and AI-generated. Content (headlines, body, images) shou
 - Controls are soft grey pills (`ctl`), no outlines. Inputs are rounded, borderless, shadow on focus.
 - **Loading:** every route has a `loading.tsx` that renders a skeleton shaped like that page (table, dashboard, article, profile, gallery, list, prose, tiles) from `web/src/components/shared/Skeleton.tsx`: grey bones in white cards, a soft sweep, static under reduced motion. A new page ships with its skeleton. Skeleton fill is `--skel`, never `--rule-light`. (Hugo, 2026-12-04)
 - **Hide what is off.** A panel for a feature that is switched off, empty or erroring is not shown at all (no "not enabled", "restricted" or "coming soon" boxes). Pages still get a plain empty state so they are never blank. Explainers fold into a `<details>` "How X works". (Hugo, 2026-12-04)
-- **Markets** (Hugo, 2026-12-04): viewing is open to everyone (no MO lock on reading balances, readiness or positions; funding, trading and the funder list stay gated). The page leads with one hero card: status dot + venue + account, then the balance as the biggest thing on the page (Newsreader, ~112px wide / 56px phone), then four figures (net PnL after fees, open PnL, realised PnL, win rate) and the PnL-window pills. Then chart, open positions (only if any), trade history, spreads, funding, terminal. Long/short and gains/losses are words and ▲/▼ in one ink.
+- **Markets** (Hugo, 2026-12-04): viewing is open to everyone (no MO lock on reading balances, readiness or positions; funding, trading and the funder list stay gated). The page leads with one hero card: status dot + venue + account, then the balance as the biggest thing on the page (`numeral`, ~112px wide / 56px phone), then four figures (net PnL after fees, open PnL, realised PnL, win rate) and the PnL-window pills. Then chart, open positions (only if any), trade history, spreads, funding, terminal. Long/short and gains/losses are words and ▲/▼ in one ink.
 - **No fake certainty.** Never show a model score as "confidence N%". Show what it is ("3 for · 3 neutral", "signal score 62/100"). (Hugo, 2026-12-04)
 - Tokens and utilities live at the end of `web/src/app/globals.css` (DEPTH SYSTEM). Reference page: `/coins`.
 

@@ -121,13 +121,13 @@ export default function CrossVenueSpreads() {
         </div>
         <div className="flex items-center gap-3">
           <div className="text-right">
-            <div className="font-headline text-base text-[var(--ink)]">{data?.count ?? 0}</div>
+            <div className="numeral text-base text-[var(--ink)]">{data?.count ?? 0}</div>
             <div className="font-mono text-[7px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
               Live
             </div>
           </div>
           <div className="text-right">
-            <div className="font-headline text-base text-green-700">
+            <div className="numeral text-base text-[var(--ink)]">
               {bestSpread > 0 ? formatPct(bestSpread) : "—"}
             </div>
             <div className="font-mono text-[7px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">

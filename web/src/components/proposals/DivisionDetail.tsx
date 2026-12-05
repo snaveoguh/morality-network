@@ -107,7 +107,7 @@ export function DivisionDetail({ division }: DivisionDetailProps) {
 
           <div className="mb-3 flex items-baseline gap-6">
             <div>
-              <span className="font-headline text-2xl font-black text-[var(--ink)]">
+              <span className="numeral text-2xl text-[var(--ink)]">
                 {division.ayeCount.toLocaleString()}
               </span>
               <span className="ml-1.5 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">
@@ -116,7 +116,7 @@ export function DivisionDetail({ division }: DivisionDetailProps) {
             </div>
             <span className="font-headline text-lg text-[var(--ink-faint)]">&mdash;</span>
             <div>
-              <span className="font-headline text-2xl font-black text-[var(--ink)]">
+              <span className="numeral text-2xl text-[var(--ink)]">
                 {division.noeCount.toLocaleString()}
               </span>
               <span className="ml-1.5 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">
@@ -127,7 +127,7 @@ export function DivisionDetail({ division }: DivisionDetailProps) {
               <>
                 <span className="font-headline text-lg text-[var(--ink-faint)]">&mdash;</span>
                 <div>
-                  <span className="font-headline text-2xl font-black text-[var(--ink-faint)]">
+                  <span className="numeral text-2xl text-[var(--ink-faint)]">
                     {division.didNotVoteCount.toLocaleString()}
                   </span>
                   <span className="ml-1.5 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">

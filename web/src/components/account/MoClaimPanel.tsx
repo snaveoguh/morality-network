@@ -101,7 +101,7 @@ export function MoClaimPanel() {
         <p className="text-[11px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
           Claimable — epoch {claim.epoch}
         </p>
-        <p className="font-masthead mt-2 text-4xl leading-none">
+        <p className="numeral mt-2 text-4xl">
           {formatMoFromWei(claim.amountWei)} MO
         </p>
         <p className="mt-3 max-w-lg text-sm leading-relaxed text-[var(--ink-light)]">

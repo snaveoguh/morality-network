@@ -31,7 +31,7 @@ function formatDate(iso: string): string {
 function Figure({ value, label }: { value: string; label: string }) {
   return (
     <div className="border-t border-[var(--rule-light)] pt-3">
-      <p className="font-headline text-3xl text-[var(--ink)] tabular-nums sm:text-4xl">{value}</p>
+      <p className="numeral text-3xl text-[var(--ink)] sm:text-4xl">{value}</p>
       <p className="mt-1 text-sm text-[var(--ink-light)]">{label}</p>
     </div>
   );
@@ -75,7 +75,7 @@ function Pipeline({
       <ol className="grid grid-cols-2 gap-px bg-[var(--rule-light)] sm:grid-cols-5">
         {stages.map((stage) => (
           <li key={stage} className="bg-[var(--paper)] p-3">
-            <p className="font-headline text-2xl tabular-nums text-[var(--ink)]">
+            <p className="numeral text-2xl text-[var(--ink)]">
               {coops.filter((c) => c.stage === stage).length}
             </p>
             <p className="text-sm font-medium text-[var(--ink)]">{STAGE_LABEL[stage]}</p>

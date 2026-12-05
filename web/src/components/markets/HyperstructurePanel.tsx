@@ -98,7 +98,7 @@ export function HyperstructurePanel() {
           <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--ink-faint)]">
             Inference burn
           </p>
-          <p className="mt-1 font-headline text-2xl text-[var(--ink)]">
+          <p className="numeral mt-1 text-2xl text-[var(--ink)]">
             {burn === null ? "—" : usd(burn)}
           </p>
           <p className="font-mono text-[9px] text-[var(--ink-faint)]">
@@ -137,7 +137,7 @@ export function HyperstructurePanel() {
           <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--ink-faint)]">
             Funding ratio
           </p>
-          <p className="mt-1 font-headline text-2xl text-[var(--ink)]">
+          <p className="numeral mt-1 text-2xl text-[var(--ink)]">
             {ratio === null ? "—" : `${ratio.toFixed(2)}×`}
           </p>
           <p className="font-mono text-[9px] text-[var(--ink-faint)]">

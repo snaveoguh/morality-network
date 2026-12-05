@@ -142,7 +142,7 @@ export function CandidateDetail({ candidate }: CandidateDetailProps) {
           {/* Tally text */}
           <div className="mb-3 flex items-baseline gap-6">
             <div>
-              <span className="font-headline text-2xl font-black text-[var(--ink)]">
+              <span className="numeral text-2xl text-[var(--ink)]">
                 {candidate.signatureCount}
               </span>
               <span className="ml-1.5 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">
@@ -164,7 +164,7 @@ export function CandidateDetail({ candidate }: CandidateDetailProps) {
               &mdash;
             </span>
             <div>
-              <span className="font-headline text-2xl font-black text-[var(--ink)]">
+              <span className="numeral text-2xl text-[var(--ink)]">
                 {sponsorPct}%
               </span>
               <span className="ml-1.5 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">

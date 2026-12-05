@@ -42,7 +42,7 @@ export async function AsyncAnalystDiscovery() {
                 </p>
               </div>
               <div className="text-right">
-                <p className="font-headline text-lg text-[var(--ink)]">
+                <p className="numeral text-lg text-[var(--ink)]">
                   {analyst.credibilityScore.toFixed(1)}
                 </p>
                 <p className="font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">

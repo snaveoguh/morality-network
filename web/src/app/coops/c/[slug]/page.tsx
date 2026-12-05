@@ -69,7 +69,7 @@ export default async function CoopPage({ params }: { params: Promise<{ slug: str
           [formatPounds(coop.supportPence), "Support received"],
         ].map(([value, label]) => (
           <div key={label} className="border-t border-[var(--rule-light)] pt-3">
-            <p className="font-headline text-3xl tabular-nums text-[var(--ink)]">{value}</p>
+            <p className="numeral text-3xl text-[var(--ink)]">{value}</p>
             <p className="mt-1 text-sm text-[var(--ink-light)]">{label}</p>
           </div>
         ))}
