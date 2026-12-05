@@ -1,5 +1,6 @@
 import { fetchAllFeeds, type FeedItem } from "@/lib/rss";
 import { computeEntityHash, buildEntityUrl } from "@/lib/entity";
+import { PublishedBody } from "@/components/article/PublishedBody";
 import {
   findRelatedArticles,
   enrichArticleEmbeds,
@@ -219,14 +220,12 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                 {userArticle.media?.length > 0 && (
                   <div className="mt-5 flex gap-3 overflow-x-auto">
                     {userArticle.media.map((url: string, i: number) => (
-                      <img key={i} src={url} alt="" className="h-48 rounded-xl object-cover grayscale" />
+                      <img key={i} src={url} alt="" className="h-48 rounded-xl object-cover" />
                     ))}
                   </div>
                 )}
 
-                <article className="prose-pooter mt-6 whitespace-pre-wrap article-body">
-                  {userArticle.body}
-                </article>
+                <PublishedBody body={userArticle.body} />
               </div>
 
               <div className="card card-pad">

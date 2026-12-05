@@ -348,7 +348,7 @@ export default function ArchitecturePage() {
         <div className="grid grid-cols-3 gap-x-4 gap-y-3 @xl:grid-cols-4 @3xl:grid-cols-6">
           {STATS.map((s) => (
             <div key={s.label}>
-              <div className="font-headline text-lg text-[var(--ink)]">{s.value}</div>
+              <div className="numeral text-lg text-[var(--ink)]">{s.value}</div>
               <div className="font-mono text-[7px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
                 {s.label}
               </div>

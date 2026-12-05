@@ -104,7 +104,7 @@ function TopicCard({ topic }: { topic: TopicSentimentResult }) {
 
       {/* Score + trend */}
       <div className="mb-2 flex items-end gap-2 sm:gap-3">
-        <span className="font-headline text-[34px] leading-none text-[var(--ink)]">
+        <span className="numeral text-[34px] text-[var(--ink)]">
           {topic.score}
         </span>
         {topic.trend !== 0 && (

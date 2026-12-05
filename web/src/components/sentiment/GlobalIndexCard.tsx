@@ -86,7 +86,7 @@ export function GlobalIndexCard({
       </p>
 
       <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
-        <span className="font-headline text-[56px] leading-none text-[var(--ink)] @md:text-[72px]">
+        <span className="numeral text-[56px] text-[var(--ink)] @md:text-[72px]">
           {globalScore}
         </span>
         <div className="mb-1">

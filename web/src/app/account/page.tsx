@@ -101,7 +101,7 @@ async function SignedIn({
           <p className="text-[12px] text-[var(--ink-faint)]">
             MO balance
           </p>
-          <p className="font-masthead mt-2 text-5xl leading-none text-[var(--ink)] @md:text-6xl">
+          <p className="numeral mt-2 text-5xl text-[var(--ink)] @md:text-6xl">
             {formatMo(account.balanceMo)}
           </p>
           <p className="mt-4 max-w-lg text-sm leading-relaxed text-[var(--ink-light)]">

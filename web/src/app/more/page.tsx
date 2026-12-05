@@ -54,6 +54,7 @@ const ACT: { href: string; label: string; icon?: Icon }[] = [
   { href: "/bots", label: "Agents", icon: BotIcon },
   { href: "/proposals", label: "Governance", icon: PillarsIcon },
   { href: "/coop", label: "Co-op", icon: PeopleIcon },
+  { href: "/coops", label: "Co-op tracker", icon: PeopleIcon },
   { href: "/predictions", label: "Predictions", icon: TargetIcon },
   { href: "/predictions/arb", label: "Arb scanner" },
   { href: "/registry", label: "Registry" },

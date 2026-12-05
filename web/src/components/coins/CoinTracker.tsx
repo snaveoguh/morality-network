@@ -291,7 +291,7 @@ export function CoinTracker({ initial }: { initial: CoinsPayload }) {
         ].map(([label, value, change]) => (
           <div key={label as string} className="card lift card-pad">
             <p className="text-[12px] text-[var(--ink-faint)]">{label as string}</p>
-            <p className="mt-0.5 font-mono text-[18px] text-[var(--ink)] @[16rem]:text-[22px]">{value as string}</p>
+            <p className="numeral mt-0.5 text-[18px] text-[var(--ink)] @[16rem]:text-[22px]">{value as string}</p>
             {change != null && (
               <p className="text-[12px]">
                 <Pct v={change as number} faint /> <span className="text-[var(--ink-faint)]">24h</span>

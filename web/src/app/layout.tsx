@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Geist_Mono, UnifrakturCook, Archivo_Black, Newsreader } from "next/font/google";
+import { Inter, Inter_Tight, Geist_Mono, UnifrakturCook, Archivo_Black, Newsreader } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/providers/WagmiProvider";
 import { ThemeProvider } from "@/lib/theme";
@@ -36,6 +36,13 @@ const newsreader = Newsreader({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
   style: ["normal", "italic"],
+});
+
+// Figures: Swiss bold numerals for balances, stats and counts (`numeral`).
+const interTight = Inter_Tight({
+  variable: "--font-figure",
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
 });
 
 // Tabloid headline face — retired from the front page, still used by
@@ -89,7 +96,7 @@ export default function RootLayout({
   return (
     <html lang="en" data-theme="light" suppressHydrationWarning>
       <body
-        className={`${inter.variable} ${geistMono.variable} ${fraktur.variable} ${archivo.variable} ${newsreader.variable} min-h-screen overflow-x-hidden bg-[var(--paper)] font-sans text-[var(--ink)] antialiased`}
+        className={`${inter.variable} ${geistMono.variable} ${fraktur.variable} ${archivo.variable} ${interTight.variable} ${newsreader.variable} min-h-screen overflow-x-hidden bg-[var(--paper)] font-sans text-[var(--ink)] antialiased`}
       >
         <ThemeProvider>
         <Providers>

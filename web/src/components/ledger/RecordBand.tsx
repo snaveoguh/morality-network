@@ -132,7 +132,7 @@ const TILE = "flex flex-col gap-1.5 rounded-xl bg-[var(--paper-tint)] px-3 py-3 
 function Figure({ value, label, href }: { value: React.ReactNode; label: string; href: string }) {
   return (
     <Link href={href} className={`group ${TILE} transition-colors hover:bg-[var(--paper-dark)]`}>
-      <span className="news-head text-[26px] leading-none text-[var(--ink)] @3xl:text-4xl">{value}</span>
+      <span className="numeral text-[26px] text-[var(--ink)] @3xl:text-4xl">{value}</span>
       <span className="text-[12px] leading-snug text-[var(--ink-light)] group-hover:underline group-hover:decoration-1 group-hover:underline-offset-2 @3xl:text-[13px]">
         {label}
       </span>

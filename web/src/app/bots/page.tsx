@@ -782,7 +782,7 @@ function OverviewMetric({
       <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
         {label}
       </p>
-      <p className={`mt-1 font-headline text-[26px] leading-none text-[var(--ink)] ${valueClass ?? ""}`}>
+      <p className={`numeral mt-1 text-[26px] text-[var(--ink)] ${valueClass ?? ""}`}>
         {value}
       </p>
     </div>
@@ -1159,7 +1159,7 @@ function SwarmConsolePanel({ state }: { state: SwarmConsoleState | null }) {
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="font-headline text-lg text-[var(--ink)]">{topic.count}</p>
+                    <p className="numeral text-lg text-[var(--ink)]">{topic.count}</p>
                     <p className="font-mono text-[8px] text-[var(--ink-faint)]">
                       {topic.throughputPerMinute.toFixed(2)}/min
                     </p>
@@ -1343,7 +1343,7 @@ function AgentCard({ agent }: { agent: AgentSnapshot }) {
               <span className="font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
                 {formatStatKey(key)}
               </span>
-              <span className="ml-1.5 font-headline text-sm text-[var(--ink)]">
+              <span className="numeral ml-1.5 text-sm text-[var(--ink)]">
                 {formatStatValue(key, val)}
               </span>
             </div>
@@ -1396,7 +1396,7 @@ function ScannerStatsBar({ stats }: { stats: Record<string, number> }) {
           <span className="font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
             {formatStatKey(key)}
           </span>
-          <span className="mt-1 font-headline text-[26px] leading-none text-[var(--ink)]">
+          <span className="numeral mt-1 text-[26px] text-[var(--ink)]">
             {formatStatValue(key, val)}
           </span>
         </div>
@@ -1761,7 +1761,7 @@ function ConsoleMetricCard({
       <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
         {label}
       </p>
-      <p className="mt-1 font-headline text-[28px] leading-none text-[var(--ink)]">{value}</p>
+      <p className="numeral mt-1 text-[28px] text-[var(--ink)]">{value}</p>
       <p className="mt-1 font-mono text-[8px] text-[var(--ink-faint)]">{detail}</p>
     </div>
   );

@@ -7,15 +7,18 @@ lives in [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md). Research and sources are in
 **The test:** could an MP read this sentence aloud in the Commons, credit
 pooter.world, and not be embarrassed? If not, rewrite it.
 
-There are two registers:
+There are three registers:
 
 - **Record**: Claim Ledger, MP pages and anything with a verdict. Written
   like a House of Commons Library briefing: dry, exact, citable, with no
   adjectives.
 - **News**: the feed, the daily edition and originals. Written like a
   Reuters or BBC News story: plain, quick and still factual.
+- **Argument**: pooter1's editorials and signed opinion pieces only. First
+  person, one story, a stated conclusion, and a link on every claim. See §4.
 
-The rules in §1 apply to both.
+The rules in §1 apply to all three. The Argument register changes who is
+speaking and how long they speak for. It does not relax §1.
 
 ---
 
@@ -228,13 +231,79 @@ by guessing.)
 
 ---
 
-## 4. How this is enforced
+## 4. The Argument register (editorials)
+
+News tells the reader what happened. An editorial tells the reader what we
+think about it and shows the working. The model is the long, argued
+newsletter essay where almost every sentence carries a link: the reader can
+disagree with the conclusion, but can check every step.
+
+This register is for pooter1's editorials and signed opinion. It is never
+used for the feed, the daily edition, the Claim Ledger or MP pages.
+
+### What it is
+
+- **One story.** Not a round-up. Other stories appear only as evidence.
+- **First person.** "I think", "I was wrong about". The conclusion is in the
+  first two paragraphs.
+- **450–900 words.** Long enough to add the numbers up.
+- **A side.** Agreement and credit count as sides. Don't hedge every
+  sentence. Say once what you are unsure of and what would settle it.
+- **The other side, fairly.** State the strongest point against the argument
+  and say how far it changes the conclusion.
+- **Ends on what happens next and what would prove us wrong.** Never on a
+  moral (§1 rule 8).
+
+### Sourcing
+
+1. **Every factual claim carries a link** to the source it came from: a
+   number, a date, an event, something a person said or did. Link the words
+   that state the claim, not "here".
+2. **Only link what we read.** The writer may link only to the articles it
+   was given. A claim with no source does not go in.
+3. **Quote the reporting.** One to three block quotes, word for word from the
+   source, 15–60 words, introduced with the outlet's name. Then say what the
+   passage means.
+4. **No facts from memory.** A model's memory is out of date. Figures come
+   from the source text.
+5. **Linking our own earlier pieces is context, not evidence.** A claim needs
+   a source outside pooter.
+
+### Fairness
+
+The MP test in the introduction still applies. So does English libel law.
+
+- **Argue with decisions, numbers and stated positions.** Never with a
+  person's character, motives, looks or private life.
+- **No name-calling.** We never call a named person or company a liar, a
+  crook, a fraud, a coward or a monster. Say what they did, link it, and let
+  the reader judge.
+- **An allegation stays an allegation.** "The New York Times reported
+  that…", "prosecutors allege…". We never say someone broke the law unless a
+  court has said so.
+- **Right of reply.** If a source gives the other side's response, include it.
+- **No swearing.**
+
+### Before / after (Argument)
+
+| Before | After |
+|---|---|
+| Three unrelated stories in four paragraphs, sources named but not linked | One story, 700 words, a link on each claim |
+| "The policy is a disaster run by cowards." | "I think the policy will fail. The department's own [impact assessment](https://example.org) puts the cost at £X in 2026-27, against savings of £Y." |
+| "Critics have long warned about this." | "[Named person] [said on 4 November](https://example.org) that…" |
+| "He lied about the figures." | "He said £700m. The [published accounts](https://example.org) show £410m for the same period." |
+| A paraphrase of what the paper found | A block quote of the paragraph, then one sentence on what it means |
+
+---
+
+## 5. How this is enforced
 
 - **Prompts.** `HOUSE_STYLE_PROMPT` in `web/src/lib/house-style.ts` is added
   to the daily-edition writer (`web/src/lib/daily-edition.ts`) and the
   per-story editorial writer (`web/src/lib/claude-editorial.ts`). pooter1
   (`agents/pooter1/src/tasks/write-editorial.ts`) carries a short copy of the
-  rules that overrides its evolving voice profile.
+  rules that overrides its evolving voice profile, plus
+  `ARGUMENT_STYLE_PROMPT` (`agents/pooter1/src/argument-style.ts`) for §4.
 - **Lint.** `lintCopy(text, "headline" | "dek" | "body" | "ledger")` uses only
   regexes and costs nothing to run. An `error` blocks the copy and a `warn` is
   logged.
@@ -247,7 +316,24 @@ by guessing.)
     `/api/articles/publish` with `styleLint: "enforce"` returns a 422 for a
     failing title, and the agent tries the next candidate. Posts by people are
     never linted.
-- **No new LLM calls.** Every fallback uses text we already generated.
+- **Argument checks** (`checkArgument` in
+  `agents/pooter1/src/argument-style.ts`, regexes only). Before an editorial
+  is published:
+  - a link to a URL the writer was not given is removed and the words kept;
+  - a block quote that is not word for word in a source we fetched blocks
+    the piece;
+  - personal abuse (liar, crook, coward and similar) in our own words blocks
+    the piece;
+  - fewer than two linked sources blocks the piece.
+
+  A blocked draft gets one rewrite with the reason. If that fails too, no
+  editorial is published that run.
+- **Links on the page.** `parseArticleBody` (`web/src/lib/argument-body.ts`)
+  renders `[words](https://…)` as links and `> ` lines as block quotes on
+  published articles, and lists the outlets cited underneath. Nothing else is
+  interpreted and only http(s) links are linked.
+- **No new LLM calls** outside that one rewrite. Every other fallback uses
+  text we already generated.
 - **Adding a rule.** Add it to `PHRASE_RULES` and `BANNED_PHRASES`, add a
   failing example from real copy to the tests, then run
   `npx vitest run src/lib/__tests__/house-style.test.ts` in `web/`.

@@ -465,3 +465,14 @@ body { background: var(--paper); color: var(--ink); }
   @media (prefers-reduced-motion: reduce) { animation: none; background-image: none; }
 }
 @keyframes skel-sweep { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+
+/* FIGURES — Swiss bold numerals (Hugo, 2026-12-05). Balances, stats, counts,
+   scores. Tabular + lining so columns align and digits don't jump on update. */
+@utility numeral {
+  font-family: var(--font-figure), var(--font-inter), "Helvetica Neue", Arial, sans-serif;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum", "lnum";
+  letter-spacing: -0.035em;
+  line-height: 0.95;
+}

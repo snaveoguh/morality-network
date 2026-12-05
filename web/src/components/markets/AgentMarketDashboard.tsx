@@ -1357,7 +1357,7 @@ export function AgentMarketDashboard() {
         <p className="mt-6 text-[14px] text-[var(--ink-light)]">
           {primaryBalance ? primaryBalance.symbol : "Capital deployed"}
         </p>
-        <p className="news-head mt-1 break-words text-[56px] leading-[0.95] tracking-[-0.02em] tabular-nums text-[var(--ink)] @md:text-[84px] @3xl:text-[112px]">
+        <p className="numeral mt-1 break-words text-[56px] tracking-[-0.05em] text-[var(--ink)] @md:text-[84px] @3xl:text-[112px]">
           {primaryBalance ? primaryBalance.formatted : formatUsd(combinedTotals?.deployedUsd ?? 0)}
         </p>
         {otherBalances.length > 0 ? (
@@ -1759,7 +1759,7 @@ function Figure({ label, value, signed }: { label: string; value: string; signed
   return (
     <div className="rounded-2xl bg-[var(--paper-tint)] p-4">
       <p className="text-[12px] text-[var(--ink-faint)]">{label}</p>
-      <p className="news-head mt-1 break-words text-[24px] leading-tight tabular-nums text-[var(--ink)] sm:text-[30px]">
+      <p className="numeral mt-1 break-words text-[24px] text-[var(--ink)] sm:text-[30px]">
         {arrow ? <span aria-hidden className="mr-0.5 align-middle text-[0.5em]">{arrow}</span> : null}
         {value}
       </p>
