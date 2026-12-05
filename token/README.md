@@ -51,8 +51,8 @@ keeps the keys; these scripts only ask it to send.
 Published in `docs/MO_REWARDS_FORMULA.md` and `docs/MO_ABUSE_POLICY.md`; the numbers live in
 `lib/rewards.mjs` (`POINTS`, `RULES`). In short: 1 MO per point; 50 points a week for the first
 8 paid weeks, 200 after; subscribers only (250 MO/month, more than a new account can earn);
-20,000 MO a week in total; owed-but-unpaid carries forward; new points pause when the pool is
-under 4 weeks of runway; 20% of review pay held as a bond up to 100 MO. MO balance plays no part.
+20,000 points a week in total (fees budgeted separately); owed-but-unpaid carries forward; new points pause when the pool is
+under 4 weeks of runway; 25% of all pay held as a bond up to 100 MO; CI fails if the stake invariant breaks. MO balance plays no part.
 
 ## Placeholders
 

@@ -20,7 +20,7 @@ import { PublicKey } from "@solana/web3.js";
 import { TOKEN_2022_PROGRAM_ID, createAssociatedTokenAccountIdempotent, transferCheckedWithFee } from "@solana/spl-token";
 import { MO, connect, ensureSol, keypair, readLedger, readState, writeLedger, writeOut } from "../lib/config.mjs";
 import { fromUnits, grossForNet, transferFee } from "../lib/fees.mjs";
-import { RULES, runWeek } from "../lib/rewards.mjs";
+import { RULES, runWeek, weeklyIssuanceCap } from "../lib/rewards.mjs";
 
 const file = process.argv[2];
 if (!file) {
@@ -71,13 +71,17 @@ const reconciliation = {
   weekNo,
   at: new Date().toISOString(),
   dryRun: !send,
-  rules: { moPerPoint: mo(RULES.moPerPoint), weeklyIssuanceCap: mo(RULES.weeklyIssuanceCap), feeBps: MO.feeBps },
+  rules: { moPerPoint: mo(RULES.moPerPoint), weeklyPointsTotal: RULES.weeklyPointsTotal, feeBps: MO.feeBps },
   intakePausedThisWeek: ledger.paused,
   pool: { before: mo(BigInt(ledger.pool)), after: mo(BigInt(ledger.pool) - (t.poolBefore - t.poolAfter) - feeCost) },
   earned: mo(t.earned),
   budget: mo(t.budget),
   paidMo: mo(t.paidMo),
-  transferFeeCost: mo(feeCost),
+  // Payout transfers: the gross-up is withheld as fee; the rewards share of it comes back at the
+  // next harvest. Net cost to rewards ≈ 1.02% of MO paid at a 2% fee.
+  transferFeeGrossUp: mo(feeCost),
+  transferFeeRecycledToRewards: mo((feeCost * BigInt(MO.split.rewards)) / 10_000n),
+  transferFeeNetCost: mo(feeCost - (feeCost * BigInt(MO.split.rewards)) / 10_000n),
   queuedForZec: mo(t.queuedZec),
   bonded: mo(t.bonded),
   carriedForward: mo(t.carried),
@@ -88,6 +92,11 @@ const reconciliation = {
   txids,
   pauseNextWeek: result.pauseNext,
 };
+// Hot-key limit alert: mainnet pays from a Squads spending limit sized to the weekly cap.
+const used = t.paidMo + feeCost;
+reconciliation.limitUsedBps = Number((used * 10_000n) / weeklyIssuanceCap());
+if (reconciliation.limitUsedBps >= 9_000) console.warn(`ALERT: this run uses ${reconciliation.limitUsedBps / 100}% of the weekly limit.`);
+
 const out = writeOut(`rewards-${week.week ?? `week-${weekNo}`}.json`, reconciliation);
 
 if (send) {

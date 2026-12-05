@@ -16,26 +16,37 @@ export const POINTS = {
   source_rating: 1, // source rating
 };
 
-/** Review-type tasks put part of their pay into a bond (see RULES.bond). */
-const BONDED = new Set(["verdict_review_confirmed", "correction_flag_matched"]);
-
 export const RULES = {
   moPerPoint: 1n * MO_UNIT, // fixed rate: 1 MO per point; changeable on 30 days' notice
   weeklyPointCap: { new: 50, established: 200 }, // per person
-  newAccountWeeks: 8, // weeks of paid subscription before the higher cap
+  newAccountWeeks: 8, // consecutive paid weeks from the first; a lapse over 7 days restarts the count
   sourceRatingWeeklyCap: 30, // source ratings count at most this many points a week
-  weeklyIssuanceCap: 20_000n * MO_UNIT, // all workers together, per week
+  weeklyPointsTotal: 20_000, // all workers together, per week, in POINTS (transfer fees budgeted separately)
   runwayFloorWeeks: 4, // pool below 4 weeks of the issuance cap → new points paused
   minPayout: 1n * MO_UNIT, // smaller amounts carry forward
-  bond: { bps: 2_000, target: 100n * MO_UNIT, releaseWeeks: 12 }, // 20% of review pay until 100 MO is held
+  // 25% of ALL pay until 100 MO is held: at the entry cap (50 MO/week) that fills in 8 weeks,
+  // i.e. before the profitable phase starts. 20% would take 10.
+  bond: { bps: 2_500, target: 100n * MO_UNIT, releaseWeeks: 12 },
   subscriptionPerMonth: 250n * MO_UNIT, // the stake: must exceed a new account's max month (≈217 MO)
 };
 
-/** Guard used by the tests and printed in the formula doc: a new account cannot earn its subscription back. */
-export function sybilMargin(rules = RULES) {
-  const newMonthMax = (BigInt(rules.weeklyPointCap.new) * rules.moPerPoint * 433n) / 100n; // 4.33 weeks
-  return rules.subscriptionPerMonth - newMonthMax; // must be > 0
+/** MO the weekly points total costs at the current rate. */
+export const weeklyIssuanceCap = (rules = RULES) => BigInt(rules.weeklyPointsTotal) * rules.moPerPoint;
+
+/**
+ * The two-stage stake invariant (asserted in CI: test/token.test.mjs). Months are 52/12 weeks.
+ *  entry:  subscription > max a new account can earn in a month, by at least `minEntryMarginBps`
+ *  steady: max an established account can earn in a month > subscription
+ * Changing the rate, the subscription or either cap must keep both true, or the build fails.
+ */
+export function stakeInvariant(rules = RULES) {
+  const month = (cap) => (BigInt(cap) * rules.moPerPoint * 52n) / 12n;
+  const entryMax = month(rules.weeklyPointCap.new);
+  const steadyMax = month(rules.weeklyPointCap.established);
+  const entryMarginBps = Number(((rules.subscriptionPerMonth - entryMax) * 10_000n) / entryMax);
+  return { entryMax, steadyMax, entryMarginBps, steadyMultiple: Number((steadyMax * 100n) / rules.subscriptionPerMonth) / 100 };
 }
+export const MIN_ENTRY_MARGIN_BPS = 1_000; // 10%
 
 const ZEC_ADDRESS = {
   mainnet: /^(u1[02-9ac-hj-np-z]{100,}|zs1[02-9ac-hj-np-z]{75}|t1[1-9A-HJ-NP-Za-km-z]{33}|t3[1-9A-HJ-NP-Za-km-z]{33})$/,
@@ -58,23 +69,19 @@ export function scoreWeek(events, accounts = new Map(), rules = RULES) {
   for (const e of events) {
     const pts = POINTS[e.action];
     if (!pts || e.checked !== true) continue; // only published tasks that passed their check
-    const p = people.get(e.accountId) ?? { accountId: e.accountId, points: 0, bondedPoints: 0, ratingPoints: 0 };
+    const p = people.get(e.accountId) ?? { accountId: e.accountId, points: 0, ratingPoints: 0 };
     let add = pts;
     if (e.action === "source_rating") {
       add = Math.max(0, Math.min(pts, rules.sourceRatingWeeklyCap - p.ratingPoints));
       p.ratingPoints += add;
     }
     p.points += add;
-    if (BONDED.has(e.action)) p.bondedPoints += add;
     people.set(e.accountId, p);
   }
   for (const p of people.values()) {
     const tenure = accounts.get(p.accountId)?.paidWeeks ?? 0;
     const cap = tenure >= rules.newAccountWeeks ? rules.weeklyPointCap.established : rules.weeklyPointCap.new;
-    if (p.points > cap) {
-      p.bondedPoints = Math.floor((p.bondedPoints * cap) / p.points);
-      p.points = cap;
-    }
+    if (p.points > cap) p.points = cap;
   }
   return people;
 }
@@ -107,7 +114,7 @@ export function runWeek({ events, accounts, ledger = {}, pool, weekNo, paused = 
       held.push({ accountId: p.accountId, reason: "no active subscription; points not earned" });
       continue;
     }
-    earnedById.set(p.accountId, { points: p.points, earned: BigInt(p.points) * rules.moPerPoint, bonded: BigInt(p.bondedPoints) * rules.moPerPoint });
+    earnedById.set(p.accountId, { points: p.points, earned: BigInt(p.points) * rules.moPerPoint });
     entry(p.accountId).carried += BigInt(p.points) * rules.moPerPoint;
   }
 
@@ -136,16 +143,16 @@ export function runWeek({ events, accounts, ledger = {}, pool, weekNo, paused = 
 
   // 3. Budget: never more than the weekly cap or the pool. If owed > budget, everyone gets the
   //    same fraction of what they are owed and the rest carries forward (nothing is forfeited).
-  const budget = pool < rules.weeklyIssuanceCap ? pool : rules.weeklyIssuanceCap;
+  const cap = weeklyIssuanceCap(rules);
+  const budget = pool < cap ? pool : cap;
   const owed = payable.reduce((s, p) => s + L[p.id].carried, 0n);
   const lines = [];
   for (const p of payable) {
     const e = L[p.id];
     const amount = owed <= budget ? e.carried : (e.carried * budget) / owed;
     if (amount === 0n) continue;
-    // Bond: a share of this week's review pay is held until the bond reaches its target.
-    const bondedEarned = earnedById.get(p.id)?.bonded ?? 0n;
-    let toBond = (bondedEarned * BigInt(rules.bond.bps)) / 10_000n;
+    // Bond: a share of this week's pay is held until the bond reaches its target.
+    let toBond = (amount * BigInt(rules.bond.bps)) / 10_000n;
     if (e.bond + toBond > rules.bond.target) toBond = rules.bond.target - e.bond;
     if (toBond < 0n || toBond > amount) toBond = 0n;
     e.carried -= amount;
@@ -168,7 +175,7 @@ export function runWeek({ events, accounts, ledger = {}, pool, weekNo, paused = 
 
   const spent = lines.reduce((s, l) => s + l.paid + l.toBond, 0n);
   const poolAfter = pool - spent;
-  const pauseNext = poolAfter < rules.weeklyIssuanceCap * BigInt(rules.runwayFloorWeeks);
+  const pauseNext = poolAfter < cap * BigInt(rules.runwayFloorWeeks);
   lines.sort((a, b) => (a.accountId < b.accountId ? -1 : 1));
   return {
     lines,

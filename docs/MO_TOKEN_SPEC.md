@@ -37,9 +37,14 @@ ZEC (today it means an exchange, i.e. a custodian, for each monthly batch).
 
 - **Treasury:** Squads multisig, 2-of-3, one key offline. Published address, published spending
   categories (hosting, data, legal, liquidity, rewards top-up), quarterly reconciliation.
-- **Fee withdraw authority:** the Squads vault. Collecting fees is one approval a week.
-- **Rewards payouts:** a hot operator key with a Squads spending limit (a set amount of MO per
-  week, from the rewards vault only). Only the multisig can raise the limit or change the vault.
+- **Fee withdraw authority:** the Squads vault. Spending limits only cover transfers, not program
+  instructions, so collecting fees is a proposal: one approval a week that harvests, splits
+  50/40/10 and funds the rewards pot.
+- **Rewards pot:** a separate Squads vault (its own vault index), not the main treasury.
+- **Rewards payouts:** a hot operator key with an MO spending limit on the rewards pot only, set
+  to exactly the weekly cap plus fee gross-up. Only cold keys raise it or change destinations.
+  The payout run warns when a run uses 90% of the limit. Worst case if the hot key leaks: one
+  week's cap per week until someone notices.
 - **Weekly reconciliation** (`token/out/rewards-<week>.json`): fees in, split, pool before/after,
   earned, paid, bonded, carried, fees paid on payouts, txids. Shielded ZEC payouts are recorded
   in full privately, since the chain shows nothing.
@@ -57,14 +62,18 @@ ZEC (today it means an exchange, i.e. a custodian, for each monthly batch).
 
 Split 50 / 40 / 10: rewards pool (paid in MO) / treasury / liquidity. The 10% is upkeep, not
 growth: 10% of a 2% fee is 0.2% of volume, so the pool must be seeded separately at launch.
+Seed: one month of expected subscription buying, both sides of the pool:
+`250 MO × [ASSUMPTION: expected subscribers]` of MO plus the same value in the paired asset
+(100 subscribers → 25,000 MO + its value in ZEC/USDC).
 Rules and limits: `MO_REWARDS_FORMULA.md`.
 
 ## Legacy credits
 
 - Frozen, reconciled snapshot of morality.network balances (never a live table) → Merkle tree
   (`token/scripts/05`) → root published → an existing audited Solana merkle-distributor.
-- Claims are by balance, not by account. Check whether morality.network ever gave sign-up credits;
-  if it did, those balances are the only farmable part.
+- Claims are by balance, not by account. **Check outstanding:** whether morality.network ever gave
+  sign-up credits. Nothing in this repo records one. If it did, the leaf changes: weight claims by
+  reconciled activity, not raw balance, or the tree is inflated by registrations.
 - Claim deadline `[PLACEHOLDER]`; unclaimed balances go to the treasury after it.
 - Same rules as the Base `MoClaimDistributor`: each new epoch retires the previous one, so no
   balance can be claimed twice; unclaimed tokens return to the treasury after `[PLACEHOLDER]`.

@@ -50,7 +50,13 @@ railway link -p faithful-purpose -e production -s morality-network
 | **pooter-indexer** | Indexer, Postgres, agent workers | ✅ Active |
 | **heartfelt-flow** | Agent Hub (LLM router: Groq/Together) | ✅ Active |
 
-See `memory/railway_projects.md` for full service-level detail.
+See `memory/railway_projects.md` for full service-level detail (not in the repo; lives on Hugo's machine).
+
+**Database:** there is ONE Postgres, in `pooter-indexer` (service `Postgres`). faithful-purpose and
+earnest-love have no Postgres of their own, so prod and dev web share it (dev reaches it via
+`ballast.proxy.rlwy.net`). A migration applied "on dev" is applied for prod too. As of 2026-12-05:
+017 applied; 018 (`score_snapshots`) NOT applied; 013–016 recorded as pending on 2026-11-03, so
+don't run `scripts/migrate.js` blindly; it applies everything pending.
 
 ## Git Workflow
 - **NEVER work directly on `main`.** Use `dev` as staging and branch off `dev` for feature work.

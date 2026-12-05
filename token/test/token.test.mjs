@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Keypair } from "@solana/web3.js";
 import { fromUnits, grossForNet, netOfFee, splitAmount, toUnits, transferFee } from "../lib/fees.mjs";
 import { buildClaimTree, verifyClaim } from "../lib/merkle.mjs";
-import { RULES, applyAuditFailure, runWeek, scoreWeek, sybilMargin, zecAddressKind, zecBatch } from "../lib/rewards.mjs";
+import { MIN_ENTRY_MARGIN_BPS, RULES, applyAuditFailure, runWeek, scoreWeek, stakeInvariant, weeklyIssuanceCap, zecAddressKind, zecBatch } from "../lib/rewards.mjs";
 import { assertTestChain, chunk, sendBatch, toSendManyAmounts } from "../lib/zcash-rpc.mjs";
 import { checkSubscriptionPayment } from "../lib/subscription.mjs";
 import { cluster } from "../lib/config.mjs";
@@ -71,10 +71,14 @@ const sol = () => Keypair.generate().publicKey.toBase58();
 const acct = (o = {}) => ({ subscribed: true, paidWeeks: 20, payoutAsset: "MO", solanaAddress: sol(), ...o });
 const reviews = (id, n) => Array.from({ length: n }, () => ({ accountId: id, action: "verdict_review_confirmed", checked: true }));
 
-test("sybil margin: a new account can't earn back its subscription", () => {
-  assert.ok(sybilMargin() > 0n);
-  // and an established worker can
-  assert.ok((BigInt(RULES.weeklyPointCap.established) * RULES.moPerPoint * 433n) / 100n > RULES.subscriptionPerMonth);
+test("stake invariant (CI gate): entry loses ≥10%, steady state pays", () => {
+  const inv = stakeInvariant();
+  assert.ok(inv.entryMarginBps >= MIN_ENTRY_MARGIN_BPS, `entry margin ${inv.entryMarginBps} bps < ${MIN_ENTRY_MARGIN_BPS}`);
+  assert.ok(inv.steadyMax > RULES.subscriptionPerMonth, "an established worker must out-earn the subscription");
+  assert.equal(inv.entryMarginBps, 1_538); // 250 vs 216.67 MO
+  // and it catches a bad change
+  const bad = stakeInvariant({ ...RULES, subscriptionPerMonth: 230n * MOU });
+  assert.ok(bad.entryMarginBps < MIN_ENTRY_MARGIN_BPS);
 });
 
 test("scoring: published checked tasks only; rating cap; tenure caps", () => {
@@ -103,12 +107,12 @@ test("runWeek: fixed rate, subscribers only, MO balance ignored, ZEC queued", ()
   const events = [...reviews("a", 5), ...reviews("b", 5), ...reviews("z", 5), ...reviews("free", 5)];
   const r = runWeek({ events, accounts, pool: 1_000_000n * MOU, weekNo: 1 });
   const by = Object.fromEntries(r.lines.map((l) => [l.accountId, l]));
-  // 50 points × 1 MO; 20% of review pay to bond → 40 paid, 10 bonded.
-  assert.equal(by.a.paid, 40n * MOU);
-  assert.equal(by.a.toBond, 10n * MOU);
+  // 50 points × 1 MO; 25% to bond → 37.5 paid, 12.5 bonded.
+  assert.equal(by.a.paid, 375n * MOU / 10n);
+  assert.equal(by.a.toBond, 125n * MOU / 10n);
   assert.equal(by.a.paid, by.b.paid);
   assert.equal(by.z.asset, "ZEC");
-  assert.equal(r.ledger.z.zecQueued, 40n * MOU);
+  assert.equal(r.ledger.z.zecQueued, 375n * MOU / 10n);
   assert.equal(by.free, undefined);
   assert.ok(r.held.some((h) => h.accountId === "free"));
 });
@@ -134,7 +138,7 @@ test("runWeek: weekly issuance cap binds", () => {
   const accounts = new Map(Array.from({ length: 200 }, (_, i) => [`p${i}`, acct()]));
   const events = [...accounts.keys()].flatMap((id) => reviews(id, 20)); // 200 × 200 MO = 40k owed
   const r = runWeek({ events, accounts, pool: 10n ** 9n * MOU, weekNo: 1 });
-  assert.ok(r.totals.poolBefore - r.totals.poolAfter <= RULES.weeklyIssuanceCap);
+  assert.equal(r.totals.poolBefore - r.totals.poolAfter, weeklyIssuanceCap());
 });
 
 test("bond: grows to target, released after a clean run; audit failure takes bond then offsets", () => {
@@ -143,7 +147,9 @@ test("bond: grows to target, released after a clean run; audit failure takes bon
   for (let w = 1; w <= 3; w++) {
     ledger = runWeek({ events: reviews("a", 20), accounts, ledger, pool: 10n ** 6n * MOU, weekNo: w }).ledger;
   }
-  assert.equal(ledger.a.bond, RULES.bond.target); // 40 + 40 + 20 (capped)
+  assert.equal(ledger.a.bond, RULES.bond.target); // 50 + 50 (capped)
+  // entry cap fills the bond within the entry period
+  assert.ok(BigInt(RULES.weeklyPointCap.new) * RULES.moPerPoint * BigInt(RULES.bond.bps) * BigInt(RULES.newAccountWeeks) / 10_000n >= RULES.bond.target);
   const fail = applyAuditFailure(ledger.a, 150n * MOU, 3);
   assert.equal(fail.fromBond, 100n * MOU);
   assert.equal(fail.offset, 50n * MOU);

@@ -1,0 +1,30 @@
+name: MO token tests
+
+# Gate for token/: fee maths, claim tree, rewards rules and the stake invariant
+# (a new account must lose ≥10% a month; an established one must out-earn the
+# subscription). Any change to the rate, the subscription or the caps re-runs it.
+
+on:
+  push:
+    paths: ["token/**", ".github/workflows/token-tests.yml"]
+  pull_request:
+    paths: ["token/**", ".github/workflows/token-tests.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: token
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: token/package-lock.json
+      - run: npm ci
+      - run: npm test
