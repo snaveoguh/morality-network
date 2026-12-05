@@ -321,8 +321,8 @@ export function DayBrief({ initial }: { initial: DayBriefData }) {
             </div>
           )}
           <p className="mt-2 text-[11px] text-[var(--ink-faint)]">
-            Answers come only from the last 24 hours of reporting in our feed.
-            Not advice.
+            Answers come from our feed and our own record (Claim Ledger, corrections,
+            pledges). Not advice.
           </p>
         </div>
       )}

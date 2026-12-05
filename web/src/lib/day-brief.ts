@@ -104,15 +104,18 @@ function parseJsonObject(text: string): unknown {
 }
 
 /** Keep only citations that point at a story we gave the model. */
-function validCitations(raw: unknown, stories: FeedItem[]): BriefSource[] {
+function validCitations(raw: unknown, stories: FeedItem[], extra: BriefSource[] = []): BriefSource[] {
   if (!Array.isArray(raw)) return [];
-  const seen = new Set<number>();
+  const all = [...stories.map(toSource), ...extra];
+  const seen = new Set<string>();
   const out: BriefSource[] = [];
   for (const n of raw) {
     const i = Number(n) - 1;
-    if (!Number.isInteger(i) || i < 0 || i >= stories.length || seen.has(i)) continue;
-    seen.add(i);
-    out.push(toSource(stories[i]));
+    if (!Number.isInteger(i) || i < 0 || i >= all.length) continue;
+    // Record facts share a page link; cite each page once.
+    if (seen.has(all[i].link)) continue;
+    seen.add(all[i].link);
+    out.push(all[i]);
   }
   return out.slice(0, 3);
 }
@@ -207,8 +210,8 @@ export function getDayBrief(topic: BriefTopic = "all"): Promise<DayBrief> {
 
 // ── Chat ────────────────────────────────────────────────────────────────────
 
-const CHAT_SYSTEM = `You are the pooter world news assistant. Answer questions about the last 24 hours of news using ONLY the numbered headlines provided.
-If the headlines do not cover the question, say so plainly and suggest what the reader could look up; never guess or use outside knowledge for facts.
+const CHAT_SYSTEM = `You are the pooter world news assistant. Answer using ONLY the numbered items provided: recent headlines from our feed, and facts from pooter world's own public record (the Claim Ledger of Prime Minister's Questions, the Corrections Register of ministerial corrections, and tracked pledges). Today's date is given; use it to work out "today", "yesterday", "last week".
+Prefer the record for questions about Parliament, PMQs, corrections or pledges. If nothing provided covers the question, say so plainly and suggest what the reader could look up; never guess or use outside knowledge for facts.
 Be brief (under 120 words), plain and neutral. No opinions on parties or candidates, no voting advice, no financial advice. British spelling.
 Reply with ONLY a JSON object: {"answer": "<your answer>", "cite": [<headline numbers you relied on>]}`;
 
@@ -222,10 +225,17 @@ export async function answerBriefQuestion(
   if (!hasAIProviderForTask("briefChat")) {
     return { answer: "The assistant is offline right now. The rundown above is today's news.", sources: [], available: false };
   }
-  // Questions can be about anything in the day, so use the wide set.
-  const items = await fetchAllFeeds();
+  // Questions can be about anything in the day, so use the wide set, plus
+  // older stories that match the question and the site's own record.
+  const [items, record] = await Promise.all([
+    fetchAllFeeds(),
+    import("./ledger/ask-record").then((m) => m.loadRecordFacts()).catch(() => []),
+  ]);
   const stories = selectBriefStories(items, topic === "all" ? "all" : topic);
-  const pool = stories.length >= 10 ? stories : selectBriefStories(items, "all");
+  const day = stories.length >= 10 ? stories : selectBriefStories(items, "all");
+  const pool = [...day, ...matchingStories(items, question, day)];
+  const recordStart = pool.length + 1;
+  const recordText = record.map((f, i) => `${recordStart + i}. [pooter world record] ${f.text}`).join("\n");
 
   const transcript = history
     .slice(-4)
@@ -235,7 +245,9 @@ export async function answerBriefQuestion(
   const result = await generateTextForTask({
     task: "briefChat",
     system: CHAT_SYSTEM,
-    user: `Date: ${new Date().toUTCString()}\n\nHeadlines:\n${numberedHeadlines(pool)}\n\n${
+    user: `Today: ${new Date().toUTCString()}\n\nHeadlines:\n${numberedHeadlines(pool)}\n\n${
+      recordText ? `Our record:\n${recordText}\n\n` : ""
+    }${
       transcript ? `Conversation so far:\n${transcript}\n\n` : ""
     }Reader's question: ${question}`,
     // 1200, not 400: the free hub runs a reasoning model (gpt-oss-120b on
@@ -250,15 +262,34 @@ export async function answerBriefQuestion(
     timeoutMs: 20_000,
   });
 
-  return chatAnswerFromReply(result.text, pool);
+  return chatAnswerFromReply(result.text, pool, record.map((f) => f.source));
+}
+
+const STOP = new Set("the a an and or of to in on for at by with from about what when where who why how is was were are did does do latest last next this that it its uk".split(" "));
+
+/** Older feed stories whose titles share words with the question (not already in `exclude`). */
+function matchingStories(items: FeedItem[], question: string, exclude: FeedItem[], max = 12): FeedItem[] {
+  const words = question.toLowerCase().match(/[a-z0-9']{3,}/g)?.filter((w) => !STOP.has(w)) ?? [];
+  if (words.length === 0) return [];
+  const seen = new Set(exclude.map((s) => s.link));
+  return items
+    .filter((it) => !seen.has(it.link))
+    .map((it) => {
+      const hay = `${it.title} ${it.description ?? ""}`.toLowerCase();
+      return { it, score: words.filter((w) => hay.includes(w)).length };
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score || Date.parse(b.it.pubDate) - Date.parse(a.it.pubDate))
+    .slice(0, max)
+    .map((x) => x.it);
 }
 
 /** Turn a model reply into an answer. Exported for tests. */
-export function chatAnswerFromReply(text: string, pool: FeedItem[]): ChatAnswer {
+export function chatAnswerFromReply(text: string, pool: FeedItem[], extra: BriefSource[] = []): ChatAnswer {
   try {
     const parsed = parseJsonObject(text) as { answer?: unknown; cite?: unknown };
     const answer = clean(parsed.answer, 1200);
-    if (answer) return { answer, sources: validCitations(parsed.cite, pool), available: true };
+    if (answer) return { answer, sources: validCitations(parsed.cite, pool, extra), available: true };
   } catch {
     // Not a whole JSON object: salvage below.
   }

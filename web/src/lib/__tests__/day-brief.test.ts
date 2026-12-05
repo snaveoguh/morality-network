@@ -145,6 +145,12 @@ describe("chatAnswerFromReply", () => {
     expect(res.sources).toEqual([]);
   });
 
+  it("cites record facts numbered after the headlines, once per page", () => {
+    const ledger = { title: "Claim Ledger: PMQs", source: "pooter world", link: "https://pooter.world/ledger", pubDate: "2026-12-02" };
+    const res = chatAnswerFromReply('{"answer": "PMQs was on Wednesday 2 December.", "cite": [3, 4, 1]}', pool, [ledger, ledger]);
+    expect(res.sources.map((s) => s.link)).toEqual(["https://pooter.world/ledger", "https://example.com/a"]);
+  });
+
   it("rejects JSON debris and empty replies", () => {
     expect(() => chatAnswerFromReply('{"', pool)).toThrow();
     expect(() => chatAnswerFromReply("", pool)).toThrow();
