@@ -1,6 +1,6 @@
 # MO token: draft spec for legal review
 
-Status: **draft, not built, not deployed.** Written 2026-12-05 for Hugo and the solicitor.
+Status: **draft. Devnet tooling built (`token/`), nothing deployed.** Written 2026-12-05 for Hugo and the solicitor.
 Nothing here goes to mainnet before legal sign-off.
 
 ## What MO is
@@ -14,7 +14,7 @@ The MO currently on Base (`0x8729…746C`) is a **test token** and will not be u
 | Question | Decision | Why |
 |---|---|---|
 | Chain | **Solana** | ZEC-linked memecoins (e.g. ZCAT) live there; Solana's Token-2022 standard has a built-in transfer fee, so no custom token contract is needed. |
-| Native Zcash token | **Not now** | Zcash Shielded Assets (ZIP 226/227) are testnet-only with no mainnet date. Revisit if they activate. |
+| Native Zcash token | **Not now** | Zcash Shielded Assets are not live. ZIP 226/227 are still Draft; NU7 (ZIP 259) activated at block 3,543,405 without them and added no new transaction format. Checked 2026-12-05. Revisit if a later upgrade activates them. |
 | ZEC payouts | **For taking part only. No payouts for holding.** | Pro-rata payouts to holders funded by trading fees resemble profit-sharing, the core of a security. Rewards for work done on the site are payment for a service. To be confirmed by the solicitor. |
 
 ## Built around ZEC

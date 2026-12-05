@@ -1,0 +1,41 @@
+{
+  "week": "2026-W49",
+  "events": [
+    {
+      "accountId": "a1",
+      "action": "verdict_review_confirmed",
+      "checked": true
+    },
+    {
+      "accountId": "a1",
+      "action": "correction_flag_matched",
+      "checked": true
+    },
+    {
+      "accountId": "a2",
+      "action": "source_rating",
+      "checked": true
+    },
+    {
+      "accountId": "a2",
+      "action": "verdict_review_confirmed",
+      "checked": true
+    },
+    {
+      "accountId": "a3",
+      "action": "verdict_review_confirmed",
+      "checked": false
+    }
+  ],
+  "accounts": {
+    "a1": {
+      "zecAddress": "utest1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+    },
+    "a2": {
+      "zecAddress": "utest1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+    },
+    "a3": {
+      "zecAddress": "utest1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+    }
+  }
+}

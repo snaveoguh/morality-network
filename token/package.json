@@ -1,0 +1,20 @@
+{
+  "name": "@pooter/mo-token",
+  "private": true,
+  "type": "module",
+  "description": "MO token tooling on Solana (Token-2022). Devnet only until legal sign-off.",
+  "scripts": {
+    "mint": "node scripts/01-create-mint.mjs",
+    "zec": "node scripts/02-create-zec-standin.mjs",
+    "trade": "node scripts/03-simulate-trades.mjs",
+    "harvest": "node scripts/04-harvest-fees.mjs",
+    "claims": "node scripts/05-build-claim-tree.mjs",
+    "payouts": "node scripts/06-payout-batch.mjs",
+    "subscription": "node scripts/07-check-subscription.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@solana/spl-token": "^0.4.15",
+    "@solana/web3.js": "^1.99.0"
+  }
+}
