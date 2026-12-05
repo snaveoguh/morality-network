@@ -69,8 +69,8 @@ function VoterWeightMap({ votes }: { votes: NounsVote[] }) {
   const maxVotes = Math.max(...topVotes.map((v) => v.votes), 1);
 
   return (
-    <div className="mt-4 border border-[var(--rule-light)] p-3">
-      <h3 className="mb-2 font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
+    <div className="rounded-xl bg-[var(--paper-tint)] p-3">
+      <h3 className="mb-2 text-[12px] font-bold text-[var(--ink)]">
         Voter Weight Map
       </h3>
       <div className="flex flex-wrap items-end gap-1.5">
@@ -87,7 +87,7 @@ function VoterWeightMap({ votes }: { votes: NounsVote[] }) {
             <div
               key={`${v.voter}-${v.support}`}
               title={`${v.voter} • ${v.votes.toLocaleString()} votes`}
-              className="rounded-full border border-[var(--rule-light)]"
+              className="rounded-full"
               style={{
                 width: `${size}px`,
                 height: `${size}px`,
@@ -180,9 +180,10 @@ export function ProposalDetail({ proposal }: ProposalDetailProps) {
   const isParliamentary = ["parliament", "congress", "canada", "australia"].includes(proposal.source);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
+    <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
       {/* ══ MAIN COLUMN ══ */}
-      <div className="min-w-0">
+      <div className="min-w-0 space-y-3">
+        <div className="card card-pad">
         {/* ── Header line ── */}
         <div className="mb-1 flex flex-wrap items-center gap-2">
           {proposal.daoLogo && (
@@ -213,7 +214,7 @@ export function ProposalDetail({ proposal }: ProposalDetailProps) {
             </span>
           )}
           {proposal.isControversial && (
-            <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-[var(--accent-red)]">
+            <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-[var(--ink-light)]">
               Controversial
             </span>
           )}
@@ -225,7 +226,7 @@ export function ProposalDetail({ proposal }: ProposalDetailProps) {
         </h1>
 
         {/* ── Byline ── */}
-        <div className="mt-3 flex flex-wrap items-center gap-3 border-b border-[var(--rule-light)] pb-3">
+        <div className="mt-3 flex flex-wrap items-center gap-3">
           {hasProposerAddress ? (
             <div className="flex items-center gap-1.5 font-mono text-[10px] text-[var(--ink-faint)]">
               <span>Proposed by</span>
@@ -275,9 +276,11 @@ export function ProposalDetail({ proposal }: ProposalDetailProps) {
           </div>
         )}
 
+        </div>
+
         {/* ── Vote tally / activity ── */}
-        <div className="mt-5 border-b border-t border-[var(--rule)] py-4">
-          <h2 className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
+        <div className="card card-pad">
+          <h2 className="news-label mb-3 text-[17px] text-[var(--ink)]">
             {isDelegationActivity ? "Delegation Activity" : "Current Vote"}
           </h2>
 
@@ -322,13 +325,13 @@ export function ProposalDetail({ proposal }: ProposalDetailProps) {
                 )}
               </div>
 
-              <div className="flex h-1.5 overflow-hidden bg-[var(--paper-dark)]">
+              <div className="flex h-2 overflow-hidden rounded-full bg-[var(--paper-dark)]">
                 <div
                   className="bg-[var(--ink)] transition-all"
                   style={{ width: `${forPct}%` }}
                 />
                 <div
-                  className="bg-[var(--rule-light)] transition-all"
+                  className="bg-[var(--skel)] transition-all"
                   style={{ width: `${againstPct}%` }}
                 />
               </div>
@@ -356,24 +359,25 @@ export function ProposalDetail({ proposal }: ProposalDetailProps) {
           )}
         </div>
 
+        <div className="card card-pad">
         {/* ── Tabs ── */}
-        <div className="mt-4 flex items-center gap-0 font-mono text-[10px] uppercase tracking-wider">
+        <div className="flex items-center gap-1.5 text-[13px]" role="tablist">
           {(["description", "votes"] as const)
             .filter((tab) => !isDelegationActivity || tab === "description")
-            .map((tab, i) => (
-            <span key={tab} className="flex items-center">
-              {i > 0 && <span className="mx-2 text-[var(--rule-light)]">|</span>}
+            .map((tab) => (
               <button
+                key={tab}
+                role="tab"
+                aria-selected={activeTab === tab}
                 onClick={() => setActiveTab(tab)}
-                className={`transition-colors ${
+                className={`h-8 rounded-full px-3.5 transition-colors ${
                   activeTab === tab
-                    ? "font-bold text-[var(--ink)] underline underline-offset-4"
-                    : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
+                    ? "bg-[var(--ink)] text-[var(--paper)]"
+                    : "ctl text-[var(--ink-light)]"
                 }`}
               >
                 {tab === "description" ? "Description" : `Votes (${onchainVotes.length})`}
               </button>
-            </span>
           ))}
         </div>
 
@@ -421,29 +425,29 @@ export function ProposalDetail({ proposal }: ProposalDetailProps) {
                       <ol className="mb-3 ml-4 list-decimal space-y-1">{children}</ol>
                     ),
                     blockquote: ({ children }) => (
-                      <blockquote className="my-3 border-l-2 border-[var(--rule)] pl-4 italic text-[var(--ink-faint)]">
+                      <blockquote className="my-3 rounded-xl bg-[var(--paper-tint)] px-4 py-2 italic text-[var(--ink-faint)]">
                         {children}
                       </blockquote>
                     ),
                     code: ({ children }) => (
-                      <code className="bg-[var(--paper-dark)] px-1 py-0.5 font-mono text-xs">{children}</code>
+                      <code className="rounded bg-[var(--paper-tint)] px-1 py-0.5 font-mono text-xs">{children}</code>
                     ),
                     pre: ({ children }) => (
-                      <pre className="my-3 overflow-x-auto bg-[var(--paper-dark)] p-3 font-mono text-xs">{children}</pre>
+                      <pre className="my-3 overflow-x-auto rounded-xl bg-[var(--paper-tint)] p-3 font-mono text-xs">{children}</pre>
                     ),
                     hr: () => (
-                      <hr className="my-4 border-[var(--rule-light)]" />
+                      <div className="my-4 h-2" aria-hidden />
                     ),
                     table: ({ children }) => (
                       <div className="my-3 overflow-x-auto">
-                        <table className="min-w-full border-collapse border border-[var(--rule-light)] text-xs">{children}</table>
+                        <table className="min-w-full border-collapse text-xs">{children}</table>
                       </div>
                     ),
                     th: ({ children }) => (
-                      <th className="border border-[var(--rule-light)] bg-[var(--paper-dark)] px-2 py-1 text-left font-mono text-[9px] uppercase tracking-wider">{children}</th>
+                      <th className="bg-[var(--paper-tint)] px-2 py-1 text-left font-mono text-[9px] uppercase tracking-wider">{children}</th>
                     ),
                     td: ({ children }) => (
-                      <td className="border border-[var(--rule-light)] px-2 py-1">{children}</td>
+                      <td className="px-2 py-1">{children}</td>
                     ),
                   }}
                 >
@@ -475,7 +479,7 @@ export function ProposalDetail({ proposal }: ProposalDetailProps) {
                   ].map(({ label, votes: groupVotes }) =>
                     groupVotes.length > 0 ? (
                       <div key={label}>
-                        <h3 className="mb-2 border-b border-[var(--rule-light)] pb-1 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
+                        <h3 className="mb-2 text-[12px] font-bold text-[var(--ink)]">
                           {label} ({groupVotes.length})
                         </h3>
                         <div className="space-y-1.5">
@@ -491,7 +495,7 @@ export function ProposalDetail({ proposal }: ProposalDetailProps) {
                                 />
                               </Link>
                               {v.votes > 1 && (
-                                <span className="shrink-0 border border-[var(--rule-light)] px-1 py-0.5 font-mono text-[8px] text-[var(--ink-faint)]">
+                                <span className="shrink-0 rounded-full bg-[var(--paper-tint)] px-1.5 py-0.5 font-mono text-[9px] text-[var(--ink-faint)]">
                                   {v.votes} votes
                                 </span>
                               )}
@@ -517,8 +521,10 @@ export function ProposalDetail({ proposal }: ProposalDetailProps) {
           )}
         </div>
 
-        <div className="mt-8 border-t border-[var(--rule)] pt-4">
-          <h2 className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
+        </div>
+
+        <div className="card card-pad">
+          <h2 className="news-label mb-3 text-[17px] text-[var(--ink)]">
             Interpretation Thread
           </h2>
           <CommentThread entityHash={proposalDiscussionHash} compact onRefetchReady={handleCommentRefetchReady} />
@@ -526,7 +532,7 @@ export function ProposalDetail({ proposal }: ProposalDetailProps) {
       </div>
 
       {/* ══ SIDEBAR ══ */}
-      <div className="space-y-5">
+      <div className="space-y-3">
         <InterpretationPanel proposal={proposal} onSuccess={handleInterpretationPosted} />
 
         {/* Prediction market */}
@@ -541,8 +547,8 @@ export function ProposalDetail({ proposal }: ProposalDetailProps) {
         {!isDelegationActivity && <VotePanel proposal={proposal} />}
 
         {/* Proposal metadata */}
-        <div className="border-t border-[var(--rule)] pt-4">
-          <h3 className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
+        <div className="card card-pad">
+          <h3 className="news-label mb-3 text-[17px] text-[var(--ink)]">
             Details
           </h3>
           <dl className="space-y-2">
@@ -597,7 +603,7 @@ export function ProposalDetail({ proposal }: ProposalDetailProps) {
 
           {/* Targets */}
           {proposal.targets && proposal.targets.length > 0 && (
-            <div className="mt-3 border-t border-[var(--rule-light)] pt-2">
+            <div className="mt-4">
               <p className="mb-1 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">
                 Targets ({proposal.targets.length})
               </p>

@@ -97,7 +97,7 @@ export function MoClaimPanel() {
   return (
     <section className="mt-8">
       <h2 className="font-headline text-lg">Claim your MO onchain</h2>
-      <div className="mt-3 border-2 border-[var(--ink)] bg-[var(--paper-tint)] p-6">
+      <div className="card mt-3 p-6">
         <p className="text-[11px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
           Claimable — epoch {claim.epoch}
         </p>
@@ -112,7 +112,7 @@ export function MoClaimPanel() {
         </p>
 
         {alreadyClaimed ? (
-          <p className="mt-4 border-l-4 border-[var(--ink)] pl-3 text-sm">
+          <p className="mt-4 rounded-xl bg-[var(--paper-tint)] px-4 py-3 text-sm">
             Claimed onchain{claim.claimedTx || txHash ? (
               <>
                 {" — "}
@@ -135,7 +135,7 @@ export function MoClaimPanel() {
         ) : (
           <div className="mt-4">
             {wrongWallet && (
-              <p className="mb-3 text-sm text-[var(--accent-red)]">
+              <p className="mb-3 text-sm text-[var(--ink)]">
                 You&apos;re connected as {connected.slice(0, 6)}…{connected.slice(-4)}. Any
                 wallet can submit the claim (it still pays your linked wallet),
                 but connecting the linked wallet is simplest.
@@ -157,12 +157,12 @@ export function MoClaimPanel() {
                 })
               }
               disabled={isPending || confirming}
-              className="border-2 border-[var(--ink)] bg-[var(--ink)] px-5 py-2 text-[12px] uppercase tracking-[0.18em] text-[var(--paper)] transition-opacity hover:opacity-80 disabled:opacity-50"
+              className="rounded-full bg-[var(--ink)] px-5 py-2 text-[12px] uppercase tracking-[0.18em] text-[var(--paper)] transition-opacity hover:opacity-80 disabled:opacity-50"
             >
               {isPending ? "Confirm in wallet…" : confirming ? "Confirming onchain…" : "Claim MO"}
             </button>
             {writeError && (
-              <p className="mt-2 text-sm text-[var(--accent-red)]">
+              <p className="mt-2 text-sm text-[var(--ink)]">
                 {writeError.message.split("\n")[0]}
               </p>
             )}

@@ -53,12 +53,12 @@ export function EntitySearch() {
             }
           }}
           placeholder="Paste any URL, contract address, domain, or wallet..."
-          className="w-full border border-[var(--rule-light)] bg-[var(--paper)] px-3 py-2.5 font-mono text-[12px] text-[var(--ink)] outline-none placeholder:text-[var(--ink-faint)] focus:border-[var(--rule)]"
+          className="w-full px-3 py-2.5 font-mono text-[12px] text-[var(--ink)] outline-none placeholder:text-[var(--ink-faint)] rounded-full bg-[var(--surface)] shadow-[var(--shadow-1)]"
         />
         <button
           onClick={() => void handleScore()}
           disabled={loading || !input.trim()}
-          className="shrink-0 border border-[var(--ink)] bg-[var(--ink)] px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--paper)] hover:bg-[var(--paper)] hover:text-[var(--ink)] disabled:opacity-50"
+          className="shrink-0 rounded-full bg-[var(--ink)] px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--paper)] transition-opacity hover:opacity-85 disabled:opacity-50"
         >
           {loading ? "Scoring..." : "Score"}
         </button>
@@ -82,7 +82,7 @@ export function EntitySearch() {
               setScore(null);
               setError(null);
             }}
-            className="border border-[var(--rule-light)] px-2 py-0.5 font-mono text-[8px] text-[var(--ink-faint)] hover:border-[var(--rule)] hover:text-[var(--ink)]"
+            className="px-2 py-0.5 font-mono text-[8px] text-[var(--ink-faint)] hover:text-[var(--ink)] ctl"
           >
             {example.length > 30 ? `${example.slice(0, 12)}...${example.slice(-6)}` : example}
           </button>
@@ -91,7 +91,7 @@ export function EntitySearch() {
 
       {/* Error */}
       {error && (
-        <div className="border border-[var(--accent-red)] p-3">
+        <div className="p-3 bg-[var(--paper-tint)] rounded-xl">
           <p className="font-mono text-[11px] text-[var(--accent-red)]">{error}</p>
         </div>
       )}

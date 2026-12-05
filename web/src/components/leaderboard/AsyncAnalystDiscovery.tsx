@@ -9,7 +9,7 @@ export async function AsyncAnalystDiscovery() {
   const topAnalysts = analystSnapshot.analysts.slice(0, 5);
 
   return (
-    <div className="mb-6 border border-[var(--rule-light)] p-4">
+    <div className="mb-6 p-4 bg-[var(--paper-tint)] rounded-xl">
       <h2 className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
         Analyst Discovery
       </h2>
@@ -28,7 +28,7 @@ export async function AsyncAnalystDiscovery() {
           {topAnalysts.map((analyst, index) => (
             <div
               key={analyst.address}
-              className="grid grid-cols-[28px_1fr_auto] items-center gap-3 border-b border-[var(--rule-light)] pb-2 last:border-0"
+              className="grid grid-cols-[28px_1fr_auto] items-center gap-3 pb-2"
             >
               <span className="font-mono text-[10px] text-[var(--ink-faint)]">
                 {index + 1}

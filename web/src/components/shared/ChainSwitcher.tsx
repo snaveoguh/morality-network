@@ -81,7 +81,7 @@ export function ChainSwitcher() {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="inline-flex h-5 items-center gap-1 border border-[var(--rule)] bg-[var(--paper)] px-1.5 font-mono text-[7px] uppercase tracking-[0.12em] text-[var(--ink)] transition-colors hover:bg-[var(--paper-dark)]"
+        className="inline-flex h-5 items-center gap-1 bg-[var(--paper)] px-1.5 font-mono text-[7px] uppercase tracking-[0.12em] text-[var(--ink)] transition-colors hover:bg-[var(--paper-dark)] rounded-full"
         title={current.name}
       >
         <CurrentIcon className="h-2.5 w-2.5 text-[var(--ink)]" />
@@ -92,7 +92,7 @@ export function ChainSwitcher() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-1 min-w-[140px] border border-[var(--rule)] bg-[var(--paper)] shadow-sm">
+        <div className="absolute right-0 top-full z-50 mt-1 min-w-[140px] glass rounded-[var(--radius-card)] shadow-sm">
           {CHAINS.map((chain) => {
             const Icon = chain.icon;
             const isActive = chain.id === chainId;

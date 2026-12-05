@@ -132,9 +132,9 @@ function fvs(values: Record<string, number>): string {
 
 export default function TypographyLab() {
   return (
-    <main className="mx-auto max-w-6xl py-8 px-4">
+    <main className="mx-auto max-w-6xl py-6">
       {/* Header */}
-      <header className="mb-8 border-b-2 border-[var(--rule)] pb-4">
+      <header className="mb-6">
         <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.3em] text-[var(--ink-faint)]">
           Brand &middot; Typography Lab
         </p>
@@ -160,14 +160,14 @@ export default function TypographyLab() {
       </header>
 
       {/* Font sections */}
-      <div className="space-y-12">
+      <div className="space-y-4">
         {FONTS.map((font) => (
           <FontSection key={font.id} font={font} />
         ))}
       </div>
 
       {/* Footer / decision tracker */}
-      <footer className="mt-12 border-t-2 border-[var(--rule)] pt-6 pb-12">
+      <footer className="card card-pad mt-4 mb-12">
         <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-[var(--ink-faint)]">
           Decision
         </p>
@@ -186,9 +186,9 @@ function FontSection({ font }: { font: FontDef }) {
   const fontStyle: CSSProperties = { fontFamily: font.cssVar };
 
   return (
-    <section className="border border-[var(--rule-light)] bg-[var(--paper-dark)]/30">
+    <section className="card">
       {/* Section header */}
-      <div className="flex flex-col gap-2 border-b border-[var(--rule-light)] px-6 py-4 md:flex-row md:items-end md:justify-between">
+      <div className="flex flex-col gap-2 px-6 pt-6 pb-2 @3xl:flex-row @3xl:items-end @3xl:justify-between">
         <div>
           <h2
             className="text-3xl text-[var(--ink)] md:text-4xl"
@@ -210,7 +210,7 @@ function FontSection({ font }: { font: FontDef }) {
           {font.axes.map((axis) => (
             <span
               key={axis.tag}
-              className="border border-[var(--rule-light)] px-1.5 py-0.5"
+              className="rounded-full bg-[var(--paper-tint)] px-2 py-0.5"
             >
               {axis.tag} {axis.min}–{axis.max}
             </span>
@@ -219,7 +219,7 @@ function FontSection({ font }: { font: FontDef }) {
       </div>
 
       {/* Three presets side-by-side */}
-      <div className="grid grid-cols-1 gap-0 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-0 @3xl:grid-cols-3">
         {font.presets.map((preset, idx) => (
           <PresetColumn
             key={preset.label}
@@ -241,7 +241,6 @@ function FontSection({ font }: { font: FontDef }) {
 function PresetColumn({
   preset,
   fontStyle,
-  isLast,
 }: {
   preset: FontDef["presets"][number];
   fontStyle: CSSProperties;
@@ -251,9 +250,7 @@ function PresetColumn({
 
   return (
     <div
-      className={`px-6 py-6 md:py-8 ${
-        !isLast ? "md:border-r border-[var(--rule-light)]" : ""
-      } ${"border-b md:border-b-0 border-[var(--rule-light)]"}`}
+      className="px-6 py-6 @3xl:py-8"
     >
       <p className="mb-4 font-mono text-[9px] uppercase tracking-[0.25em] text-[var(--ink-faint)]">
         {preset.label} &middot; rest {fvs(preset.rest)} &rarr; hover{" "}
@@ -300,7 +297,7 @@ function PresetColumn({
               <span className="relative inline-flex h-6 w-6 shrink-0 items-center justify-center">
                 <Icon active={isSelected} />
                 {item.badge ? (
-                  <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--accent-red)] px-1 font-mono text-[9px] font-bold text-[var(--paper)]">
+                  <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--ink)] px-1 font-mono text-[9px] font-bold text-[var(--paper)]">
                     {item.badge}
                   </span>
                 ) : null}
@@ -332,7 +329,7 @@ function AxisPlayground({
   };
 
   return (
-    <div className="border-t border-[var(--rule-light)] bg-[var(--paper)] px-6 py-6">
+    <div className="bg-[var(--paper-tint)] px-6 py-6">
       <p className="mb-3 font-mono text-[9px] uppercase tracking-[0.25em] text-[var(--ink-faint)]">
         Live axis playground
       </p>

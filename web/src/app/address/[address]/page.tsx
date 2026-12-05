@@ -7,6 +7,7 @@ import { mainnet } from "wagmi/chains";
 import { useBytecode } from "wagmi";
 import { shortenAddress } from "@/lib/entity";
 import { OverviewTab } from "@/components/explorer/OverviewTab";
+import { ProfileSkeleton } from "@/components/shared/Skeleton";
 
 // Tab structure removed — Read / Interact / Code / Activity were placeholders
 // ("coming soon"). Until those panels are built, the page renders the
@@ -74,8 +75,8 @@ export default function AddressPage() {
   // --- Invalid address ---
   if (!isEns && !isHexAddress) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-12 text-center">
-        <p className="font-mono text-sm text-[var(--ink-faint)]">
+      <div className="mx-auto max-w-3xl px-4 py-12">
+        <p className="card card-pad py-12 text-center font-mono text-sm text-[var(--ink-faint)]">
           Invalid address or ENS name.
         </p>
       </div>
@@ -85,11 +86,9 @@ export default function AddressPage() {
   // --- Loading state ---
   if (isLoading || !address) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-12">
-        <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.3em] text-[var(--ink-faint)]">
-          <span className="inline-block h-2.5 w-2.5 animate-spin border border-[var(--ink-faint)] border-t-transparent" />
-          {isEns ? `Resolving ${rawAddress}...` : "Loading..."}
-        </div>
+      <div className="mx-auto max-w-3xl px-4 py-6">
+        <span className="sr-only">{isEns ? `Resolving ${rawAddress}...` : "Loading..."}</span>
+        <ProfileSkeleton label="address" />
       </div>
     );
   }
@@ -104,7 +103,7 @@ export default function AddressPage() {
       </div>
 
       {/* Header */}
-      <div className="mb-6">
+      <div className="card card-pad mb-4">
         <div className="flex items-start gap-3">
           {/* ENS Avatar */}
           {ensAvatar && (
@@ -112,23 +111,18 @@ export default function AddressPage() {
             <img
               src={ensAvatar}
               alt=""
-              className="mt-0.5 h-10 w-10 rounded-full border border-[var(--rule-light)] object-cover"
+              className="mt-0.5 h-10 w-10 rounded-full object-cover bg-[var(--paper-tint)]"
             />
           )}
 
           <div className="min-w-0 flex-1">
             {/* Name + Badge */}
             <div className="flex items-center gap-2">
-              <h1 className="truncate font-mono text-lg font-bold text-[var(--ink)]">
+              <h1 className="truncate font-mono text-[22px] font-bold text-[var(--ink)]">
                 {displayName ?? shortAddr}
               </h1>
-              <span
-                className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase tracking-[0.2em] ${
-                  isContract
-                    ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
-                    : "border-[var(--rule)] bg-[var(--paper-dark)] text-[var(--ink-light)]"
-                }`}
-              >
+              {/* Plain small text, no badge */}
+              <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
                 {isContract ? "CONTRACT" : "EOA"}
               </span>
             </div>
@@ -140,7 +134,7 @@ export default function AddressPage() {
               </span>
               <button
                 onClick={handleCopy}
-                className="shrink-0 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)] transition-colors hover:text-[var(--ink)]"
+                className="ctl shrink-0 px-2.5 py-1 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-light)]"
                 title="Copy address"
               >
                 {copied ? "COPIED" : "COPY"}
@@ -150,12 +144,9 @@ export default function AddressPage() {
         </div>
       </div>
 
-      {/* Divider */}
-      <div className="mt-3 border-t border-[var(--rule)]" />
-
       {/* Overview — additional tabs (Read / Interact / Code / Activity) will
           land here once the corresponding components are built. */}
-      <div className="mt-6">
+      <div>
         <OverviewTab address={address} isContract={isContract} />
       </div>
     </div>

@@ -2,8 +2,9 @@ import Link from "next/link";
 import { sql } from "@/lib/db";
 import type { LedgerContext } from "@/lib/ledger/types";
 
-// Front-page Claim Ledger (direction C). Phone: cards that scroll sideways
-// with snap. ≥1024: a right-hand rail beside the lead story. Each card is
+// Front-page Claim Ledger (direction C). Phone: white cards that scroll
+// sideways with snap. ≥1024: a right-hand rail of cards beside the lead
+// story. Each claim is a lifting card (depth system). Each card is
 // speaker → verbatim quote in serif → a quiet status line. No badges, no
 // stamps, no verdict seals (pooter-brand). One cheap query; without a DB or
 // on any failure the rail still renders as a plain link to /ledger.
@@ -104,38 +105,40 @@ export function LedgerFrame({ meta, children }: { meta: React.ReactNode; childre
   return (
     <section
       aria-label="The Claim Ledger"
-      className="order-3 -mx-4 border-b border-[var(--rule-light)] py-6 lg:col-span-3 lg:col-start-10 lg:row-span-2 lg:row-start-2 lg:mx-0 lg:border-b-0 lg:border-l lg:py-0 lg:pl-6 lg:pt-7"
+      className="order-3 -mx-4 lg:col-span-3 lg:col-start-10 lg:row-span-2 lg:row-start-2 lg:mx-0"
     >
-      <div className="px-4 lg:px-0">
+      <div className="px-4 lg:px-1">
         <Link
           href="/ledger"
-          className="news-label text-[26px] leading-tight text-[var(--ink)] underline decoration-[var(--ink-faint)] decoration-1 underline-offset-[5px] lg:font-sans lg:text-[17px] lg:font-bold lg:decoration-[var(--ink)] lg:underline-offset-4"
+          className="news-label text-[24px] leading-tight text-[var(--ink)] hover:underline hover:decoration-1 hover:underline-offset-4 lg:text-xl"
         >
           The Claim Ledger ›
         </Link>
-        <p className="mb-4 mt-1.5 text-[13px] text-[var(--ink-faint)] lg:mb-1.5 lg:mt-1 lg:text-xs">{meta}</p>
+        <p className="mb-1 mt-1 text-[13px] text-[var(--ink-faint)] lg:text-xs">{meta}</p>
       </div>
       {children}
     </section>
   );
 }
 
+// Phone: a sideways scroller of cards (vertical padding keeps their shadow
+// and lift inside the scroll box). ≥1024: a stacked rail of cards.
 const SCROLLER =
-  "scrollbar-hide flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 lg:flex-col lg:gap-0 lg:overflow-visible lg:px-0";
+  "scrollbar-hide flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-4 pt-2 lg:flex-col lg:overflow-visible lg:px-0 lg:pb-0";
 const CARD =
-  "flex w-[280px] shrink-0 snap-start flex-col gap-2 border border-[var(--rule-light)] bg-[var(--paper-dark)] p-4 lg:w-auto lg:border-0 lg:border-b lg:bg-transparent lg:px-0 lg:py-3.5 lg:[&:nth-child(n+5)]:hidden";
+  "card card-pad flex w-[280px] shrink-0 snap-start flex-col gap-2 lg:w-auto lg:[&:nth-child(n+5)]:hidden";
 
 export function LedgerCardsSkeleton() {
   return (
-    <LedgerFrame meta={<span className="inline-block h-3 w-40 animate-pulse bg-[var(--rule-light)]" />}>
+    <LedgerFrame meta={<span className="skel inline-block h-3 w-40 rounded-md" />}>
       <div className={SCROLLER}>
         {[0, 1, 2].map((i) => (
           <div key={i} className={CARD}>
-            <div className="h-3 w-32 animate-pulse bg-[var(--rule-light)]" />
-            <div className="h-4 w-full animate-pulse bg-[var(--rule-light)]" />
-            <div className="h-4 w-11/12 animate-pulse bg-[var(--rule-light)]" />
-            <div className="h-4 w-3/5 animate-pulse bg-[var(--rule-light)]" />
-            <div className="h-3 w-36 animate-pulse bg-[var(--rule-light)]/60" />
+            <div className="skel h-3 w-32 rounded-md" />
+            <div className="skel h-4 w-full rounded-md" />
+            <div className="skel h-4 w-11/12 rounded-md" />
+            <div className="skel h-4 w-3/5 rounded-md" />
+            <div className="skel mt-1 h-3 w-36 rounded-md" />
           </div>
         ))}
       </div>
@@ -170,7 +173,7 @@ export async function LedgerStrip() {
           <Link
             key={claim.id}
             href={claim.memberId ? `/ledger/member/${claim.memberId}` : "/ledger"}
-            className={`${CARD} group`}
+            className={`${CARD} lift group`}
           >
             <span className="text-[13px] text-[var(--ink-light)]">
               {claim.speaker}

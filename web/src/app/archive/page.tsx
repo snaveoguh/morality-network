@@ -43,15 +43,14 @@ export default async function ArchivePage() {
   return (
     <section className="mx-auto max-w-4xl py-8">
       {/* Header */}
-      <div className="mb-6 border-b-2 border-[var(--rule)] pb-4">
-        <div className="mb-2 flex items-center gap-3 font-mono text-[10px] uppercase tracking-wider text-[var(--ink-faint)]">
+      <div className="mb-6">
+        <div className="mb-3 flex items-center gap-3 font-mono text-[10px] uppercase tracking-wider text-[var(--ink-faint)]">
           <Link
             href="/"
-            className="transition-colors hover:text-[var(--ink)]"
+            className="ctl px-3 py-1"
           >
             &larr; Front Page
           </Link>
-          <span className="text-[var(--rule-light)]">|</span>
           <span>Archive</span>
         </div>
         <h1 className="article-title">
@@ -66,7 +65,7 @@ export default async function ArchivePage() {
       {/* Category sections */}
       {categories.map(([category, catItems]) => (
         <section key={category} className="mb-8">
-          <div className="mb-3 flex items-center gap-2 border-b border-[var(--rule-light)] pb-2">
+          <div className="mb-3 flex items-baseline gap-2">
             <h2 className="article-section-head">
               {category}
             </h2>
@@ -74,7 +73,7 @@ export default async function ArchivePage() {
               {catItems.length} {catItems.length === 1 ? "story" : "stories"}
             </span>
           </div>
-          <div className="space-y-2">
+          <div className="space-y-3">
             {catItems.map((item) => {
               const dateStr = new Date(item.pubDate).toLocaleDateString(
                 "en-US",
@@ -83,10 +82,10 @@ export default async function ArchivePage() {
               return (
                 <div
                   key={item.hash}
-                  className="flex items-start gap-3 border-b border-[var(--rule-light)] pb-2 last:border-0 last:pb-0"
+                  className="card card-pad lift flex items-start gap-3"
                 >
                   {/* Date + source */}
-                  <div className="flex w-24 shrink-0 flex-col gap-0.5">
+                  <div className="hidden w-24 shrink-0 flex-col gap-0.5 @md:flex">
                     <span className="font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">
                       {dateStr}
                     </span>
@@ -98,6 +97,11 @@ export default async function ArchivePage() {
 
                   {/* Title + description */}
                   <div className="min-w-0 flex-1">
+                    <p className="mb-1 flex flex-wrap items-center gap-x-2 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)] @md:hidden">
+                      <span>{dateStr}</span>
+                      <span className="font-bold text-[var(--ink-light)]">{item.source}</span>
+                      {item.bias && <BiasPill bias={item.bias} />}
+                    </p>
                     <Link
                       href={`/article/${item.hash}`}
                       className="article-link-head hover:underline hover:decoration-[var(--ink-faint)] hover:decoration-1 hover:underline-offset-4"
@@ -114,7 +118,7 @@ export default async function ArchivePage() {
                         {item.tags.slice(0, 5).map((tag) => (
                           <span
                             key={tag}
-                            className="border border-[var(--rule-light)] px-1.5 py-0 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]"
+                            className="rounded-full bg-[var(--paper-tint)] px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]"
                           >
                             {tag}
                           </span>
@@ -140,7 +144,7 @@ export default async function ArchivePage() {
       ))}
 
       {/* Footer note */}
-      <footer className="border-t border-[var(--rule-light)] pt-4 pb-8">
+      <footer className="mb-8 rounded-[var(--radius-card)] bg-[var(--paper-tint)] p-4">
         <p className="font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
           <span className="font-bold text-[var(--ink-light)]">
             Archive Note

@@ -63,9 +63,10 @@ export function CandidateDetail({ candidate }: CandidateDetailProps) {
   const candidateEntityHash = computeEntityHash(candidateEntityId);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
+    <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
       {/* ══ MAIN COLUMN ══ */}
-      <div className="min-w-0">
+      <div className="min-w-0 space-y-3">
+        <div className="card card-pad">
         {/* ── Header line ── */}
         <div className="mb-1 flex flex-wrap items-center gap-2">
           <img
@@ -92,7 +93,7 @@ export function CandidateDetail({ candidate }: CandidateDetailProps) {
         </h1>
 
         {/* ── Byline ── */}
-        <div className="mt-3 flex flex-wrap items-center gap-3 border-b border-[var(--rule-light)] pb-3">
+        <div className="mt-3 flex flex-wrap items-center gap-3 pb-3">
           <div className="flex items-center gap-1.5 font-mono text-[10px] text-[var(--ink-faint)]">
             <span>Proposed by</span>
             <Link href={`/entity/${proposerHash}`}>
@@ -130,9 +131,11 @@ export function CandidateDetail({ candidate }: CandidateDetailProps) {
           </div>
         )}
 
+        </div>
+
         {/* ── Sponsor progress ── */}
-        <div className="mt-5 border-b border-t border-[var(--rule)] py-4">
-          <h2 className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
+        <div className="card card-pad">
+          <h2 className="news-label mb-3 text-[17px] leading-tight text-[var(--ink)]">
             Sponsor Progress
           </h2>
 
@@ -197,26 +200,24 @@ export function CandidateDetail({ candidate }: CandidateDetailProps) {
           </div>
         </div>
 
+        <div className="card card-pad">
         {/* ── Tabs ── */}
-        <div className="mt-4 flex items-center gap-0 font-mono text-[10px] uppercase tracking-wider">
-          {(["description", "sponsors"] as const).map((tab, i) => (
-            <span key={tab} className="flex items-center">
-              {i > 0 && (
-                <span className="mx-2 text-[var(--rule-light)]">|</span>
-              )}
-              <button
+        <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
+          {(["description", "sponsors"] as const).map((tab) => (
+            <button
+              key={tab}
                 onClick={() => setActiveTab(tab)}
-                className={`transition-colors ${
-                  activeTab === tab
-                    ? "font-bold text-[var(--ink)] underline underline-offset-4"
-                    : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
-                }`}
+              aria-pressed={activeTab === tab}
+              className={`h-8 rounded-full px-3.5 transition-colors ${
+                activeTab === tab
+                  ? "bg-[var(--ink)] text-[var(--paper)]"
+                  : "ctl text-[var(--ink-light)]"
+              }`}
               >
                 {tab === "description"
                   ? "Description"
                   : `Sponsors (${candidate.signatureCount})`}
               </button>
-            </span>
           ))}
         </div>
 
@@ -251,7 +252,7 @@ export function CandidateDetail({ candidate }: CandidateDetailProps) {
                   {candidate.sponsorSignatures.map((sig, i) => (
                     <div
                       key={`${sig.signer}-${i}`}
-                      className="flex items-start gap-2 border-b border-[var(--rule-light)] pb-2 text-[11px] last:border-0 last:pb-0"
+                      className="flex items-start gap-2 pb-2 text-[11px] last:pb-0"
                     >
                       <Link
                         href={`/entity/${computeEntityHash(sig.signer)}`}
@@ -282,9 +283,11 @@ export function CandidateDetail({ candidate }: CandidateDetailProps) {
           )}
         </div>
 
+        </div>
+
         {/* ── Discussion ── */}
-        <div className="mt-8 border-t border-[var(--rule)] pt-4">
-          <h2 className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
+        <div className="card card-pad">
+          <h2 className="news-label mb-3 text-[17px] leading-tight text-[var(--ink)]">
             Discussion
           </h2>
           <CommentThread entityHash={candidateEntityHash} compact />
@@ -292,7 +295,7 @@ export function CandidateDetail({ candidate }: CandidateDetailProps) {
       </div>
 
       {/* ══ SIDEBAR ══ */}
-      <div className="space-y-5">
+      <div className="space-y-3">
         {/* Sponsor panel — sign to back this candidate */}
         <SponsorPanel candidate={candidate} />
 
@@ -300,8 +303,8 @@ export function CandidateDetail({ candidate }: CandidateDetailProps) {
         {candidate.isPromotable && <PromoteButton candidate={candidate} />}
 
         {/* Candidate metadata */}
-        <div className="border-t border-[var(--rule)] pt-4">
-          <h3 className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
+        <div className="card card-pad">
+          <h3 className="news-label mb-3 text-[17px] leading-tight text-[var(--ink)]">
             Details
           </h3>
           <dl className="space-y-2">
@@ -327,7 +330,7 @@ export function CandidateDetail({ candidate }: CandidateDetailProps) {
 
           {/* Targets */}
           {candidate.targets && candidate.targets.length > 0 && (
-            <div className="mt-3 border-t border-[var(--rule-light)] pt-2">
+            <div className="mt-4">
               <p className="mb-1 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">
                 Targets ({candidate.targets.length})
               </p>

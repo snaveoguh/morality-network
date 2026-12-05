@@ -7,7 +7,8 @@ import { tagLabel } from "@/lib/front";
 // ============================================================================
 // NEWS — the day's stories under one row of tabs (Latest, World, Politics,
 // Business & markets, Tech & science, Environment, Sport). Two lead cards
-// with photos, then a list with thumbnails. Items arrive pre-formatted from
+// with photos, then a list with thumbnails. Pill tabs; every story is a
+// lifting card on the grey ground (depth system). Items arrive pre-formatted from
 // the server (FrontFeed) so nothing date-dependent renders on the client.
 //
 // The Trending row lives here too: a tag filters these stories in place
@@ -36,14 +37,16 @@ const PAGE = 20;
 
 function FeaturedCard({ item }: { item: NewsItem }) {
   return (
-    <Link href={item.href} className="group flex flex-col gap-1.5 border-b border-[var(--rule-light)] py-4 md:border-b-0 md:pt-0">
+    <Link href={item.href} className="card lift group flex flex-col">
       {item.imageUrl && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={item.imageUrl} alt="" loading="lazy" className="newspaper-img halftone mb-1.5 aspect-[3/2] w-full object-cover" />
+        <img src={item.imageUrl} alt="" loading="lazy" className="halftone aspect-[3/2] w-full object-cover" />
       )}
-      <span className="text-xs text-[var(--ink-faint)]">{item.meta}</span>
-      <span className="news-head text-[21px] leading-[1.2] text-[var(--ink)] group-hover:underline group-hover:decoration-[var(--ink-faint)] group-hover:decoration-1 group-hover:underline-offset-4">
-        {item.title}
+      <span className="flex flex-col gap-1.5 p-4">
+        <span className="text-xs text-[var(--ink-faint)]">{item.meta}</span>
+        <span className="news-head text-[21px] leading-[1.2] text-[var(--ink)] group-hover:underline group-hover:decoration-[var(--ink-faint)] group-hover:decoration-1 group-hover:underline-offset-4">
+          {item.title}
+        </span>
       </span>
     </Link>
   );
@@ -51,7 +54,7 @@ function FeaturedCard({ item }: { item: NewsItem }) {
 
 function ListRow({ item }: { item: NewsItem }) {
   return (
-    <Link href={item.href} className="group flex gap-3.5 border-b border-[var(--rule-light)] py-3.5">
+    <Link href={item.href} className="card lift group flex gap-3.5 p-4">
       <span className="flex min-w-0 flex-1 flex-col gap-1.5">
         <span className="text-xs text-[var(--ink-faint)]">{item.meta}</span>
         <span className="news-head text-xl leading-[1.22] text-[var(--ink)] group-hover:underline group-hover:decoration-[var(--ink-faint)] group-hover:decoration-1 group-hover:underline-offset-4">
@@ -60,7 +63,7 @@ function ListRow({ item }: { item: NewsItem }) {
       </span>
       {item.imageUrl && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={item.imageUrl} alt="" loading="lazy" className="newspaper-img halftone h-[72px] w-[72px] shrink-0 object-cover" />
+        <img src={item.imageUrl} alt="" loading="lazy" className="halftone h-[72px] w-[72px] shrink-0 rounded-xl object-cover" />
       )}
     </Link>
   );
@@ -73,9 +76,9 @@ function TrendingRow({ tags, active, onPick }: { tags: string[]; active: string;
   return (
     <nav
       aria-label="Trending"
-      className="order-0 -mx-4 flex h-11 items-center gap-[18px] overflow-x-auto whitespace-nowrap border-y border-[var(--rule-light)] px-4 text-sm scrollbar-hide lg:col-span-12 lg:row-start-1 lg:mx-0 lg:h-12 lg:justify-center lg:gap-6 lg:text-[15px]"
+      className="order-0 -mx-4 flex h-12 items-center gap-1 overflow-x-auto whitespace-nowrap px-4 text-sm scrollbar-hide lg:col-span-12 lg:row-start-1 lg:mx-0 lg:justify-center lg:gap-1.5 lg:text-[15px]"
     >
-      <span className="font-bold text-[var(--ink)]">Trending</span>
+      <span className="pr-2 font-bold text-[var(--ink)]">Trending</span>
       {tags.map((tag) => {
         const on = tag === active;
         return (
@@ -84,10 +87,10 @@ function TrendingRow({ tags, active, onPick }: { tags: string[]; active: string;
             type="button"
             aria-pressed={on}
             onClick={() => onPick(on ? "" : tag)}
-            className={`flex h-11 min-w-11 items-center justify-center ${
+            className={`flex h-10 min-w-11 shrink-0 items-center justify-center rounded-full px-3 transition-[background,box-shadow] ${
               on
-                ? "font-bold text-[var(--ink)] underline decoration-2 underline-offset-4"
-                : "text-[var(--ink-light)] hover:text-[var(--ink)] hover:underline hover:underline-offset-4"
+                ? "bg-[var(--surface)] font-bold text-[var(--ink)] shadow-[var(--shadow-1)]"
+                : "text-[var(--ink-light)] hover:bg-[var(--surface)] hover:text-[var(--ink)] hover:shadow-[var(--shadow-1)]"
             }`}
           >
             {tagLabel(tag)}
@@ -149,17 +152,17 @@ export function NewsSection({
         <section
           ref={sectionRef}
           aria-label="News"
-          className="order-5 flex scroll-mt-20 flex-col pt-7 lg:order-[13] lg:col-span-8 lg:border-l lg:border-[var(--rule-light)] lg:pl-6"
+          className="@container order-5 flex scroll-mt-20 flex-col gap-3 lg:order-[13] lg:col-span-8"
         >
           {tag ? (
-            <div className="flex min-h-11 items-center justify-between gap-3 border-b border-[var(--rule-light)] pb-2">
+            <div className="flex min-h-11 items-center justify-between gap-3">
               <h2 className="news-head text-xl text-[var(--ink)]">
                 {tagLabel(tag)} <span className="text-[15px] text-[var(--ink-faint)]">· {filtered.length} {filtered.length === 1 ? "story" : "stories"}</span>
               </h2>
               <button
                 type="button"
                 onClick={() => pickTag("")}
-                className="flex min-h-11 items-center px-1 text-[15px] font-semibold text-[var(--ink)] hover:underline hover:underline-offset-4"
+                className="ctl flex min-h-11 items-center px-4 text-[15px] font-semibold"
               >
                 Show all ×
               </button>
@@ -168,7 +171,7 @@ export function NewsSection({
             <div
               role="tablist"
               aria-label="News sections"
-              className="scrollbar-hide -mx-4 flex gap-1 overflow-x-auto whitespace-nowrap border-b border-[var(--rule-light)] px-4 lg:mx-0 lg:px-0"
+              className="scrollbar-hide -mx-4 flex gap-1.5 overflow-x-auto whitespace-nowrap px-4 py-1 lg:mx-0 lg:px-0"
             >
               {tabs.map((t) => {
                 const active = t.value === tab;
@@ -182,10 +185,10 @@ export function NewsSection({
                       setTab(t.value);
                       setShown(PAGE);
                     }}
-                    className={`-mb-px flex min-h-11 items-center border-b-2 px-2.5 text-[15px] transition-colors ${
+                    className={`flex min-h-11 shrink-0 items-center rounded-full px-4 text-[15px] transition-[background,box-shadow,color] ${
                       active
-                        ? "border-[var(--ink)] font-bold text-[var(--ink)]"
-                        : "border-transparent text-[var(--ink-light)] hover:text-[var(--ink)]"
+                        ? "bg-[var(--ink)] font-bold text-[var(--paper)] shadow-[var(--shadow-2)]"
+                        : "bg-[var(--surface)] text-[var(--ink-light)] shadow-[var(--shadow-1)] hover:text-[var(--ink)] hover:shadow-[var(--shadow-2)]"
                     }`}
                   >
                     {t.label}
@@ -196,14 +199,14 @@ export function NewsSection({
           )}
 
           {featured.length > 0 && (
-            <div className="grid gap-x-6 pt-4 md:grid-cols-2 md:border-b md:border-[var(--rule-light)] md:pb-5">
+            <div className="grid gap-3 @xl:grid-cols-2">
               {featured.map((item) => (
                 <FeaturedCard key={item.id} item={item} />
               ))}
             </div>
           )}
 
-          <div className="grid md:grid-cols-2 md:gap-x-6">
+          <div className="grid gap-3 @xl:grid-cols-2">
             {rest.slice(0, shown).map((item) => (
               <ListRow key={item.id} item={item} />
             ))}
@@ -213,14 +216,14 @@ export function NewsSection({
             <button
               type="button"
               onClick={() => setShown((n) => n + PAGE)}
-              className="mt-4 flex min-h-12 items-center justify-center border border-[var(--rule)] text-sm font-semibold text-[var(--ink)] hover:bg-[var(--paper-dark)]"
+              className="ctl mt-1 flex min-h-12 items-center justify-center text-sm font-semibold"
             >
               More {moreLabel} ({rest.length - shown} left)
             </button>
           ) : (
               <Link
                 href="/search"
-                className="mt-4 flex min-h-12 items-center justify-center border border-[var(--rule)] text-sm font-semibold text-[var(--ink)] hover:bg-[var(--paper-dark)]"
+                className="ctl mt-1 flex min-h-12 items-center justify-center text-sm font-semibold"
               >
                 Search and filter all {total} stories ›
               </Link>

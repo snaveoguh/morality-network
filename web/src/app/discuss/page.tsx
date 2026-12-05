@@ -12,9 +12,9 @@ export const metadata = {
 
 export default function DiscussPage() {
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
-      <div className="mb-6 border-b-2 border-[var(--rule)] pb-4">
-        <h1 className="font-headline text-2xl font-bold text-[var(--ink)]">
+    <main className="mx-auto max-w-3xl py-6">
+      <div className="mb-6">
+        <h1 className="article-title">
           Discussion Rooms
         </h1>
         <p className="mt-1 font-body-serif text-sm text-[var(--ink-light)]">
@@ -27,16 +27,16 @@ export default function DiscussPage() {
       </div>
 
       <section>
-        <h2 className="mb-3 font-mono text-[11px] font-bold uppercase tracking-[0.3em] text-[var(--ink)]">
+        <h2 className="mb-3 article-section-head">
           Active Rooms
         </h2>
         <Suspense
           fallback={
-            <div className="space-y-2">
+            <div className="space-y-3">
               {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="border border-[var(--rule-light)] p-3">
-                  <div className="h-4 w-48 animate-pulse bg-[var(--rule-light)]" />
-                  <div className="mt-1 h-3 w-32 animate-pulse bg-[var(--rule-light)]" />
+                <div key={i} className="card card-pad">
+                  <div className="skel h-4 w-48 rounded-md" />
+                  <div className="skel mt-2 h-3 w-32 rounded-md" />
                 </div>
               ))}
             </div>

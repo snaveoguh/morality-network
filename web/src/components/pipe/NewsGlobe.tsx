@@ -62,15 +62,8 @@ const SOURCE_LOCATIONS: SourceLocation[] = [
   { name: "Daily Nation", lat: -1.29, lon: 36.82, category: "World" },
 ];
 
-const CATEGORY_COLORS: Record<string, string> = {
-  World: "#22C55E",
-  Business: "#D4A017",
-  Politics: "#8B5CF6",
-  Tech: "#06B6D4",
-  Crypto: "#22C55E",
-  Science: "#3B82F6",
-  Environment: "#10B981",
-};
+// One ink colour for every source; activity is shown by opacity, not hue.
+const INK_DOT = "#0d0d0d";
 
 function latLonToXYZ(lat: number, lon: number, radius: number): [number, number, number] {
   const phi = (90 - lat) * (Math.PI / 180);
@@ -122,7 +115,7 @@ function SourceDots({ activeSources }: { activeSources: Set<string> }) {
     SOURCE_LOCATIONS.map((src) => {
       const [x, y, z] = latLonToXYZ(src.lat, src.lon, 1.02);
       const isActive = activeSources.has(src.name.toLowerCase());
-      const color = CATEGORY_COLORS[src.category] ?? "#22C55E";
+      const color = INK_DOT;
       return { ...src, x, y, z, isActive, color };
     }),
   [activeSources]);

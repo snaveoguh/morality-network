@@ -123,8 +123,8 @@ export function SponsorPanel({ candidate }: SponsorPanelProps) {
 
   if (!isConnected) {
     return (
-      <div className="border border-[var(--rule)] p-4">
-        <h3 className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
+      <div className="card card-pad">
+        <h3 className="mb-2 news-label text-[17px] leading-tight text-[var(--ink)]">
           Sponsor
         </h3>
         <p className="font-body-serif text-xs text-[var(--ink-faint)]">
@@ -135,8 +135,8 @@ export function SponsorPanel({ candidate }: SponsorPanelProps) {
   }
 
   return (
-    <div className="border border-[var(--rule)] p-4">
-      <h3 className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
+    <div className="card card-pad">
+      <h3 className="mb-3 news-label text-[17px] leading-tight text-[var(--ink)]">
         Sponsor This Candidate
       </h3>
 
@@ -145,14 +145,14 @@ export function SponsorPanel({ candidate }: SponsorPanelProps) {
           <p className="mb-2 font-body-serif text-xs text-[var(--ink-faint)]">
             Only Noun holders can sponsor candidate proposals.
           </p>
-          <div className="border border-[var(--rule-light)] p-2 font-mono text-[9px] text-[var(--ink-faint)]">
+          <div className="p-2 font-mono text-[9px] text-[var(--ink-faint)] bg-[var(--paper-tint)] rounded-xl">
             Your wallet: {address?.slice(0, 6)}...{address?.slice(-4)}
             <br />
             Noun balance: 0
           </div>
         </div>
       ) : status === "done" ? (
-        <div className="border border-[var(--rule)] p-3 text-center">
+        <div className="p-3 text-center bg-[var(--paper-tint)] rounded-xl">
           <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ink)]">
             Sponsorship submitted
           </p>
@@ -162,7 +162,7 @@ export function SponsorPanel({ candidate }: SponsorPanelProps) {
         </div>
       ) : (
         <>
-          <div className="mb-3 border border-[var(--rule-light)] p-2 font-mono text-[9px] text-[var(--ink-faint)]">
+          <div className="mb-3 p-2 font-mono text-[9px] text-[var(--ink-faint)] bg-[var(--paper-tint)] rounded-xl">
             <div className="flex items-center gap-2">
               <span className="h-1.5 w-1.5 rounded-full bg-[var(--ink)]" />
               <span className="font-bold text-[var(--ink)]">Noun Holder</span>
@@ -181,7 +181,7 @@ export function SponsorPanel({ candidate }: SponsorPanelProps) {
             <select
               value={expiryDays}
               onChange={(e) => setExpiryDays(Number(e.target.value))}
-              className="w-full border border-[var(--rule)] bg-[var(--paper)] px-2 py-1.5 font-mono text-[10px] text-[var(--ink)] outline-none focus:border-[var(--ink)]"
+              className="w-full px-2 py-1.5 font-mono text-[10px] text-[var(--ink)] outline-none rounded-full bg-[var(--surface)] shadow-[var(--shadow-1)]"
             >
               <option value={7}>7 days</option>
               <option value={14}>14 days</option>
@@ -200,14 +200,14 @@ export function SponsorPanel({ candidate }: SponsorPanelProps) {
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Why are you sponsoring?"
-              className="w-full border border-[var(--rule)] bg-[var(--paper)] px-2 py-1.5 font-mono text-[10px] text-[var(--ink)] placeholder-[var(--ink-faint)] outline-none focus:border-[var(--ink)]"
+              className="w-full px-2 py-1.5 font-mono text-[10px] text-[var(--ink)] placeholder-[var(--ink-faint)] outline-none rounded-full bg-[var(--surface)] shadow-[var(--shadow-1)]"
             />
           </div>
 
           <button
             onClick={handleSponsor}
             disabled={status === "signing" || status === "submitting"}
-            className="w-full border border-[var(--ink)] bg-[var(--ink)] px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--paper)] transition-colors hover:bg-[var(--paper)] hover:text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full bg-[var(--ink)] px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--paper)] transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-50 rounded-full"
           >
             {status === "signing"
               ? "Sign in Wallet..."

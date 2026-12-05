@@ -7,7 +7,7 @@ import { BRAND_NAME } from "@/lib/brand";
 
 export function ParallelWorldFooter() {
   return (
-    <footer className="mt-12 border-t-2 border-[var(--rule)] pt-8 pb-12">
+    <footer className="card mt-12 px-5 pt-8 pb-10 sm:px-8">
       {/* Title */}
       <div className="mb-6 text-center">
         <h2 className="font-headline text-3xl font-bold text-[var(--ink)] sm:text-4xl">
@@ -41,11 +41,11 @@ export function ParallelWorldFooter() {
       {/* Chain badge */}
       <div className="mt-8 flex items-center justify-center gap-3 font-mono text-[8px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
         <span>Ethereum</span>
-        <span className="text-[var(--rule-light)]">|</span>
+        <span aria-hidden className="text-[var(--ink-faint)]">&middot;</span>
         <span>Base L2</span>
-        <span className="text-[var(--rule-light)]">|</span>
+        <span aria-hidden className="text-[var(--ink-faint)]">&middot;</span>
         <span>Permissionless</span>
-        <span className="text-[var(--rule-light)]">|</span>
+        <span aria-hidden className="text-[var(--ink-faint)]">&middot;</span>
         <span>Onchain</span>
       </div>
     </footer>

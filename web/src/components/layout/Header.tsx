@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { BRAND_NAME } from "@/lib/brand";
-import { CloseIcon, SearchIcon } from "@/components/layout/icons";
+import { CloseIcon, MoreIcon, SearchIcon } from "@/components/layout/icons";
 import { HeaderTicker, useLondonDate } from "@/components/layout/HeaderTicker";
 import { HeaderSearch } from "@/components/layout/HeaderSearch";
 
@@ -61,16 +61,16 @@ export function Header() {
       type="button"
       onClick={close}
       aria-label="Close"
-      className="flex h-11 items-center justify-center gap-1.5 justify-self-end text-sm font-semibold text-[var(--ink)] max-lg:w-11 lg:border lg:border-[var(--rule)] lg:px-4 lg:transition-colors lg:hover:bg-[var(--paper-dark)]"
+      className="ctl icon-reveal h-11 justify-center justify-self-end px-3 text-sm font-semibold max-lg:w-11"
     >
-      <CloseIcon className="h-[22px] w-[22px] lg:h-4 lg:w-4" />
-      <span className="hidden lg:inline">Close</span>
+      <CloseIcon className="h-[20px] w-[20px] lg:h-4 lg:w-4" />
+      <span className="reveal hidden lg:inline">Close</span>
     </button>
   );
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b border-[var(--rule-light)] bg-[var(--paper)]">
+      <header className="glass sticky top-0 z-50 !shadow-[0_1px_0_var(--glass-edge),0_8px_24px_rgba(16,16,20,0.06)]">
         <div className="mx-auto grid h-[56px] max-w-7xl grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-x-2 px-4 lg:h-[64px] lg:gap-x-3">
           <Link
             href="/"
@@ -114,15 +114,17 @@ export function Header() {
                 <HeaderSearch />
                 <Link
                   href="/more"
-                  className="flex h-11 items-center border border-[var(--rule)] px-4 text-sm font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--paper-dark)]"
+                  aria-label="Menu"
+                  className="ctl icon-reveal h-11 px-3.5 text-sm font-semibold"
                 >
-                  Menu
+                  <MoreIcon className="h-[18px] w-[18px]" />
+                  <span className="reveal">Menu</span>
                 </Link>
               </div>
             </>
           )}
         </div>
-        <div className="mx-auto max-w-7xl border-t border-[var(--rule-light)] px-4">
+        <div className="mx-auto max-w-7xl px-4">
           <HeaderTicker />
         </div>
       </header>

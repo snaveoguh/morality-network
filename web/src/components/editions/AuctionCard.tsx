@@ -232,13 +232,13 @@ export function AuctionCard({ editionNumber }: AuctionCardProps) {
 
   const statusColor = {
     minted: "text-[var(--ink-faint)]",
-    auctioning: "text-[var(--accent-red)]",
+    auctioning: "text-[var(--ink)]",
     settling: "text-[var(--ink)]",
     available: "text-[var(--ink-light)]",
   }[status];
 
   return (
-    <div className="border-b border-[var(--rule-light)] px-4 py-3">
+    <div className="rounded-xl bg-[var(--surface)] px-4 py-3 shadow-[var(--shadow-1)]">
       {/* Header row */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -250,7 +250,7 @@ export function AuctionCard({ editionNumber }: AuctionCardProps) {
           </span>
           <button
             onClick={() => setShowPreview((p) => !p)}
-            className="font-mono text-[8px] uppercase tracking-wider text-[var(--accent-red)] transition-colors hover:text-[var(--ink)]"
+            className="font-mono text-[8px] uppercase tracking-wider text-[var(--ink-light)] underline underline-offset-2 transition-colors hover:text-[var(--ink)]"
           >
             {showPreview ? "Hide" : "Preview"}
           </button>
@@ -269,7 +269,7 @@ export function AuctionCard({ editionNumber }: AuctionCardProps) {
           <span
             className="font-mono text-[8px] font-bold uppercase"
             style={{
-              color: editionPosition.position.startsWith("LONG") ? "var(--accent-green)" : editionPosition.position.startsWith("SHORT") ? "var(--accent-red)" : "var(--ink-faint)",
+              color: editionPosition.position.startsWith("LONG") || editionPosition.position.startsWith("SHORT") ? "var(--ink)" : "var(--ink-faint)",
             }}
           >
             {editionPosition.position}
@@ -290,7 +290,7 @@ export function AuctionCard({ editionNumber }: AuctionCardProps) {
               <img
                 src={`/api/edition/${editionNumber}/illustration`}
                 alt={`Edition #${editionNumber} illustration`}
-                className="h-auto w-full border border-[var(--rule)] bg-[#FAF8F3]"
+                className="h-auto w-full rounded-lg bg-[var(--skel)]"
                 loading="lazy"
                 onError={(e) => {
                   // Hide if no illustration exists (404)
@@ -303,7 +303,7 @@ export function AuctionCard({ editionNumber }: AuctionCardProps) {
             </>
           )}
           {/* Newspaper SVG */}
-          <div className="overflow-hidden border border-[var(--rule)] bg-[#FAF8F3]">
+          <div className="overflow-hidden rounded-lg bg-[var(--skel)]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={`/api/edition/${editionNumber}/image`}
@@ -321,7 +321,7 @@ export function AuctionCard({ editionNumber }: AuctionCardProps) {
       )}
 
       {(detailTitle || hasAuction) && (
-        <div className="mt-2 space-y-1 border-t border-[var(--rule-light)] pt-2">
+        <div className="mt-2 space-y-1 rounded-lg bg-[var(--paper-tint)] px-3 py-2">
           <p className="font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
             {hasAuction ? "Community title" : "Onchain title"}
           </p>
@@ -352,7 +352,7 @@ export function AuctionCard({ editionNumber }: AuctionCardProps) {
             href={`https://basescan.org/token/${POOTER_EDITIONS_ADDRESS}?a=${editionNumber}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="font-mono text-[9px] text-[var(--accent-red)] underline underline-offset-2"
+            className="font-mono text-[9px] text-[var(--ink)] underline underline-offset-2"
           >
             View &rsaquo;
           </a>
@@ -390,12 +390,12 @@ export function AuctionCard({ editionNumber }: AuctionCardProps) {
                 value={bidAmount}
                 onChange={(e) => setBidAmount(e.target.value)}
                 placeholder={Number(minBidEth).toFixed(4)}
-                className="flex-1 border border-[var(--rule)] bg-[var(--paper)] px-2 py-1 font-mono text-[10px] text-[var(--ink)] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                className="flex-1 rounded-full bg-[var(--paper-tint)] px-3 py-1.5 font-mono text-[10px] text-[var(--ink)] outline-none transition-shadow focus:bg-[var(--surface)] focus:shadow-[var(--shadow-2)] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               />
               <button
                 onClick={handleBid}
                 disabled={!bidAmount || isBusy}
-                className="border border-[var(--ink)] px-3 py-1 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--ink)] transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)] disabled:opacity-40"
+                className="rounded-full bg-[var(--ink)] px-3 py-1 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--paper)] transition-opacity hover:opacity-85 disabled:opacity-40"
               >
                 {isBusy ? "..." : "Bid"}
               </button>
@@ -425,7 +425,7 @@ export function AuctionCard({ editionNumber }: AuctionCardProps) {
             <button
               onClick={handleSettle}
               disabled={isBusy}
-              className="mt-2 w-full border border-[var(--ink)] px-3 py-1.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--ink)] transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)] disabled:opacity-40"
+              className="mt-2 w-full rounded-full bg-[var(--ink)] px-3 py-1.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--paper)] transition-opacity hover:opacity-85 disabled:opacity-40"
             >
               {isBusy ? "Settling..." : "Settle Auction"}
             </button>
@@ -442,14 +442,14 @@ export function AuctionCard({ editionNumber }: AuctionCardProps) {
             onChange={(e) => setCommunityTitle(e.target.value)}
             placeholder={`COMMUNITY EDITION #${editionNumber}`}
             maxLength={72}
-            className="w-full border border-[var(--rule)] bg-[var(--paper)] px-2 py-1 font-mono text-[10px] uppercase text-[var(--ink)] outline-none"
+            className="w-full rounded-full bg-[var(--paper-tint)] px-3 py-1.5 font-mono text-[10px] text-[var(--ink)] outline-none transition-shadow focus:bg-[var(--surface)] focus:shadow-[var(--shadow-2)] uppercase"
           />
           <input
             type="text"
             value={communityHash}
             onChange={(e) => setCommunityHash(e.target.value)}
             placeholder="Optional 0x... content hash"
-            className="w-full border border-[var(--rule)] bg-[var(--paper)] px-2 py-1 font-mono text-[10px] text-[var(--ink)] outline-none"
+            className="w-full rounded-full bg-[var(--paper-tint)] px-3 py-1.5 font-mono text-[10px] text-[var(--ink)] outline-none transition-shadow focus:bg-[var(--surface)] focus:shadow-[var(--shadow-2)]"
           />
           <div className="flex gap-1.5">
             <input
@@ -459,18 +459,18 @@ export function AuctionCard({ editionNumber }: AuctionCardProps) {
               value={bidAmount}
               onChange={(e) => setBidAmount(e.target.value)}
               placeholder="0.001"
-              className="flex-1 border border-[var(--rule)] bg-[var(--paper)] px-2 py-1 font-mono text-[10px] text-[var(--ink)] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              className="flex-1 rounded-full bg-[var(--paper-tint)] px-3 py-1.5 font-mono text-[10px] text-[var(--ink)] outline-none transition-shadow focus:bg-[var(--surface)] focus:shadow-[var(--shadow-2)] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             />
             <button
               onClick={handleCreateAuction}
               disabled={!bidAmount || !normalizedCommunityTitle || !isCommunityHashValid || isBusy}
-              className="border border-[var(--ink)] px-3 py-1 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--ink)] transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)] disabled:opacity-40"
+              className="rounded-full bg-[var(--ink)] px-3 py-1 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--paper)] transition-opacity hover:opacity-85 disabled:opacity-40"
             >
               {isBusy ? "..." : "Start Auction"}
             </button>
           </div>
           {!isCommunityHashValid && (
-            <p className="font-mono text-[8px] text-[var(--accent-red)]">
+            <p className="font-mono text-[8px] text-[var(--ink)]">
               Content hash must be 0x followed by 64 hex characters.
             </p>
           )}
@@ -483,7 +483,7 @@ export function AuctionCard({ editionNumber }: AuctionCardProps) {
 
       {/* Error display */}
       {writeError && (
-        <p className="mt-1 font-mono text-[9px] text-[var(--accent-red)]">
+        <p className="mt-1 font-mono text-[9px] text-[var(--ink)]">
           {writeError.message.slice(0, 80)}
         </p>
       )}
@@ -496,7 +496,7 @@ export function AuctionCard({ editionNumber }: AuctionCardProps) {
             href={`https://basescan.org/tx/${txHash}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[var(--accent-red)] underline underline-offset-2"
+            className="text-[var(--ink)] underline underline-offset-2"
           >
             View tx &rsaquo;
           </a>

@@ -31,50 +31,49 @@ function formatDate(iso: string): string {
 
 function PledgeRow({ pledge, lines }: { pledge: Pledge; lines: Pledge[] }) {
   return (
-    <li className="py-6">
-      <Link href={`/ledger/pledges/${pledge.id}`} className="group block">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-          <h3 className="font-headline-serif text-xl font-bold text-[var(--ink)] transition-colors group-hover:text-[var(--accent-red)]">
+    <li className="card lift">
+      <Link href={`/ledger/pledges/${pledge.id}`} className="group block card-pad">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+          <h3 className="news-label text-[19px] leading-snug text-[var(--ink)] group-hover:underline @lg:text-[21px]">
             {pledge.title}
           </h3>
-          <span className="font-headline text-3xl text-[var(--ink)]">
+          <span className="font-mono text-[20px] text-[var(--ink)] @lg:text-[24px]">
             {formatGbp(pledge.amountGbp, pledge.approx)}
           </span>
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-3 font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[var(--ink-faint)]">
           <StatusBadge status={pledge.status} />
           <span>{pledge.owner}</span>
-          <span className="text-[var(--rule-light)]">|</span>
           <span>announced {formatDate(pledge.announcedOn)}</span>
           {pledge.declaredInterest && (
-            <span className="font-bold text-[var(--accent-red)]">declared interest</span>
+            <span className="font-medium text-[var(--ink)]">declared interest</span>
           )}
         </div>
-        <blockquote className="mt-3 border-l-2 border-[var(--rule)] pl-3 font-body-serif text-sm italic leading-relaxed text-[var(--ink-light)]">
+        <blockquote className="mt-3 font-news text-[16px] italic leading-relaxed text-[var(--ink-light)]">
           &ldquo;{pledge.verbatimQuote}&rdquo;
         </blockquote>
       </Link>
 
       {lines.length > 0 && (
-        <ul className="mt-4 divide-y divide-[var(--rule-light)] border-t border-[var(--rule-light)] pl-4 sm:pl-8">
+        <ul className="mx-3 mb-3 rounded-xl bg-[var(--paper-tint)] p-1 @lg:mx-4 @lg:mb-4">
           {lines.map((line) => (
             <li key={line.id}>
               <Link
                 href={`/ledger/pledges/${line.id}`}
-                className="group flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3"
+                className="group flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-lg px-3 py-2.5 transition-colors hover:bg-[var(--surface)]"
               >
                 <span className="flex flex-wrap items-center gap-3">
                   <StatusBadge status={line.status} />
-                  <span className="font-headline-serif text-base font-bold text-[var(--ink)] group-hover:text-[var(--accent-red)]">
+                  <span className="text-[15px] font-medium text-[var(--ink)] group-hover:underline">
                     {line.title}
                   </span>
                   {line.declaredInterest && (
-                    <span className="font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--accent-red)]">
+                    <span className="text-[12px] font-medium text-[var(--ink)]">
                       declared interest
                     </span>
                   )}
                 </span>
-                <span className="font-headline text-xl text-[var(--ink)]">
+                <span className="font-mono text-[15px] text-[var(--ink)]">
                   {formatGbp(line.amountGbp, line.approx)}
                 </span>
               </Link>
@@ -101,55 +100,55 @@ export default function PledgesPage() {
   }
 
   return (
-    <section className="mx-auto max-w-4xl py-8">
-      <header className="mb-8 border-b-2 border-[var(--rule)] pb-6">
-        <div className="mb-3 flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.25em] text-[var(--ink-faint)]">
+    <section className="mx-auto max-w-4xl py-6">
+      <header className="mb-5">
+        <div className="mb-2 flex items-center gap-2 text-[13px] text-[var(--ink-faint)]">
           <Link href="/ledger" className="transition-colors hover:text-[var(--ink)]">
             &larr; The Ledger
           </Link>
-          <span className="text-[var(--rule-light)]">|</span>
+          <span aria-hidden>&middot;</span>
           <span>Pledges</span>
         </div>
-        <h1 className="font-headline text-4xl text-[var(--ink)] md:text-6xl">
+        <h1 className="news-label text-[30px] leading-tight text-[var(--ink)] sm:text-[40px]">
           The Pledge Ledger
         </h1>
-        <p className="mt-3 max-w-2xl font-body-serif text-base leading-relaxed text-[var(--ink-light)]">
+        <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-[var(--ink-light)]">
           What government and strategic authorities say they will spend, quoted
           verbatim from their own announcements, and whether the money is
           allocated, spent and delivered. A pledge moves along the track only
           when the public record shows it. Where the record can&rsquo;t settle
           it, the status is unknown.
         </p>
-
-        <div className="mt-5 grid grid-cols-2 gap-0 border border-[var(--ink)] sm:grid-cols-6">
-          <div className="col-span-2 border-b border-[var(--ink)] bg-[var(--ink)] p-4 sm:border-b-0">
-            <span className="font-headline text-3xl text-[var(--paper)]">{pledges.length}</span>
-            <p className="mt-1 font-mono text-[8px] uppercase tracking-wider text-[var(--paper)]/70">
-              pledges tracked &middot; figures overlap, so no grand total
-            </p>
-          </div>
-          {PLEDGE_STATUSES.filter((s) => s !== "spent").map((s) => (
-            <div key={s} className="border-l border-[var(--rule-light)] p-4 first:border-l-0 sm:first:border-l">
-              <span className="font-headline text-3xl text-[var(--ink)]">{counts[s]}</span>
-              <p className="mt-1 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
-                {STATUS_LABEL[s]}
-                {s === "delivered" && counts.spent > 0 ? ` · ${counts.spent} spent` : ""}
-              </p>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-5">
-          <DeclaredInterest />
-        </div>
       </header>
 
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-6">
+        <div className="card card-pad col-span-2">
+          <span className="font-mono text-[22px] text-[var(--ink)]">{pledges.length}</span>
+          <p className="mt-1 text-[12px] text-[var(--ink-faint)]">
+            pledges tracked &middot; figures overlap, so no grand total
+          </p>
+        </div>
+        {PLEDGE_STATUSES.filter((s) => s !== "spent").map((s) => (
+          <div key={s} className="card card-pad">
+            <span className="font-mono text-[22px] text-[var(--ink)]">{counts[s]}</span>
+            <p className="mt-1 text-[12px] text-[var(--ink-faint)]">
+              {STATUS_LABEL[s]}
+              {s === "delivered" && counts.spent > 0 ? ` · ${counts.spent} spent` : ""}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      <div className="mb-6">
+        <DeclaredInterest />
+      </div>
+
       {[...groups.entries()].map(([jurisdiction, list]) => (
-        <section key={jurisdiction} className="mb-10">
-          <h2 className="border-b-2 border-[var(--ink)] pb-2 font-mono text-[11px] font-bold uppercase tracking-[0.25em] text-[var(--ink)]">
+        <section key={jurisdiction} className="mb-8">
+          <h2 className="news-label mb-3 text-[20px] text-[var(--ink)]">
             {jurisdiction}
           </h2>
-          <ul className="divide-y divide-[var(--rule-light)]">
+          <ul className="space-y-3">
             {list.map((p) => (
               <PledgeRow
                 key={p.id}
@@ -161,23 +160,23 @@ export default function PledgesPage() {
         </section>
       ))}
 
-      <footer className="mt-12 border-t-2 border-[var(--rule)] pt-4 pb-8">
-        <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+      <footer className="card card-pad mt-8">
+        <p className="text-[12px] text-[var(--ink-faint)]">
           Register fingerprint{" "}
-          <code className="break-all normal-case tracking-normal text-[var(--ink-light)]">
+          <code className="break-all font-mono text-[var(--ink-light)]">
             {registerRoot}
           </code>
         </p>
-        <p className="mt-2 font-body-serif text-xs leading-relaxed text-[var(--ink-faint)]">
+        <p className="mt-2 text-[13px] leading-relaxed text-[var(--ink-light)]">
           Every pledge state is hashed into the same daily Merkle root as the
           Claim Ledger on the day it is checked, so a status can&rsquo;t be
           quietly rewritten later. Last checked {lastChecked ? formatDate(lastChecked) : "—"}.
         </p>
-        <p className="mt-6 text-center font-mono text-[8px] uppercase tracking-[0.3em] text-[var(--ink-faint)]">
-          {BRAND_NAME} &bull; the pledge ledger &bull; quotes are verbatim from
-          the published announcements
-        </p>
       </footer>
+      <p className="mt-6 pb-8 text-center text-[12px] text-[var(--ink-faint)]">
+        {BRAND_NAME} &middot; the pledge ledger &middot; quotes are verbatim from
+        the published announcements
+      </p>
     </section>
   );
 }

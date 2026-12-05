@@ -70,7 +70,7 @@ export function CreateProposalForm({ onCreated }: { onCreated?: () => void }) {
       <button
         type="button"
         onClick={() => setExpanded(true)}
-        className="mb-4 border border-[var(--rule)] px-4 py-2 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--ink)] transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)]"
+        className="mb-4 px-4 py-2 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--ink)] transition-colors ctl"
       >
         Create Proposal
       </button>
@@ -78,7 +78,7 @@ export function CreateProposalForm({ onCreated }: { onCreated?: () => void }) {
   }
 
   return (
-    <div className="mb-6 border border-[var(--rule)] p-4">
+    <div className="card card-pad mb-6">
       <div className="mb-3 flex items-center justify-between">
         <span className="font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--ink)]">
           New Proposal
@@ -98,7 +98,7 @@ export function CreateProposalForm({ onCreated }: { onCreated?: () => void }) {
         onChange={(e) => setTitle(e.target.value)}
         placeholder="Proposal title"
         maxLength={120}
-        className="mb-2 w-full border border-[var(--rule-light)] bg-transparent px-3 py-2 font-mono text-[10px] text-[var(--ink)] outline-none focus:border-[var(--ink)]"
+        className="mb-2 w-full px-3 py-2 font-mono text-[10px] text-[var(--ink)] outline-none rounded-full bg-[var(--surface)] shadow-[var(--shadow-1)]"
       />
 
       <textarea
@@ -106,7 +106,7 @@ export function CreateProposalForm({ onCreated }: { onCreated?: () => void }) {
         onChange={(e) => setBody(e.target.value)}
         placeholder="State your case. What should change and why? Be specific — name the problem, the proposed solution, and what it costs."
         rows={4}
-        className="mb-2 w-full border border-[var(--rule-light)] bg-transparent px-3 py-2 font-mono text-[9px] leading-relaxed text-[var(--ink)] outline-none focus:border-[var(--ink)]"
+        className="mb-2 w-full px-3 py-2 font-mono text-[9px] leading-relaxed text-[var(--ink)] outline-none rounded-2xl bg-[var(--surface)] shadow-[var(--shadow-1)]"
       />
 
       <div className="flex items-center justify-between">
@@ -118,7 +118,7 @@ export function CreateProposalForm({ onCreated }: { onCreated?: () => void }) {
           type="button"
           onClick={handleSubmit}
           disabled={isPending || isConfirming || !title.trim() || !body.trim()}
-          className="border border-[var(--ink)] px-4 py-1.5 font-mono text-[8px] uppercase tracking-[0.14em] text-[var(--ink)] transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)] disabled:opacity-40 disabled:cursor-not-allowed"
+          className="px-4 py-1.5 font-mono text-[8px] uppercase tracking-[0.14em] text-[var(--ink)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed ctl"
         >
           {isPending ? "Signing..." : isConfirming ? "Confirming..." : "Submit Onchain"}
         </button>

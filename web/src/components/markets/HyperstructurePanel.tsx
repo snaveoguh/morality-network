@@ -93,7 +93,7 @@ export function HyperstructurePanel() {
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-px bg-[var(--rule-light)] sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-px bg-[var(--skel)] sm:grid-cols-4">
         <div className="bg-[var(--paper-dark)] p-4">
           <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--ink-faint)]">
             Inference burn

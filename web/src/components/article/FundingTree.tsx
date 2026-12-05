@@ -280,7 +280,7 @@ function TreeScene({ graph }: { graph: FundingGraph }) {
           style={{ pointerEvents: "auto" }}
         >
           <div
-            className="w-44 border-2 border-[var(--rule)] bg-[var(--paper)] p-2.5 shadow-md"
+            className="glass w-44 rounded-[var(--radius-card)] p-3"
             onClick={() => setSelected(null)}
           >
             <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ink)]">
@@ -292,9 +292,9 @@ function TreeScene({ graph }: { graph: FundingGraph }) {
 
             {/* Score bar */}
             <div className="mt-2 flex items-center gap-1.5">
-              <div className="h-1 flex-1 bg-[var(--rule-light)]">
+              <div className="h-1 flex-1 overflow-hidden rounded-full bg-[var(--skel)]">
                 <div
-                  className="h-full bg-[var(--ink)]"
+                  className="h-full rounded-full bg-[var(--ink)]"
                   style={{ width: `${selected.score}%` }}
                 />
               </div>
@@ -348,7 +348,7 @@ export function FundingTree({ graph }: FundingTreeProps) {
   if (graph.nodes.length === 0) return null;
 
   return (
-    <section className="mb-8 article-section">
+    <section className="card card-pad">
       <div className="mb-2 flex items-center justify-between">
         <h2 className="article-section-head">
           Funding tree
@@ -362,7 +362,7 @@ export function FundingTree({ graph }: FundingTreeProps) {
       </p>
 
       <div
-        className="w-full overflow-hidden border border-[var(--rule-light)] bg-[var(--paper)]"
+        className="w-full overflow-hidden rounded-xl bg-[var(--paper-tint)]"
         style={{ height: "320px" }}
       >
         <Canvas

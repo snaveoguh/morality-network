@@ -231,9 +231,9 @@ function shortAddr(address: string): string {
 
 export default function AppendixPage() {
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6">
+    <div className="mx-auto max-w-5xl py-6">
       {/* Masthead */}
-      <div className="mb-8 border-b-2 border-[var(--rule)] pb-4">
+      <div className="mb-6">
         <h1 className="font-masthead text-4xl text-[var(--ink)] sm:text-5xl">
           Appendix
         </h1>
@@ -303,7 +303,7 @@ export default function AppendixPage() {
           {LEGACY_CONTRACTS.map((name) => (
             <span
               key={name}
-              className="border border-[var(--rule-light)] px-2 py-0.5 font-mono text-[9px] text-[var(--ink-faint)]"
+              className="rounded-full bg-[var(--paper-tint)] px-2.5 py-0.5 font-mono text-[9px] text-[var(--ink-faint)]"
             >
               {name}
             </span>
@@ -324,17 +324,17 @@ export default function AppendixPage() {
               <h4 className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
                 {group.category}
               </h4>
-              <div className="border border-[var(--rule-light)]">
+              <div className="overflow-hidden rounded-xl">
                 {group.endpoints.map((ep, i) => (
                   <div
                     key={`${ep.method}-${ep.path}`}
                     className={`flex items-baseline gap-3 px-3 py-1.5 font-mono text-[9px] ${
-                      i > 0 ? "border-t border-[var(--rule-light)]" : ""
+                      i % 2 === 0 ? "bg-[var(--paper-tint)]" : ""
                     }`}
                   >
                     <span
                       className={`w-8 shrink-0 font-bold ${
-                        ep.method === "POST" ? "text-[var(--accent-red)]" : "text-[var(--ink)]"
+                        ep.method === "POST" ? "text-[var(--ink-light)]" : "text-[var(--ink)]"
                       }`}
                     >
                       {ep.method}
@@ -346,10 +346,10 @@ export default function AppendixPage() {
                       {ep.description}
                     </span>
                     <span
-                      className={`shrink-0 border px-1.5 py-0.5 text-[7px] uppercase tracking-wider ${
+                      className={`shrink-0 text-[7px] uppercase tracking-wider ${
                         ep.auth === "AUTH"
-                          ? "border-[var(--accent-red)] text-[var(--accent-red)]"
-                          : "border-[var(--rule-light)] text-[var(--ink-faint)]"
+                          ? "font-bold text-[var(--ink)]"
+                          : "text-[var(--ink-faint)]"
                       }`}
                     >
                       {ep.auth}
@@ -363,9 +363,7 @@ export default function AppendixPage() {
       </Section>
 
       {/* ══════════════ COLOPHON ══════════════ */}
-      <footer className="mt-12 border-t-2 border-[var(--rule)] pt-4 pb-8 text-center">
-        <div className="h-px bg-[var(--rule)] mb-1" />
-        <div className="h-[2px] bg-[var(--rule)] mb-3" />
+      <footer className="mt-8 pb-8 text-center">
         <p className="font-mono text-[7px] uppercase tracking-[0.3em] text-[var(--ink-faint)]">
           {BRAND_DOMAIN} &bull; permissionless &bull; onchain &bull; base l2 + ethereum l1
         </p>
@@ -378,8 +376,8 @@ export default function AppendixPage() {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="mb-10">
-      <div className="mb-4 border-b-2 border-[var(--rule)] pb-2">
+    <section className="card card-pad mb-4">
+      <div className="mb-3">
         <h2
           className="font-headline text-xl text-[var(--ink)]"
           dangerouslySetInnerHTML={{ __html: title }}
@@ -392,10 +390,10 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function ContractTable({ contracts }: { contracts: ContractEntry[] }) {
   return (
-    <div className="overflow-x-auto border border-[var(--rule-light)]">
+    <div className="overflow-x-auto rounded-xl">
       <table className="w-full">
         <thead>
-          <tr className="border-b border-[var(--rule)] bg-[var(--paper-dark)]">
+          <tr className="bg-[var(--paper-dark)]">
             <th className="px-3 py-1.5 text-left font-mono text-[8px] font-bold uppercase tracking-wider text-[var(--ink)]">
               Contract
             </th>
@@ -411,7 +409,7 @@ function ContractTable({ contracts }: { contracts: ContractEntry[] }) {
           {contracts.map((c, i) => (
             <tr
               key={c.address + c.name}
-              className={i > 0 ? "border-t border-[var(--rule-light)]" : ""}
+              className={i % 2 === 1 ? "bg-[var(--paper-tint)]" : ""}
             >
               <td className="px-3 py-1.5 font-mono text-[9px] font-bold text-[var(--ink)]">
                 {c.name}
@@ -422,7 +420,7 @@ function ContractTable({ contracts }: { contracts: ContractEntry[] }) {
                     href={explorerUrl(c.address, c.explorer)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[var(--ink-light)] underline decoration-[var(--rule-light)] underline-offset-2 transition-colors hover:text-[var(--ink)]"
+                    className="text-[var(--ink-light)] underline decoration-[var(--rule)] underline-offset-2 transition-colors hover:text-[var(--ink)]"
                     title={c.address}
                   >
                     <span className="hidden sm:inline">{c.address}</span>

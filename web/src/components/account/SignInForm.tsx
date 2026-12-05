@@ -37,7 +37,7 @@ export function SignInForm() {
 
   if (state === "sent") {
     return (
-      <div className="border-2 border-[var(--ink)] bg-[var(--paper-tint)] p-6">
+      <div className="card p-6">
         <p className="font-headline text-lg leading-tight">Check your inbox</p>
         <p className="mt-2 text-sm leading-relaxed text-[var(--ink-light)]">{message}</p>
         <p className="mt-4 text-xs leading-relaxed text-[var(--ink-faint)]">
@@ -49,7 +49,7 @@ export function SignInForm() {
             setState("idle");
             setMessage("");
           }}
-          className="mt-4 text-xs uppercase tracking-[0.14em] text-[var(--accent-red)] underline underline-offset-4"
+          className="mt-4 text-xs uppercase tracking-[0.14em] text-[var(--ink)] underline underline-offset-4"
         >
           Use a different address
         </button>
@@ -58,7 +58,7 @@ export function SignInForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="border-2 border-[var(--ink)] bg-[var(--paper-tint)] p-6">
+    <form onSubmit={onSubmit} className="card p-6">
       <label
         htmlFor="account-email"
         className="block text-[11px] uppercase tracking-[0.18em] text-[var(--ink-faint)]"
@@ -73,17 +73,17 @@ export function SignInForm() {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         placeholder="you@example.com"
-        className="mt-2 w-full border-2 border-[var(--ink)] bg-[var(--paper)] px-3 py-3 text-base text-[var(--ink)] outline-none focus:border-[var(--accent-red)]"
+        className="mt-2 w-full px-5 py-3 text-base text-[var(--ink)] rounded-full bg-[var(--surface)] shadow-[var(--shadow-1)] outline-none transition-shadow focus:shadow-[var(--shadow-2)]"
       />
       <button
         type="submit"
         disabled={state === "sending"}
-        className="mt-4 w-full bg-[var(--ink)] px-6 py-3 text-xs uppercase tracking-[0.16em] text-[var(--paper)] transition-opacity hover:opacity-80 disabled:opacity-50"
+        className="mt-4 w-full rounded-full bg-[var(--ink)] px-6 py-3 text-xs uppercase tracking-[0.16em] text-[var(--paper)] transition-opacity hover:opacity-80 disabled:opacity-50"
       >
         {state === "sending" ? "Sending…" : "Email me a sign-in link"}
       </button>
       {state === "error" && (
-        <p className="mt-3 text-sm text-[var(--accent-red)]">{message}</p>
+        <p className="mt-3 text-sm text-[var(--ink)]">{message}</p>
       )}
       <p className="mt-4 text-xs leading-relaxed text-[var(--ink-faint)]">
         No password — we send a one-time link. If you held MO on

@@ -51,9 +51,9 @@ export default async function ManifestoRecordPage({
   const checkable = claims.filter((c) => c.claimType !== "unfalsifiable");
 
   return (
-    <section className="mx-auto max-w-4xl py-8">
-      <header className="mb-8 border-b-2 border-[var(--rule)] pb-6">
-        <div className="mb-3 flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.25em] text-[var(--ink-faint)]">
+    <section className="mx-auto max-w-4xl py-6">
+      <header className="mb-5">
+        <div className="mb-2 flex flex-wrap items-center gap-2 text-[13px] text-[var(--ink-faint)]">
           <Link
             href="/ledger/manifestos"
             className="transition-colors hover:text-[var(--ink)]"
@@ -61,29 +61,26 @@ export default async function ManifestoRecordPage({
             &larr; Manifestos
           </Link>
         </div>
-        <h1 className="font-headline text-3xl text-[var(--ink)] md:text-5xl">
+        <h1 className="news-label text-[28px] leading-tight text-[var(--ink)] sm:text-[38px]">
           {manifesto.title}
         </h1>
-        <div className="mt-4 flex flex-wrap gap-4 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-[var(--ink-faint)]">
           <span>
-            <strong className="text-[var(--ink)]">{claims.length}</strong> claims
+            <strong className="font-mono font-medium text-[var(--ink)]">{claims.length}</strong> claims
           </span>
-          <span className="text-[var(--rule-light)]">|</span>
           <span>
-            <strong className="text-[var(--ink)]">{checkable.length}</strong>{" "}
+            <strong className="font-mono font-medium text-[var(--ink)]">{checkable.length}</strong>{" "}
             checkable
           </span>
-          <span className="text-[var(--rule-light)]">|</span>
           <span>
-            <strong className="text-[var(--ink)]">{verdicts.size}</strong>{" "}
+            <strong className="font-mono font-medium text-[var(--ink)]">{verdicts.size}</strong>{" "}
             resolved
           </span>
-          <span className="text-[var(--rule-light)]">|</span>
           <a
             href={manifesto.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[var(--accent-red)] underline decoration-1 underline-offset-2"
+            className="text-[var(--ink-light)] underline decoration-1 underline-offset-2 hover:text-[var(--ink)]"
           >
             Source document
           </a>
@@ -91,95 +88,87 @@ export default async function ManifestoRecordPage({
       </header>
 
       {claims.length === 0 && (
-        <div className="border border-[var(--rule-light)] bg-[var(--paper-dark)]/30 p-8 text-center">
-          <p className="font-headline-serif text-xl text-[var(--ink)]">
+        <div className="card card-pad py-10 text-center">
+          <p className="news-label text-xl text-[var(--ink)]">
             Ingest pending.
           </p>
-          <p className="mt-2 font-body-serif text-sm italic text-[var(--ink-light)]">
+          <p className="mt-2 text-sm text-[var(--ink-light)]">
             The backfill runs daily; this manifesto&rsquo;s claims will appear
             once extraction completes.
           </p>
         </div>
       )}
 
-      <ul className="divide-y divide-[var(--rule-light)]">
-        {claims.map((claim) => {
-          const resolution = verdicts.get(claim.id);
-          return (
-            <li key={claim.id} className="py-5">
-              <blockquote className="border-l-2 border-[var(--rule)] pl-4 font-body-serif text-base leading-relaxed text-[var(--ink)]">
-                &ldquo;{claim.verbatimQuote}&rdquo;
-              </blockquote>
-              <p className="mt-2 pl-4 font-body-serif text-sm text-[var(--ink-light)]">
-                {claim.normalizedClaim}
-              </p>
-              <div className="mt-3 flex flex-wrap items-center gap-2 pl-4 font-mono text-[9px] uppercase tracking-[0.2em]">
-                {resolution && resolution.verdict !== "unresolved" ? (
-                  <span
-                    className={`border px-1.5 py-0.5 font-bold ${
-                      resolution.verdict === "false" ||
-                      resolution.verdict === "partial"
-                        ? "border-[var(--accent-red)] bg-[var(--accent-red)] text-[var(--paper)]"
-                        : "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
-                    }`}
+      {claims.length > 0 && (
+        <ul className="card space-y-1 px-1 py-2 @lg:px-2">
+          {claims.map((claim) => {
+            const resolution = verdicts.get(claim.id);
+            return (
+              <li
+                key={claim.id}
+                className="rounded-xl px-3 py-4 transition-colors hover:bg-[var(--paper-tint)] @lg:px-4"
+              >
+                <blockquote className="font-news text-[17px] leading-relaxed text-[var(--ink)] @lg:text-[19px]">
+                  &ldquo;{claim.verbatimQuote}&rdquo;
+                </blockquote>
+                <p className="mt-2 text-sm leading-relaxed text-[var(--ink-light)]">
+                  {claim.normalizedClaim}
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[var(--ink-faint)]">
+                  {resolution && resolution.verdict !== "unresolved" ? (
+                    <span className="font-medium text-[var(--ink)]">
+                      {VERDICT_LABEL[resolution.verdict]}
+                    </span>
+                  ) : (
+                    <span className="font-medium text-[var(--ink)]">
+                      {CLAIM_TYPE_LABEL[claim.claimType]}
+                    </span>
+                  )}
+                  {claim.resolutionDue && <span>due {claim.resolutionDue}</span>}
+                  <a
+                    href={claim.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[var(--ink-light)] underline decoration-1 underline-offset-2 hover:text-[var(--ink)]"
                   >
-                    {VERDICT_LABEL[resolution.verdict]}
-                  </span>
-                ) : (
-                  <span className="border border-[var(--ink)] px-1.5 py-0.5 font-bold text-[var(--ink)]">
-                    {CLAIM_TYPE_LABEL[claim.claimType]}
-                  </span>
-                )}
-                {claim.resolutionDue && (
-                  <span className="text-[var(--ink-faint)]">
-                    due {claim.resolutionDue}
-                  </span>
-                )}
-                <span className="text-[var(--rule-light)]">|</span>
-                <a
-                  href={claim.sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[var(--accent-red)] underline decoration-1 underline-offset-2"
-                >
-                  Source: manifesto
-                </a>
-                <span className="text-[var(--rule-light)]">|</span>
-                <Link
-                  href={`/ledger/dispute?claim=${claim.id}`}
-                  className="text-[var(--ink-faint)] underline decoration-1 underline-offset-2 transition-colors hover:text-[var(--accent-red)]"
-                >
-                  Dispute
-                </Link>
-              </div>
-              {resolution && resolution.evidence.length > 0 && (
-                <ul className="mt-2 space-y-1 pl-4">
-                  {resolution.evidence.map((e, i) => (
-                    <li
-                      key={i}
-                      className="font-body-serif text-xs text-[var(--ink-light)]"
-                    >
-                      <a
-                        href={e.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[var(--accent-red)] underline decoration-1 underline-offset-2"
+                    Source: manifesto
+                  </a>
+                  <Link
+                    href={`/ledger/dispute?claim=${claim.id}`}
+                    className="underline decoration-1 underline-offset-2 transition-colors hover:text-[var(--ink)]"
+                  >
+                    Dispute
+                  </Link>
+                </div>
+                {resolution && resolution.evidence.length > 0 && (
+                  <ul className="mt-2 space-y-1">
+                    {resolution.evidence.map((e, i) => (
+                      <li
+                        key={i}
+                        className="text-[13px] leading-relaxed text-[var(--ink-light)]"
                       >
-                        [{e.kind}]
-                      </a>{" "}
-                      {e.excerpt}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+                        <a
+                          href={e.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[var(--ink)] underline decoration-1 underline-offset-2"
+                        >
+                          [{e.kind}]
+                        </a>{" "}
+                        {e.excerpt}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
-      <footer className="mt-12 border-t-2 border-[var(--rule)] pt-4 pb-8 text-center">
-        <p className="font-mono text-[8px] uppercase tracking-[0.3em] text-[var(--ink-faint)]">
-          {BRAND_NAME} &bull; the claim ledger &bull; commitments resolve
+      <footer className="mt-10 pb-8 text-center">
+        <p className="text-[12px] text-[var(--ink-faint)]">
+          {BRAND_NAME} &middot; the claim ledger &middot; commitments resolve
           against the enacted record
         </p>
       </footer>

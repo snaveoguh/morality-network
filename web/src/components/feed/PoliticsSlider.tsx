@@ -19,31 +19,39 @@ const ADVANCE_MS = 6_000;
 const POLL_MS = 150_000;
 const TOUCH_PAUSE_MS = 15_000;
 
-const SECTION = "border-b border-[var(--rule)] pb-3 pt-2 lg:pb-5 lg:pt-4";
+const SECTION = "pb-3 pt-2 lg:pb-5 lg:pt-4";
 const TRACK =
   "relative -mx-4 flex snap-x snap-mandatory gap-8 overflow-x-auto scroll-px-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:mx-0 lg:gap-6 lg:scroll-px-0 lg:px-0";
-const SLIDE = "w-full shrink-0 snap-start lg:w-[calc((100%-3rem)/3)]";
+// One story at a time at every width (Hugo, 2026-12-04). The slide is a
+// container: wide slides lay out as image left, big headline right.
+const SLIDE = "@container w-full shrink-0 snap-start";
+const SLIDE_LINK =
+  "group block @3xl:grid @3xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] @3xl:items-center @3xl:gap-8";
+const MEDIA = "relative aspect-video w-full overflow-hidden rounded-[var(--radius-card)] bg-[var(--skel)] shadow-[var(--shadow-1)]";
 const HEADLINE =
-  "news-head mt-2 line-clamp-2 min-h-[2.5em] text-[17px] leading-[1.25] text-[var(--ink)] lg:text-[19px]";
-const META = "mt-1 truncate pr-16 text-[12px] leading-4 text-[var(--ink-faint)] lg:pr-0 lg:text-[13px]";
+  "news-head mt-2 line-clamp-2 min-h-[2.5em] text-[19px] leading-[1.22] text-[var(--ink)] @3xl:mt-0 @3xl:line-clamp-4 @3xl:min-h-0 @3xl:text-[34px] @3xl:leading-[1.12]";
+const META = "mt-1 truncate pr-16 text-[12px] leading-4 text-[var(--ink-faint)] @3xl:mt-3 @3xl:pr-0 @3xl:text-[14px]";
 
 /** Same footprint as the live slider, for the Suspense fallback. */
 export function SliderSkeleton() {
   return (
     <section aria-hidden className={SECTION}>
       <div className={`${TRACK} overflow-hidden`}>
-        {[0, 1, 2].map((i) => (
-          <div key={i} className={`${SLIDE} ${i > 0 ? "max-lg:hidden" : ""}`}>
-            <div className="aspect-video w-full animate-pulse bg-[var(--rule-light)]" />
-            <div className={`${HEADLINE} flex flex-col justify-center gap-2`}>
-              <span className="h-3 w-11/12 animate-pulse bg-[var(--rule-light)]" />
-              <span className="h-3 w-2/3 animate-pulse bg-[var(--rule-light)]" />
-            </div>
-            <div className={META}>
-              <span className="inline-block h-2.5 w-28 animate-pulse bg-[var(--rule-light)]" />
+        <div className={SLIDE}>
+          <div className={SLIDE_LINK}>
+            <div className={`${MEDIA} skel`} />
+            <div>
+              <div className={`${HEADLINE} !flex flex-col justify-center gap-2.5`}>
+                <span className="skel h-4 w-11/12 rounded-md @3xl:h-7" />
+                <span className="skel h-4 w-4/5 rounded-md @3xl:h-7" />
+                <span className="skel hidden h-7 w-1/2 rounded-md @3xl:block" />
+              </div>
+              <div className={META}>
+                <span className="skel inline-block h-2.5 w-28 rounded-md" />
+              </div>
             </div>
           </div>
-        ))}
+        </div>
       </div>
     </section>
   );
@@ -209,8 +217,8 @@ export function PoliticsSlider({ initialSlides, generatedAt }: { initialSlides: 
               aria-label={`${i + 1} of ${visible.length}`}
               className={SLIDE}
             >
-              <Link href={s.href} className="group block">
-                <div className="relative aspect-video w-full overflow-hidden bg-[var(--rule-light)]">
+              <Link href={s.href} className={SLIDE_LINK}>
+                <div className={MEDIA}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- feed images come from dozens of outlet CDNs that next/image remotePatterns do not list */}
                   <img
                     src={s.imageUrl}
@@ -224,11 +232,13 @@ export function PoliticsSlider({ initialSlides, generatedAt }: { initialSlides: 
                     className="absolute inset-0 h-full w-full object-cover"
                   />
                 </div>
-                <h3 className={`${HEADLINE} group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4`}>
-                  {s.headline}
-                </h3>
+                <div>
+                  <h3 className={`${HEADLINE} group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4`}>
+                    {s.headline}
+                  </h3>
+                  <p className={META}>{meta}</p>
+                </div>
               </Link>
-              <p className={META}>{meta}</p>
             </article>
           );
         })}

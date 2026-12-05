@@ -331,6 +331,7 @@ and no Vercel scheduler file should be treated as live.
 | `10 6 * * *` | `/api/cron/ledger-anchor` | Publish daily Claim Ledger Merkle root onchain |
 | `15 7 * * *` | `/api/newsletter/send` | Send newsletter (POST) |
 | `0 14 * * 3` | `/api/cron/ledger-pmqs` | Ingest PMQs from Hansard (Wed) |
+| `40 7 * * *` | `/api/cron/ledger-corrections` | Corrections Register, incremental (daily) |
 | `0 15 * * 3` | `/api/cron/ledger-resolve` | Resolve claims → verdicts (Wed) |
 | `30 16 * * *` | `/api/cron/ledger-backfill` | Backfill historical claims |
 | `30 17 * * *` | `/api/cron/ledger-manifesto` | Manifesto corpus ingest |

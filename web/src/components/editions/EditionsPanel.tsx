@@ -110,15 +110,15 @@ export function EditionsPanel({ currentEdition, onClose }: EditionsPanelProps) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="mx-4 flex max-h-[75vh] w-full max-w-lg flex-col border border-[var(--rule)] bg-[var(--paper)] shadow-lg">
+      <div className="glass mx-4 flex max-h-[75vh] w-full max-w-lg flex-col overflow-hidden rounded-[var(--radius-card)]">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--rule)] px-4 py-3">
+        <div className="flex items-center justify-between px-4 pt-4 pb-2">
           <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.3em] text-[var(--ink)]">
             Community Editions
           </h2>
           <button
             onClick={onClose}
-            className="font-mono text-[11px] text-[var(--ink-faint)] transition-colors hover:text-[var(--ink)]"
+            className="ctl px-3 py-1 font-mono text-[11px] text-[var(--ink-light)]"
           >
             Close
           </button>
@@ -126,14 +126,14 @@ export function EditionsPanel({ currentEdition, onClose }: EditionsPanelProps) {
 
         {/* Pending returns banner */}
         {hasPendingReturn && !withdrawSuccess && (
-          <div className="flex items-center justify-between border-b border-[var(--rule-light)] bg-[var(--paper)] px-4 py-2">
+          <div className="mx-3 mb-2 flex items-center justify-between rounded-xl bg-[var(--surface)] px-3 py-2">
             <span className="font-mono text-[9px] text-[var(--ink-light)]">
               Pending refund: {Number(formatEther(pendingReturn as bigint)).toFixed(4)} ETH
             </span>
             <button
               onClick={handleWithdraw}
               disabled={isWithdrawing}
-              className="border border-[var(--ink)] px-2 py-0.5 font-mono text-[8px] font-bold uppercase tracking-wider text-[var(--ink)] transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)] disabled:opacity-40"
+              className="rounded-full bg-[var(--ink)] px-3 py-1 font-mono text-[8px] font-bold uppercase tracking-wider text-[var(--paper)] transition-opacity hover:opacity-85 disabled:opacity-40"
             >
               {isWithdrawing ? "..." : "Withdraw"}
             </button>
@@ -141,7 +141,7 @@ export function EditionsPanel({ currentEdition, onClose }: EditionsPanelProps) {
         )}
 
         {/* Info bar */}
-        <div className="border-b border-[var(--rule-light)] px-4 py-2">
+        <div className="px-4 pb-3">
           <p className="font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
             {totalPastEditions} past date{totalPastEditions !== 1 ? "s" : ""} · current: #{currentEdition} · funds go to support r&amp;d
             {treasuryAddress ? ` · treasury: ${shortenAddress(treasuryAddress as string)}` : ""}
@@ -153,7 +153,7 @@ export function EditionsPanel({ currentEdition, onClose }: EditionsPanelProps) {
         </div>
 
         {/* Edition list */}
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 space-y-2 overflow-y-auto px-3 pb-3">
           {editionNumbers.length === 0 ? (
             <div className="px-4 py-8 text-center font-mono text-[10px] text-[var(--ink-faint)]">
               No past editions yet.
@@ -167,7 +167,7 @@ export function EditionsPanel({ currentEdition, onClose }: EditionsPanelProps) {
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between border-t border-[var(--rule)] px-4 py-2">
+          <div className="flex items-center justify-between px-4 py-3">
             <button
               onClick={() => setPage((p) => Math.max(0, p - 1))}
               disabled={page === 0}

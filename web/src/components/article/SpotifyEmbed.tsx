@@ -13,8 +13,8 @@ interface SpotifyEmbedProps {
 
 export function SpotifyEmbed({ trackId, title, caption }: SpotifyEmbedProps) {
   return (
-    <figure className="my-6">
-      <div className="relative w-full overflow-hidden border border-[var(--rule-light)]">
+    <figure>
+      <div className="relative w-full overflow-hidden rounded-xl">
         <iframe
           className="w-full"
           style={{ height: "152px", borderRadius: 0 }}

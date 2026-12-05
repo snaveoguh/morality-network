@@ -10,7 +10,7 @@ export async function AsyncIdeasBoard() {
   const topInterpretations = interpretationSnapshot.interpretations.slice(0, 3);
 
   return (
-    <div className="mb-6 border border-[var(--rule-light)] p-4">
+    <div className="mb-6 p-4 bg-[var(--paper-tint)] rounded-xl">
       <h2 className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
         Ideas That Aged Best
       </h2>
@@ -26,7 +26,7 @@ export async function AsyncIdeasBoard() {
           {topInterpretations.map((row) => (
             <div
               key={row.id}
-              className="border-b border-[var(--rule-light)] pb-3 last:border-0"
+              className="pb-3"
             >
               <p className="line-clamp-2 font-body-serif text-sm text-[var(--ink)]">
                 &ldquo;{row.interpretation}&rdquo;

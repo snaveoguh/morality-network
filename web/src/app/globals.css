@@ -12,14 +12,16 @@
    ============================================================================ */
 
 :root, [data-theme="light"] {
-  --paper: #faf7f0;
-  --paper-dark: #f1ecdf;
-  --paper-tint: #f5f0e4;
+  --paper: #f3f3f4;        /* light grey ground: sections sit on this */
+  --surface: #ffffff;      /* white cards */
+  --paper-dark: #ebebed;
+  --paper-tint: #f7f7f8;
   --ink: #0d0d0d;
   --ink-light: #383734;
   --ink-faint: #6e6a61;
-  --rule: #0d0d0d;
-  --rule-light: #dcd5c5;
+  --rule: rgba(13, 13, 13, 0.07);   /* soft edge for inputs only; no visible lines */
+  --rule-light: transparent;
+  --skel: #e6e6e9;         /* skeleton + image placeholder fill */
   --accent-red: #c8102e;
   --accent-green: #00703c;
   --accent-amber: #e05e00;
@@ -37,17 +39,33 @@
   --font-geist-sans: var(--font-inter);
   --background: var(--paper);
   --foreground: var(--ink);
+  /* depth: soft shadows instead of lines (2026-12-04) */
+  --shadow-1: 0 1px 2px rgba(16,16,20,.04), 0 2px 10px rgba(16,16,20,.05);
+  --shadow-2: 0 2px 6px rgba(16,16,20,.05), 0 12px 32px rgba(16,16,20,.09);
+  --shadow-3: 0 4px 10px rgba(16,16,20,.06), 0 24px 56px rgba(16,16,20,.14);
+  --glass-bg: rgba(255, 255, 255, 0.68);
+  --glass-edge: rgba(255, 255, 255, 0.7);
+  --radius-card: 16px;
+  --radius-ctl: 12px;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
 }
 
 [data-theme="dark"] {
-  --paper: #0d0d0d;
-  --paper-dark: #161616;
-  --paper-tint: #1c1c1c;
+  --paper: #0b0b0c;
+  --surface: #161618;
+  --paper-dark: #1f1f22;
+  --paper-tint: #1b1b1e;
   --ink: #f2ede2;
   --ink-light: #c9c3b4;
   --ink-faint: #8a8579;
-  --rule: #4a4a46;
-  --rule-light: #262622;
+  --rule: rgba(255, 255, 255, 0.08);
+  --rule-light: transparent;
+  --skel: #242427;
+  --shadow-1: 0 1px 2px rgba(0,0,0,.4), 0 2px 10px rgba(0,0,0,.3);
+  --shadow-2: 0 2px 6px rgba(0,0,0,.45), 0 12px 32px rgba(0,0,0,.4);
+  --shadow-3: 0 4px 10px rgba(0,0,0,.5), 0 24px 56px rgba(0,0,0,.5);
+  --glass-bg: rgba(28, 28, 31, 0.62);
+  --glass-edge: rgba(255, 255, 255, 0.08);
   --accent-red: #ff2e44;
   --accent-green: #2fd58f;
   --accent-amber: #ff8c3d;
@@ -65,11 +83,13 @@
   --color-foreground: var(--foreground);
   --color-paper: var(--paper);
   --color-paper-dark: var(--paper-dark);
+  --color-surface: var(--surface);
   --color-ink: var(--ink);
   --color-ink-light: var(--ink-light);
   --color-ink-faint: var(--ink-faint);
   --color-rule: var(--rule);
   --color-rule-light: var(--rule-light);
+  --color-skel: var(--skel);
   --color-accent-red: var(--accent-red);
   --color-accent-green: var(--accent-green);
   --color-accent-amber: var(--accent-amber);
@@ -113,7 +133,7 @@ body { background: var(--paper); color: var(--ink); }
 }
 @utility article-byline { font-size: 13px; line-height: 1.5; color: var(--ink-faint); }
 @utility article-body { font-size: 17px; line-height: 1.65; color: var(--ink); }
-@utility article-section { border-top: 4px double var(--ink); padding-top: 14px; }
+@utility article-section { padding-top: 14px; }
 @utility article-section-head {
   font-family: var(--font-newsreader), 'Newsreader', Georgia, 'Times New Roman', serif;
   font-weight: 600; font-size: 20px; line-height: 1.25; color: var(--ink);
@@ -124,7 +144,7 @@ body { background: var(--paper); color: var(--ink); }
 }
 
 /* 4px double rule — the direction C section break (cream on dark, ink on light) */
-.rule-double { border: 0; border-top: 4px double var(--ink); margin: 0; }
+.rule-double { border: 0; margin: 0; }
 
 /* Halftone placeholder — stands in for a missing photo, never a fake one */
 .halftone { background-color: var(--paper-tint); background-image: radial-gradient(circle at 1px 1px, var(--rule) 1.1px, transparent 1.5px); background-size: 6px 6px; }
@@ -362,3 +382,86 @@ body { background: var(--paper); color: var(--ink); }
   50% { border-color: var(--accent-green); }
 }
 .data-pulse { animation: data-pulse 2s ease-in-out; }
+
+
+/* ============================================================================
+   DEPTH SYSTEM (2026-12-04) — cards, glass, lift, icon-reveal
+   No lines: sections are white cards on a light grey ground, separated by
+   space and soft shadow. Every component is a card that sizes itself to the
+   space it is given (container queries), so it reflows phone → desktop and
+   crops cleanly for screenshots. See .claude/skills/pooter-brand.
+   ============================================================================ */
+
+/* A self-contained surface. Children can use @container queries (@sm:, @lg:). */
+@utility card {
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-1);
+  container-type: inline-size;
+  overflow: hidden;
+}
+@utility card-pad { padding: 16px; @media (width >= 40rem) { padding: 20px 22px; } }
+
+/* Hover lift with a slight tilt, like a window picked up off a desk.
+   Alternate siblings tilt the other way so a grid never moves in lockstep. */
+@utility lift {
+  transition: transform .45s var(--ease-out), box-shadow .45s var(--ease-out);
+  will-change: transform;
+  &:hover, &:focus-within { transform: translateY(-3px) rotate(var(--tilt, -0.5deg)); box-shadow: var(--shadow-3); }
+  &:nth-child(even) { --tilt: 0.5deg; }
+  @media (prefers-reduced-motion: reduce) { transition: box-shadow .2s; &:hover, &:focus-within { transform: none; } }
+}
+
+/* Frosted glass for anything that floats over content: sticky header, tab bar,
+   dropdowns, mega menus, popovers, toasts. Blurs what it passes over. */
+@utility glass {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  backdrop-filter: blur(20px) saturate(1.8);
+  box-shadow: var(--shadow-2), inset 0 0 0 1px var(--glass-edge);
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { background: var(--surface); }
+}
+
+/* Icon first, word on hover/focus. Put the word in <span class="reveal">.
+   Always give the control an aria-label too. */
+@utility icon-reveal {
+  display: inline-flex; align-items: center;
+  & .reveal { max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap; transition: max-width .35s var(--ease-out), opacity .25s, margin .35s var(--ease-out); }
+  &:hover .reveal, &:focus-visible .reveal { max-width: 10em; opacity: 1; margin-left: 6px; }
+}
+
+/* Round, borderless control on a soft grey pill. */
+@utility ctl {
+  border-radius: 999px; background: var(--paper-dark); color: var(--ink);
+  transition: background .2s, box-shadow .25s var(--ease-out), transform .25s var(--ease-out);
+  &:hover { background: var(--surface); box-shadow: var(--shadow-2); }
+  &:active { transform: scale(.97); }
+}
+
+/* Site-wide: retire the broadsheet rules. Double rules and rule dividers
+   become space; the home grid cells become lifting cards. */
+.border-double { border-style: none !important; }
+.rule-double, .newspaper-rule, .newspaper-double-rule { border: 0 !important; height: 12px; }
+.article-section { border-top: 0; }
+.newspaper-cell {
+  border: 0; border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-1);
+  transition: transform .45s var(--ease-out), box-shadow .45s var(--ease-out);
+}
+.newspaper-cell:hover { transform: translateY(-3px) rotate(-0.4deg); box-shadow: var(--shadow-3); }
+.newspaper-cell:nth-child(even):hover { transform: translateY(-3px) rotate(0.4deg); }
+@media (prefers-reduced-motion: reduce) { .newspaper-cell:hover, .newspaper-cell:nth-child(even):hover { transform: none; } }
+.newspaper-img { border-radius: 10px; }
+@layer base {
+  input[type="search"], input[type="text"], input[type="email"], select, textarea { border-radius: var(--radius-ctl); }
+}
+
+/* Skeleton bone: grey fill with a soft light sweep. Static for reduced motion. */
+@utility skel {
+  background-color: var(--skel);
+  background-image: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--surface) 55%, transparent) 50%, transparent 80%);
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: skel-sweep 1.6s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) { animation: none; background-image: none; }
+}
+@keyframes skel-sweep { from { background-position: 150% 0; } to { background-position: -50% 0; } }

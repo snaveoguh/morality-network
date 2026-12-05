@@ -71,7 +71,7 @@ export function SubmitLink() {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="border border-[var(--rule-light)] px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)] transition-colors hover:border-[var(--rule)] hover:text-[var(--ink)]"
+        className="ctl px-3 py-1 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-light)]"
       >
         + Post
       </button>
@@ -90,6 +90,7 @@ export function SubmitLink() {
           />
           {/* Modal */}
           <div
+            className="glass rounded-[var(--radius-card)] p-5"
             style={{
               position: "fixed",
               top: "50%",
@@ -98,30 +99,14 @@ export function SubmitLink() {
               zIndex: 99999,
               width: 400,
               maxWidth: "calc(100vw - 32px)",
-              backgroundColor: "#F5F0E8",
-              border: "2px solid #2A2A2A",
-              padding: "16px",
-              boxShadow: "6px 6px 0 rgba(26,26,26,0.15)",
             }}
           >
             {/* Header */}
-            <div style={{ borderBottom: "1px solid #2A2A2A", paddingBottom: "8px", marginBottom: "12px" }}>
-              <p style={{
-                margin: 0,
-                fontFamily: "'Playfair Display', Georgia, serif",
-                fontSize: "16px",
-                fontWeight: 900,
-                color: "#1A1A1A",
-              }}>
+            <div className="mb-4">
+              <p className="news-head text-lg text-[var(--ink)]">
                 Submit a Link
               </p>
-              <p style={{
-                margin: "4px 0 0 0",
-                fontFamily: "'Libre Baskerville', Georgia, serif",
-                fontSize: "11px",
-                color: "#4A4A4A",
-                lineHeight: "1.5",
-              }}>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--ink-light)]">
                 Post any URL to the feed. It gets registered onchain as an entity that anyone can rate, discuss, and tip.
               </p>
             </div>
@@ -134,67 +119,28 @@ export function SubmitLink() {
               onChange={(e) => setUrl(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") handleSubmit(); }}
               placeholder="https://example.com/article"
-              style={{
-                width: "100%",
-                border: "1px solid #C8C0B0",
-                background: "#F5F0E8",
-                padding: "8px 10px",
-                fontFamily: "monospace",
-                fontSize: "12px",
-                color: "#1A1A1A",
-                outline: "none",
-                boxSizing: "border-box",
-              }}
-              onFocus={(e) => { e.currentTarget.style.borderColor = "#2A2A2A"; }}
-              onBlur={(e) => { e.currentTarget.style.borderColor = "#C8C0B0"; }}
+              className="w-full rounded-full bg-[var(--surface)] px-4 py-2.5 font-mono text-xs text-[var(--ink)] shadow-[var(--shadow-1)] outline-none transition-shadow placeholder:text-[var(--ink-faint)] focus:shadow-[var(--shadow-2)]"
             />
 
             {/* Explainer */}
-            <p style={{
-              margin: "8px 0 12px 0",
-              fontFamily: "monospace",
-              fontSize: "8px",
-              textTransform: "uppercase",
-              letterSpacing: "0.08em",
-              color: "#8A8A8A",
-              lineHeight: "1.6",
-            }}>
+            <p className="mt-2 mb-4 font-mono text-[8px] uppercase leading-relaxed tracking-[0.08em] text-[var(--ink-faint)]">
               Registered on Base L2 &bull; Gas ~$0.01 &bull; Permanent &amp; permissionless
             </p>
 
             {/* Actions */}
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+            <div className="flex justify-end gap-2">
               <button
                 onClick={() => setOpen(false)}
-                style={{
-                  border: "1px solid #C8C0B0",
-                  background: "transparent",
-                  padding: "6px 14px",
-                  fontFamily: "monospace",
-                  fontSize: "10px",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.1em",
-                  color: "#8A8A8A",
-                  cursor: "pointer",
-                }}
+                className="ctl px-4 py-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--ink-light)]"
               >
                 Cancel
               </button>
               <button
                 onClick={handleSubmit}
                 disabled={!url.trim() || isPending || isConfirming}
-                style={{
-                  border: "1px solid #2A2A2A",
-                  background: isSuccess ? "#2A2A2A" : "#1A1A1A",
-                  padding: "6px 14px",
-                  fontFamily: "monospace",
-                  fontSize: "10px",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.1em",
-                  color: "#F5F0E8",
-                  cursor: isPending || isConfirming ? "wait" : "pointer",
-                  opacity: !url.trim() || isPending || isConfirming ? 0.5 : 1,
-                }}
+                className={`rounded-full bg-[var(--ink)] px-4 py-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--paper)] transition-opacity disabled:opacity-50 ${
+                  isPending || isConfirming ? "cursor-wait" : "cursor-pointer hover:opacity-85"
+                }`}
               >
                 {isSuccess
                   ? "\u2713 Posted"

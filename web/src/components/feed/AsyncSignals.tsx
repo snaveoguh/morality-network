@@ -22,15 +22,15 @@ function SignalsFrame({ meta, children }: { meta: React.ReactNode; children?: Re
   return (
     <section
       aria-label="Bearometer"
-      className="order-2 mt-6 border-t border-[var(--rule-light)] pt-5 lg:col-span-9 lg:row-start-3 lg:mt-0 lg:pt-6 lg:pr-6"
+      className="card card-pad order-2 lg:col-span-9 lg:row-start-3"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <Link href="/signals" className="text-[15px] font-bold text-[var(--ink)]">
+        <Link href="/signals" className="news-label text-xl leading-tight text-[var(--ink)] hover:underline hover:decoration-1 hover:underline-offset-4">
           Bearometer ›
         </Link>
         <span className="text-xs text-[var(--ink-faint)]">Signals and data, not financial advice</span>
       </div>
-      <p className="mb-3 mt-1 text-[13px] text-[var(--ink-faint)]">{meta}</p>
+      <p className="mb-4 mt-1 text-[13px] text-[var(--ink-faint)]">{meta}</p>
       {children}
     </section>
   );
@@ -38,10 +38,10 @@ function SignalsFrame({ meta, children }: { meta: React.ReactNode; children?: Re
 
 export function SignalsSkeleton() {
   return (
-    <SignalsFrame meta={<span className="inline-block h-3 w-56 animate-pulse bg-[var(--rule-light)]" />}>
-      <div className="grid gap-x-8 gap-y-2.5 md:grid-cols-2">
+    <SignalsFrame meta={<span className="skel inline-block h-3 w-56 rounded-md" />}>
+      <div className="grid gap-x-8 gap-y-2.5 @2xl:grid-cols-2">
         {Array.from({ length: 6 }, (_, i) => (
-          <div key={i} className="h-5 animate-pulse bg-[var(--rule-light)]" />
+          <div key={i} className="skel h-5 rounded-md" />
         ))}
       </div>
     </SignalsFrame>
@@ -54,13 +54,13 @@ function SignalRow({ s }: { s: AggregatedMarketSignal }) {
   return (
     <Link
       href={`/signals#${encodeURIComponent(s.symbol)}`}
-      className="group grid grid-cols-[64px_1fr_92px] items-center gap-3 text-[13px] text-[var(--ink)]"
+      className="group -mx-2 grid grid-cols-[64px_1fr_92px] items-center gap-3 rounded-lg px-2 py-0.5 text-[13px] text-[var(--ink)] transition-colors hover:bg-[var(--paper-tint)]"
     >
       <span className="truncate font-bold group-hover:underline group-hover:underline-offset-4">{s.symbol}</span>
-      <span className="relative h-4" aria-hidden>
+      <span className="relative h-4 rounded-full bg-[var(--paper-dark)]" aria-hidden>
         <span className="absolute inset-y-0 left-1/2 w-px bg-[var(--rule)]" />
         <span
-          className="absolute inset-y-0.5 bg-[var(--ink)]"
+          className={`absolute inset-y-0.5 bg-[var(--ink)] ${bull ? "rounded-r-full" : "rounded-l-full"}`}
           style={bull ? { left: "50%", width: `${strength * 50}%` } : { right: "50%", width: `${strength * 50}%` }}
         />
       </span>
@@ -91,18 +91,18 @@ export async function AsyncSignals() {
     <SignalsFrame
       meta={`Strongest of ${signals.length} assets, from ${reports.toLocaleString("en-GB")} scored news reports, weighted by recency and agreement. Number = reports.`}
     >
-      <div className="grid gap-x-8 gap-y-2.5 md:grid-cols-2">
+      <div className="grid gap-x-8 gap-y-2 @2xl:grid-cols-2">
         {top.map((s) => (
           <SignalRow key={s.symbol} s={s} />
         ))}
       </div>
-      <div className="mt-3 flex justify-between text-[11px] text-[var(--ink-faint)] md:hidden">
+      <div className="mt-3 flex justify-between text-[11px] text-[var(--ink-faint)] @2xl:hidden">
         <span>← bearish</span>
         <span>bullish →</span>
       </div>
       <Link
         href="/signals"
-        className="mt-4 inline-flex min-h-11 items-center text-[13px] font-semibold text-[var(--ink)] underline decoration-[var(--ink-faint)] underline-offset-4"
+        className="ctl mt-4 inline-flex min-h-11 items-center px-4 text-[13px] font-semibold"
       >
         All signals and China supply-chain pressure ›
       </Link>

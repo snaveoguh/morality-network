@@ -87,14 +87,12 @@ export function ArchiveStatus({
     : null;
 
   return (
-    <div className="flex flex-wrap items-center gap-3 border-t border-[var(--rule-light)] pt-3 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">
+    <div className="flex flex-wrap items-center gap-3 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">
       {/* Generation badge */}
       <span
-        className={`border px-1.5 py-0.5 ${
-          generatedBy === "claude-ai"
-            ? "border-[var(--ink)] text-[var(--ink)]"
-            : "border-[var(--rule-light)] text-[var(--ink-faint)]"
-        }`}
+        className={
+          generatedBy === "claude-ai" ? "text-[var(--ink)]" : "text-[var(--ink-faint)]"
+        }
       >
         {generatedBy === "claude-ai" ? "AI Editorial" : "Template"}
       </span>
@@ -112,7 +110,7 @@ export function ArchiveStatus({
           href={`https://sepolia.basescan.org/tx/${txHash}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="border border-[var(--ink)] px-1.5 py-0.5 text-[var(--ink)] transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)]"
+          className="text-[var(--ink)] underline decoration-[var(--rule)] underline-offset-2 transition-colors hover:decoration-[var(--ink)]"
         >
           {isConfirming ? "Confirming..." : "Verified Onchain"}
         </a>
@@ -120,7 +118,7 @@ export function ArchiveStatus({
         <button
           onClick={handleArchiveToChain}
           disabled={isArchiving}
-          className="ml-auto border border-[var(--ink)] px-2 py-0.5 text-[var(--ink)] transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)] disabled:opacity-50 disabled:cursor-not-allowed"
+          className="ctl ml-auto px-3 py-1 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isArchiving ? "Archiving..." : "Archive to Chain"}
         </button>
@@ -128,7 +126,7 @@ export function ArchiveStatus({
 
       {/* Error display */}
       {error && (
-        <span className="text-[var(--accent-red)] normal-case">
+        <span className="normal-case text-[var(--ink)]">
           {error.length > 60 ? error.slice(0, 60) + "..." : error}
         </span>
       )}

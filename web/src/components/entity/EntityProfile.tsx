@@ -132,15 +132,15 @@ export function EntityProfile({ entityHash, initialContext = null, entityContext
   }, [entityHash, resolvedIdentifier, resolvedTitle]);
 
   return (
-    <div className="mx-auto max-w-3xl py-6">
+    <div className="mx-auto max-w-3xl space-y-4 py-6">
       {/* ── Entity Header ── */}
-      <div className="border-b-2 border-[var(--rule)] pb-4 mb-6">
+      <div className="card card-pad">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-1">
               {entity && <EntityBadge entityType={entity.entityType} />}
               {stumbleContext?.type && !entity && (
-                <span className="border border-[var(--rule)] px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-light)]">
+                <span className="rounded-full bg-[var(--paper-dark)] px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-light)]">
                   {stumbleContext.type}
                 </span>
               )}
@@ -152,7 +152,7 @@ export function EntityProfile({ entityHash, initialContext = null, entityContext
               <>
                 {/* Entity context image */}
                 {entityContext?.imageUrl && (
-                  <div className="mb-3 overflow-hidden border border-[var(--rule-light)]">
+                  <div className="mb-4 overflow-hidden rounded-xl bg-[var(--skel)]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={entityContext.imageUrl}
@@ -165,11 +165,11 @@ export function EntityProfile({ entityHash, initialContext = null, entityContext
                 {/* DAO + status badges */}
                 {entityContext?.dao && (
                   <div className="mb-1.5 flex items-center gap-2">
-                    <span className="border border-[var(--rule)] px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-light)]">
+                    <span className="rounded-full bg-[var(--paper-dark)] px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-light)]">
                       {entityContext.dao}
                     </span>
                     {entityContext.status && (
-                      <span className="border border-[var(--rule-light)] px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
+                      <span className="font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
                         {entityContext.status}
                       </span>
                     )}
@@ -250,29 +250,29 @@ export function EntityProfile({ entityHash, initialContext = null, entityContext
         </div>
 
         {/* ── Stats row — compact monospace ── */}
-        <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-[var(--rule-light)] pt-3 font-mono text-[10px] uppercase tracking-wider">
+        <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-wider">
           <StatItem label="Score" value={compositeScore ? (Number(compositeScore) / 100).toFixed(1) : "\u2014"} />
-          <span className="text-[var(--rule-light)]">|</span>
           <StatItem label="AI" value={aiScore ? (Number(aiScore) / 100).toFixed(1) : "\u2014"} />
-          <span className="text-[var(--rule-light)]">|</span>
           <StatItem label="Tips" value={tipTotal ? formatEth(tipTotal) : "0 ETH"} />
         </div>
 
         {/* ── Rating ── */}
-        <div className="mt-3 border-t border-[var(--rule-light)] pt-3">
+        <div className="mt-4">
           <RatingWidget entityHash={entityHash} />
         </div>
       </div>
 
       {/* ── Discussion ── */}
-      <CommentThread entityHash={entityHash} />
+      <div className="card card-pad">
+        <CommentThread entityHash={entityHash} />
+      </div>
     </div>
   );
 }
 
 function StatItem({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-center gap-1.5 rounded-full bg-[var(--paper-tint)] px-3 py-1">
       <span className="text-[var(--ink-faint)]">{label}</span>
       <span className="font-bold text-[var(--ink)]">{value}</span>
     </div>

@@ -91,12 +91,12 @@ export function DiscoveryFeed({ onPlayTrack, activeVideoId }: DiscoveryFeedProps
   );
 
   return (
-    <section className="mt-8">
-      <div className="mb-4 border-b border-[var(--rule)] pb-3">
-        <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-[var(--ink)]">
+    <section className="mt-6">
+      <div className="mb-3 px-1">
+        <h2 className="news-label text-[22px] leading-tight text-[var(--ink)]">
           Discovery
         </h2>
-        <p className="mt-1 font-mono text-[9px] text-[var(--ink-faint)]">
+        <p className="mt-0.5 text-[13px] text-[var(--ink-faint)]">
           Taste-aware digging. Gets smarter the more you use it.
         </p>
       </div>
@@ -106,7 +106,7 @@ export function DiscoveryFeed({ onPlayTrack, activeVideoId }: DiscoveryFeedProps
         type="button"
         onClick={handleDigDeeper}
         disabled={loading}
-        className="mb-4 w-full border border-[var(--rule)] py-2.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)] disabled:opacity-40"
+        className="mb-4 h-11 w-full rounded-full bg-[var(--surface)] font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--ink)] shadow-[var(--shadow-1)] transition-shadow hover:shadow-[var(--shadow-2)] disabled:opacity-40"
       >
         {loading ? "Digging..." : hasSearched ? "Dig Again" : "Dig Deeper"}
       </button>
@@ -117,119 +117,118 @@ export function DiscoveryFeed({ onPlayTrack, activeVideoId }: DiscoveryFeedProps
         </p>
       )}
 
-      {/* Results */}
+      {/* Results: a gallery of cards, thumbnail on top */}
       {tracks.length > 0 && (
-        <div className="divide-y divide-[var(--rule-light)] border border-[var(--rule-light)]">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {tracks.map((track, i) => {
             const isActive = track.videoId === activeVideoId;
             const signal = getSignalForTrack(track.id);
 
             return (
-              <div
+              <article
                 key={track.id}
-                className={`flex items-center gap-2 px-3 py-2.5 transition-colors ${
-                  isActive ? "bg-[var(--rule-light)]" : ""
-                }`}
+                className={`card lift flex flex-col ${isActive ? "shadow-[var(--shadow-2)]" : ""}`}
               >
-                {/* Track number / play indicator */}
-                <span className="w-5 shrink-0 font-mono text-[9px] text-[var(--ink-faint)]">
-                  {isActive ? (
-                    <span className="text-[var(--accent-red)]">&#9654;</span>
-                  ) : (
-                    String(i + 1).padStart(2, "0")
-                  )}
-                </span>
-
                 {/* Thumbnail */}
-                {track.thumbnail && (
-                  <button
-                    type="button"
-                    onClick={() => onPlayTrack(track)}
-                    className="shrink-0 overflow-hidden border border-[var(--rule-light)]"
-                    aria-label={`Play ${track.artist} — ${track.title}`}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={track.thumbnail}
-                      alt=""
-                      width={64}
-                      height={36}
-                      className="h-9 w-16 object-cover"
-                      loading="lazy"
-                    />
-                  </button>
-                )}
-
-                {/* Track info */}
                 <button
                   type="button"
                   onClick={() => onPlayTrack(track)}
-                  className="min-w-0 flex-1 text-left"
+                  className="relative block aspect-video w-full overflow-hidden bg-[var(--paper-dark)]"
+                  aria-label={`Play ${track.artist} — ${track.title}`}
                 >
-                  <span
-                    className={`block truncate font-headline-serif text-sm ${
-                      isActive
-                        ? "font-bold text-[var(--ink)]"
-                        : "text-[var(--ink-light)]"
-                    }`}
-                  >
-                    {track.title}
-                  </span>
-                  <span className="block truncate font-mono text-[9px] text-[var(--ink-faint)]">
-                    {track.artist}
-                    {track.channel && track.channel !== "Last.fm" && (
-                      <span className="ml-1.5 opacity-60">via {track.channel}</span>
-                    )}
+                  {track.thumbnail && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={track.thumbnail}
+                      alt=""
+                      width={320}
+                      height={180}
+                      className="h-full w-full object-cover"
+                      loading="lazy"
+                    />
+                  )}
+                  {/* Track number / play indicator */}
+                  <span className="glass absolute left-2 top-2 rounded-full px-2 py-0.5 font-mono text-[10px] text-[var(--ink)]">
+                    {isActive ? <span aria-label="Now playing">&#9654;</span> : String(i + 1).padStart(2, "0")}
                   </span>
                 </button>
 
-                {/* Genre pills */}
-                <div className="hidden shrink-0 gap-1 sm:flex">
-                  {track.genres.slice(0, 2).map((g) => (
+                <div className="flex flex-1 flex-col p-3">
+                  {/* Track info */}
+                  <button
+                    type="button"
+                    onClick={() => onPlayTrack(track)}
+                    className="min-w-0 text-left"
+                  >
                     <span
-                      key={g}
-                      className="border border-[var(--rule-light)] px-1 py-0.5 font-mono text-[7px] uppercase tracking-wider text-[var(--ink-faint)]"
+                      className={`line-clamp-2 font-headline-serif text-sm leading-snug ${
+                        isActive
+                          ? "font-bold text-[var(--ink)]"
+                          : "text-[var(--ink)]"
+                      }`}
                     >
-                      {g}
+                      {track.title}
                     </span>
-                  ))}
-                </div>
+                    <span className="mt-0.5 block truncate font-mono text-[10px] text-[var(--ink-faint)]">
+                      {track.artist}
+                      {track.channel && track.channel !== "Last.fm" && (
+                        <span className="ml-1.5 opacity-60">via {track.channel}</span>
+                      )}
+                    </span>
+                  </button>
 
-                {/* Like / Dislike */}
-                <div className="flex shrink-0 items-center gap-0.5">
-                  <button
-                    type="button"
-                    onClick={() => handleLike(track)}
-                    className={`px-1.5 py-1 font-mono text-[10px] transition-colors ${
-                      signal === "like"
-                        ? "font-bold text-[var(--ink)]"
-                        : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
-                    }`}
-                    aria-label="Like"
-                  >
-                    +
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDislike(track)}
-                    className={`px-1.5 py-1 font-mono text-[10px] transition-colors ${
-                      signal === "dislike"
-                        ? "font-bold text-[var(--accent-red)]"
-                        : "text-[var(--ink-faint)] hover:text-[var(--accent-red)]"
-                    }`}
-                    aria-label="Dislike"
-                  >
-                    &minus;
-                  </button>
+                  <div className="mt-auto flex items-center gap-1 pt-2">
+                    {/* Genre pills */}
+                    <div className="hidden min-w-0 flex-1 gap-1 overflow-hidden @[12rem]:flex">
+                      {track.genres.slice(0, 2).map((g) => (
+                        <span
+                          key={g}
+                          className="truncate rounded-full bg-[var(--paper-tint)] px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]"
+                        >
+                          {g}
+                        </span>
+                      ))}
+                    </div>
+
+                    {/* Like / Dislike */}
+                    <div className="ml-auto flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleLike(track)}
+                        className={`h-7 w-7 rounded-full font-mono text-[12px] transition-colors ${
+                          signal === "like"
+                            ? "bg-[var(--ink)] text-[var(--paper)]"
+                            : "ctl text-[var(--ink-light)]"
+                        }`}
+                        aria-label="Like"
+                        aria-pressed={signal === "like"}
+                      >
+                        +
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDislike(track)}
+                        className={`h-7 w-7 rounded-full font-mono text-[12px] transition-colors ${
+                          signal === "dislike"
+                            ? "bg-[var(--ink)] text-[var(--paper)]"
+                            : "ctl text-[var(--ink-light)]"
+                        }`}
+                        aria-label="Dislike"
+                        aria-pressed={signal === "dislike"}
+                      >
+                        &minus;
+                      </button>
+                    </div>
+                  </div>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
       )}
 
       {hasSearched && tracks.length === 0 && !loading && !error && (
-        <p className="py-6 text-center font-mono text-[9px] text-[var(--ink-faint)]">
+        <p className="card card-pad py-8 text-center font-mono text-[10px] text-[var(--ink-faint)]">
           No new tracks found. Try digging again.
         </p>
       )}

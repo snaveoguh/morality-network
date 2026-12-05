@@ -87,7 +87,7 @@ export function RatingWidget({ entityHash }: RatingWidgetProps) {
 
       {/* User rating */}
       {isConnected && (
-        <div className="flex items-center gap-2 border-l border-[var(--rule-light)] pl-4">
+        <div className="flex items-center gap-2 rounded-full bg-[var(--paper-tint)] px-3 py-1">
           <span className="font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">Your rating:</span>
           <StarRating
             rating={userScore}
@@ -96,12 +96,12 @@ export function RatingWidget({ entityHash }: RatingWidgetProps) {
             onRate={handleRate}
           />
           {(isPending || isConfirming) && (
-            <span className="h-2.5 w-2.5 animate-spin border border-[var(--ink)] border-t-transparent" />
+            <span className="h-2.5 w-2.5 animate-spin rounded-full border border-[var(--ink)] border-t-transparent" />
           )}
         </div>
       )}
       {error && (
-        <span className="font-mono text-[9px] text-[var(--accent-red)]">
+        <span className="font-mono text-[9px] text-[var(--ink)]">
           {(error as { shortMessage?: string }).shortMessage || error.message}
         </span>
       )}

@@ -150,29 +150,21 @@ export function MusicPlayer() {
   // ── Loading skeleton ──────────────────────────────────────────────────
   if (loading && tracks.length === 0) {
     return (
-      <div className="space-y-4">
-        <div className="h-4 w-24 animate-pulse bg-[var(--rule-light)]" />
-        <div className="aspect-video w-full animate-pulse bg-[var(--rule-light)]" />
-        <div className="space-y-2">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="h-12 animate-pulse bg-[var(--rule-light)]" />
-          ))}
-        </div>
-      </div>
+      <MusicSkeleton />
     );
   }
 
   // ── Error state ───────────────────────────────────────────────────────
   if (error && tracks.length === 0) {
     return (
-      <div className="py-12 text-center">
+      <div className="card card-pad py-12 text-center">
         <p className="mb-4 font-mono text-[10px] text-[var(--accent-red)]">
           {error}
         </p>
         <button
           type="button"
           onClick={dig}
-          className="border border-[var(--rule)] px-6 py-2 font-mono text-[10px] uppercase tracking-wider text-[var(--ink-faint)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
+          className="px-6 py-2 font-mono text-[10px] uppercase tracking-wider text-[var(--ink-faint)] transition-colors hover:text-[var(--ink)] ctl"
         >
           Try Again
         </button>
@@ -184,12 +176,12 @@ export function MusicPlayer() {
     <div>
       {/* ── Player ──────────────────────────────────────────────────── */}
       {activeTrack && (
-        <section ref={playerRef} className="mb-6">
-          <h2 className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-[var(--ink)]">
+        <section ref={playerRef} className="card mb-4">
+          <h2 className="px-4 pb-2 pt-3 text-[12px] text-[var(--ink-faint)]">
             Now Playing
           </h2>
           <div
-            className="relative w-full overflow-hidden border border-[var(--rule-light)] bg-black"
+            className="relative w-full overflow-hidden bg-black"
             style={{ paddingBottom: "56.25%" }}
           >
             <iframe
@@ -203,9 +195,10 @@ export function MusicPlayer() {
           </div>
 
           {/* Track info + controls */}
-          <div className="mt-2 flex items-center justify-between gap-2">
+          <div className="card-pad">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <p className="truncate font-headline-serif text-sm font-bold text-[var(--ink)]">
+              <p className="truncate font-headline-serif text-[17px] font-bold text-[var(--ink)]">
                 {activeTrack.artist} &mdash; {activeTrack.title}
               </p>
               <p className="font-mono text-[9px] text-[var(--ink-faint)]">
@@ -220,14 +213,14 @@ export function MusicPlayer() {
               </p>
             </div>
 
-            <div className="flex shrink-0 items-center gap-0.5">
+            <div className="flex shrink-0 items-center gap-1">
               <button
                 type="button"
                 onClick={handleLike}
-                className={`px-2 py-1 font-mono text-[10px] transition-colors ${
+                className={`h-8 rounded-full px-3 font-mono text-[11px] transition-colors ${
                   likeState === "like"
-                    ? "font-bold text-[var(--ink)]"
-                    : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
+                    ? "bg-[var(--ink)] text-[var(--paper)]"
+                    : "ctl text-[var(--ink-light)]"
                 }`}
                 aria-label="Like this track"
               >
@@ -236,20 +229,20 @@ export function MusicPlayer() {
               <button
                 type="button"
                 onClick={handleDislike}
-                className={`px-2 py-1 font-mono text-[10px] transition-colors ${
+                className={`h-8 rounded-full px-3 font-mono text-[11px] transition-colors ${
                   likeState === "dislike"
-                    ? "font-bold text-[var(--accent-red)]"
-                    : "text-[var(--ink-faint)] hover:text-[var(--accent-red)]"
+                    ? "bg-[var(--ink)] text-[var(--paper)]"
+                    : "ctl text-[var(--ink-light)]"
                 }`}
                 aria-label="Dislike this track"
               >
                 -1
               </button>
-              <span className="mx-1 text-[var(--rule)]">|</span>
+              <span className="mx-1" aria-hidden />
               <button
                 type="button"
                 onClick={playPrev}
-                className="px-2 py-1 font-mono text-[10px] text-[var(--ink-faint)] transition-colors hover:text-[var(--ink)]"
+                className="ctl h-8 px-3 font-mono text-[11px] text-[var(--ink-light)]"
                 aria-label="Previous track"
               >
                 &laquo; Prev
@@ -257,7 +250,7 @@ export function MusicPlayer() {
               <button
                 type="button"
                 onClick={playNext}
-                className="px-2 py-1 font-mono text-[10px] text-[var(--ink-faint)] transition-colors hover:text-[var(--ink)]"
+                className="ctl h-8 px-3 font-mono text-[11px] text-[var(--ink-light)]"
                 aria-label="Next track"
               >
                 Next &raquo;
@@ -267,17 +260,18 @@ export function MusicPlayer() {
 
           {/* Genre pills */}
           {activeTrack.genres.length > 0 && (
-            <div className="mt-1.5 flex flex-wrap gap-1">
+            <div className="mt-2 flex flex-wrap gap-1">
               {activeTrack.genres.slice(0, 5).map((g) => (
                 <span
                   key={g}
-                  className="border border-[var(--rule-light)] px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-wider text-[var(--ink-faint)]"
+                  className="rounded-full bg-[var(--paper-tint)] px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]"
                 >
                   {g}
                 </span>
               ))}
             </div>
           )}
+          </div>
         </section>
       )}
 
@@ -286,129 +280,156 @@ export function MusicPlayer() {
         type="button"
         onClick={dig}
         disabled={loading}
-        className="mb-4 w-full border border-[var(--rule)] py-2.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)] disabled:opacity-40"
+        className="mb-4 h-11 w-full rounded-full bg-[var(--surface)] font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--ink)] shadow-[var(--shadow-1)] transition-shadow hover:shadow-[var(--shadow-2)] disabled:opacity-40"
       >
         {loading ? "Digging..." : "Shuffle"}
       </button>
 
-      {/* ── Track List ──────────────────────────────────────────────── */}
+      {/* ── Track List: gallery of cards, thumbnail on top ─────────── */}
       {tracks.length > 0 && (
-        <div className="divide-y divide-[var(--rule-light)] border border-[var(--rule-light)]">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {tracks.map((track, i) => {
             const isActive = activeTrack?.id === track.id;
             const signal = getSignalForTrack(track.id);
 
             return (
-              <div
+              <article
                 key={track.id}
-                className={`flex items-center gap-2 px-3 py-2.5 transition-colors ${
-                  isActive ? "bg-[var(--rule-light)]" : ""
-                }`}
+                className={`card lift flex flex-col ${isActive ? "shadow-[var(--shadow-2)]" : ""}`}
               >
-                {/* Track number */}
-                <span className="w-5 shrink-0 font-mono text-[9px] text-[var(--ink-faint)]">
-                  {isActive ? (
-                    <span className="text-[var(--accent-red)]">&#9654;</span>
-                  ) : (
-                    String(i + 1).padStart(2, "0")
-                  )}
-                </span>
-
                 {/* Thumbnail */}
-                {track.thumbnail && (
-                  <button
-                    type="button"
-                    onClick={() => handlePlay(track)}
-                    className="shrink-0 overflow-hidden border border-[var(--rule-light)]"
-                    aria-label={`Play ${track.artist} — ${track.title}`}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={track.thumbnail}
-                      alt=""
-                      width={64}
-                      height={36}
-                      className="h-9 w-16 object-cover"
-                      loading="lazy"
-                    />
-                  </button>
-                )}
-
-                {/* Track info */}
                 <button
                   type="button"
                   onClick={() => handlePlay(track)}
-                  className="min-w-0 flex-1 text-left"
+                  className="relative block aspect-video w-full overflow-hidden bg-[var(--paper-dark)]"
+                  aria-label={`Play ${track.artist} — ${track.title}`}
                 >
-                  <span
-                    className={`block truncate font-headline-serif text-sm ${
-                      isActive
-                        ? "font-bold text-[var(--ink)]"
-                        : "text-[var(--ink-light)]"
-                    }`}
-                  >
-                    {track.title}
-                  </span>
-                  <span className="block truncate font-mono text-[9px] text-[var(--ink-faint)]">
-                    {track.artist}
-                    {track.channel && track.channel !== track.artist && (
-                      <span className="ml-1.5 opacity-60">
-                        via {track.channel}
-                      </span>
-                    )}
+                  {track.thumbnail && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={track.thumbnail}
+                      alt=""
+                      width={320}
+                      height={180}
+                      className="h-full w-full object-cover"
+                      loading="lazy"
+                    />
+                  )}
+                  {/* Track number */}
+                  <span className="glass absolute left-2 top-2 rounded-full px-2 py-0.5 font-mono text-[10px] text-[var(--ink)]">
+                    {isActive ? <span aria-label="Now playing">&#9654;</span> : String(i + 1).padStart(2, "0")}
                   </span>
                 </button>
 
-                {/* Genre pills */}
-                <div className="hidden shrink-0 gap-1 sm:flex">
-                  {track.genres.slice(0, 2).map((g) => (
+                <div className="flex flex-1 flex-col p-3">
+                  {/* Track info */}
+                  <button
+                    type="button"
+                    onClick={() => handlePlay(track)}
+                    className="min-w-0 text-left"
+                  >
                     <span
-                      key={g}
-                      className="border border-[var(--rule-light)] px-1 py-0.5 font-mono text-[7px] uppercase tracking-wider text-[var(--ink-faint)]"
+                      className={`line-clamp-2 font-headline-serif text-sm leading-snug ${
+                        isActive
+                          ? "font-bold text-[var(--ink)]"
+                          : "text-[var(--ink)]"
+                      }`}
                     >
-                      {g}
+                      {track.title}
                     </span>
-                  ))}
-                </div>
+                    <span className="mt-0.5 block truncate font-mono text-[10px] text-[var(--ink-faint)]">
+                      {track.artist}
+                      {track.channel && track.channel !== track.artist && (
+                        <span className="ml-1.5 opacity-60">
+                          via {track.channel}
+                        </span>
+                      )}
+                    </span>
+                  </button>
 
-                {/* Like / Dislike */}
-                <div className="flex shrink-0 items-center gap-0.5">
-                  <button
-                    type="button"
-                    onClick={() => handleTrackLike(track)}
-                    className={`px-1.5 py-1 font-mono text-[10px] transition-colors ${
-                      signal === "like"
-                        ? "font-bold text-[var(--ink)]"
-                        : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
-                    }`}
-                    aria-label="Like"
-                  >
-                    +
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleTrackDislike(track)}
-                    className={`px-1.5 py-1 font-mono text-[10px] transition-colors ${
-                      signal === "dislike"
-                        ? "font-bold text-[var(--accent-red)]"
-                        : "text-[var(--ink-faint)] hover:text-[var(--accent-red)]"
-                    }`}
-                    aria-label="Dislike"
-                  >
-                    &minus;
-                  </button>
+                  <div className="mt-auto flex items-center gap-1 pt-2">
+                    {/* Genre pills */}
+                    <div className="hidden min-w-0 flex-1 gap-1 overflow-hidden @[12rem]:flex">
+                      {track.genres.slice(0, 2).map((g) => (
+                        <span
+                          key={g}
+                          className="truncate rounded-full bg-[var(--paper-tint)] px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]"
+                        >
+                          {g}
+                        </span>
+                      ))}
+                    </div>
+
+                    {/* Like / Dislike */}
+                    <div className="ml-auto flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleTrackLike(track)}
+                        className={`h-7 w-7 rounded-full font-mono text-[12px] transition-colors ${
+                          signal === "like"
+                            ? "bg-[var(--ink)] text-[var(--paper)]"
+                            : "ctl text-[var(--ink-light)]"
+                        }`}
+                        aria-label="Like"
+                        aria-pressed={signal === "like"}
+                      >
+                        +
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleTrackDislike(track)}
+                        className={`h-7 w-7 rounded-full font-mono text-[12px] transition-colors ${
+                          signal === "dislike"
+                            ? "bg-[var(--ink)] text-[var(--paper)]"
+                            : "ctl text-[var(--ink-light)]"
+                        }`}
+                        aria-label="Dislike"
+                        aria-pressed={signal === "dislike"}
+                      >
+                        &minus;
+                      </button>
+                    </div>
+                  </div>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
       )}
 
       {!loading && tracks.length === 0 && (
-        <p className="py-8 text-center font-mono text-[10px] text-[var(--ink-faint)]">
+        <p className="card card-pad py-8 text-center font-mono text-[10px] text-[var(--ink-faint)]">
           No tracks found. Hit shuffle.
         </p>
       )}
+    </div>
+  );
+}
+
+/** Matches the player: video card, shuffle pill, then a card gallery. */
+export function MusicSkeleton() {
+  return (
+    <div role="status" aria-busy="true">
+      <span className="sr-only">Loading music…</span>
+      <div className="card mb-4">
+        <span aria-hidden className="skel block aspect-video w-full" />
+        <div className="card-pad">
+          <span aria-hidden className="skel block h-4 w-2/3 rounded-md" />
+          <span aria-hidden className="skel mt-2 block h-3 w-32 rounded-md" />
+        </div>
+      </div>
+      <span aria-hidden className="skel mb-4 block h-11 w-full rounded-full" />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className="card">
+            <span aria-hidden className="skel block aspect-video w-full" />
+            <div className="p-3">
+              <span aria-hidden className="skel block h-3.5 w-11/12 rounded-md" />
+              <span aria-hidden className="skel mt-2 block h-3 w-1/2 rounded-md" />
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

@@ -39,19 +39,19 @@ export default async function AccountPage({
 
   return (
     <main className="mx-auto w-full max-w-3xl px-5 py-12 sm:px-8 sm:py-16">
-      <header className="border-b-4 border-[var(--ink)] pb-4">
-        <p className="text-[11px] uppercase tracking-[0.22em] text-[var(--accent-red)]">
+      <header className="mb-5">
+        <p className="text-[12px] text-[var(--ink-faint)]">
           pooter.world
         </p>
-        <h1 className="font-masthead mt-2 text-4xl leading-[0.95] sm:text-5xl">
+        <h1 className="news-label mt-1 text-[28px] leading-tight text-[var(--ink)] sm:text-[34px]">
           Your account
         </h1>
       </header>
 
       {!account ? (
-        <section className="mt-10">
+        <section className="card card-pad">
           {error === "link_invalid" && (
-            <p className="mb-6 border-l-4 border-[var(--accent-red)] bg-[var(--paper-tint)] py-3 pl-4 text-sm leading-relaxed">
+            <p className="mb-6 rounded-xl bg-[var(--paper-tint)] px-4 py-3 text-sm leading-relaxed">
               That sign-in link has expired or was already used. Request a new one below.
             </p>
           )}
@@ -66,10 +66,10 @@ export default async function AccountPage({
         <SignedIn account={account} />
       )}
 
-      <footer className="mt-14 border-t border-[var(--rule-light)] pt-5">
+      <footer className="mt-8 px-1">
         <Link
           href="/"
-          className="text-[11px] uppercase tracking-[0.16em] text-[var(--ink-faint)] underline underline-offset-4 transition-colors hover:text-[var(--accent-red)]"
+          className="text-[12px] text-[var(--ink-faint)] underline underline-offset-4 transition-colors hover:text-[var(--ink)]"
         >
           Back to the front page
         </Link>
@@ -91,17 +91,17 @@ async function SignedIn({
 
   return (
     <>
-      <section className="mt-10">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
+      <section>
+        <div className="flex flex-wrap items-baseline justify-between gap-3 px-1">
           <p className="text-sm text-[var(--ink-light)]">{account.email}</p>
           <SignOutButton />
         </div>
 
-        <div className="mt-4 border-2 border-[var(--ink)] bg-[var(--paper-tint)] p-7">
-          <p className="text-[11px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+        <div className="card mt-3 p-6 sm:p-7">
+          <p className="text-[12px] text-[var(--ink-faint)]">
             MO balance
           </p>
-          <p className="font-masthead mt-2 text-5xl leading-none sm:text-6xl">
+          <p className="font-masthead mt-2 text-5xl leading-none text-[var(--ink)] @md:text-6xl">
             {formatMo(account.balanceMo)}
           </p>
           <p className="mt-4 max-w-lg text-sm leading-relaxed text-[var(--ink-light)]">
@@ -118,9 +118,9 @@ async function SignedIn({
       {/* Old mainnet MO is deliberately not shown. The platform balance above is
           the single figure that counts going forward. */}
       {(ethClaim || account.legacyAddress) && (
-        <section className="mt-8">
-          <h2 className="font-headline text-lg">From the old platform</h2>
-          <dl className="mt-3 divide-y divide-[var(--rule-light)] border-y border-[var(--rule-light)]">
+        <section className="card card-pad mt-4">
+          <h2 className="news-label text-[20px] leading-tight text-[var(--ink)]">From the old platform</h2>
+          <dl className="mt-3">
             {ethClaim && (
               <div className="flex flex-wrap items-baseline justify-between gap-2 py-3">
                 <dt className="text-sm text-[var(--ink-light)]">
@@ -146,20 +146,20 @@ async function SignedIn({
         </section>
       )}
 
-      <section className="mt-8">
-        <h2 className="font-headline text-lg">History</h2>
+      <section className="card card-pad mt-4">
+        <h2 className="news-label text-[20px] leading-tight text-[var(--ink)]">History</h2>
         {ledger.length === 0 ? (
           <p className="mt-3 text-sm text-[var(--ink-faint)]">
             No movements recorded yet.
           </p>
         ) : (
-          <ul className="mt-3 divide-y divide-[var(--rule-light)] border-y border-[var(--rule-light)]">
+          <ul className="mt-3">
             {ledger.map((entry) => {
               const delta = Number.parseFloat(entry.delta);
               return (
                 <li
                   key={entry.id}
-                  className="flex flex-wrap items-baseline justify-between gap-3 py-3"
+                  className="-mx-2 flex flex-wrap items-baseline justify-between gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-[var(--paper-tint)]"
                 >
                   <div>
                     <p className="text-sm">{REASON_LABEL[entry.reason] ?? entry.reason}</p>
@@ -174,7 +174,7 @@ async function SignedIn({
                   </div>
                   <p
                     className={`font-mono text-sm ${
-                      delta < 0 ? "text-[var(--accent-red)]" : "text-[var(--ink)]"
+                      delta < 0 ? "text-[var(--ink-light)]" : "text-[var(--ink)]"
                     }`}
                   >
                     {delta > 0 ? "+" : ""}

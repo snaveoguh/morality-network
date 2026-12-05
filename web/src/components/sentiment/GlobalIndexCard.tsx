@@ -67,7 +67,7 @@ export function GlobalIndexCard({
     pctTrend !== null && pctTrend > 1
       ? "text-[var(--ink)]"
       : pctTrend !== null && pctTrend < -1
-        ? "text-[var(--accent-red)]"
+        ? "text-[var(--ink-light)]"
         : "text-[var(--ink-faint)]";
 
   const formattedTime = new Date(generatedAt).toLocaleString("en-GB", {
@@ -80,13 +80,13 @@ export function GlobalIndexCard({
   });
 
   return (
-    <div className="border border-[var(--rule-light)] p-6">
-      <p className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--ink-faint)]">
+    <div className="card card-pad">
+      <p className="mb-2 text-[12px] text-[var(--ink-faint)]">
         Global Morality Index
       </p>
 
-      <div className="flex items-end gap-4">
-        <span className="font-headline text-5xl leading-none text-[var(--ink)]">
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
+        <span className="font-headline text-[56px] leading-none text-[var(--ink)] @md:text-[72px]">
           {globalScore}
         </span>
         <div className="mb-1">
@@ -100,23 +100,21 @@ export function GlobalIndexCard({
       </div>
 
       {/* Time-range tabs */}
-      <div className="mt-3 flex items-center gap-0 font-mono text-[9px] uppercase tracking-wider">
-        {RANGES.map((r, i) => (
-          <span key={r} className="flex items-center">
-            {i > 0 && (
-              <span className="mx-1.5 text-[var(--rule-light)]">|</span>
-            )}
-            <button
-              onClick={() => setRange(r)}
-              className={`transition-colors ${
-                range === r
-                  ? "font-bold text-[var(--ink)] underline underline-offset-2"
-                  : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
-              }`}
-            >
-              {r}
-            </button>
-          </span>
+      <div className="mt-4 flex items-center gap-1.5 font-mono text-[11px]" role="tablist" aria-label="Trend range">
+        {RANGES.map((r) => (
+          <button
+            key={r}
+            role="tab"
+            aria-selected={range === r}
+            onClick={() => setRange(r)}
+            className={`h-7 rounded-full px-3 transition-colors ${
+              range === r
+                ? "bg-[var(--ink)] text-[var(--paper)]"
+                : "ctl text-[var(--ink-light)]"
+            }`}
+          >
+            {r}
+          </button>
         ))}
       </div>
 
@@ -127,7 +125,7 @@ export function GlobalIndexCard({
         className="mt-4"
       />
 
-      <div className="mt-3 flex flex-wrap gap-3 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
+      <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-[var(--ink-faint)]">
         <span>
           {eventCount ?? feedItemsScanned}{" "}
           {eventCount ? "events" : "articles"} scanned

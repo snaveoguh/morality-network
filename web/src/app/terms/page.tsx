@@ -159,9 +159,10 @@ const SECTIONS: Section[] = [
 
 export default function TermsPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6">
+    <div className="mx-auto max-w-3xl py-6">
+      <article className="card -mx-4 px-5 py-8 max-sm:rounded-none sm:mx-0 sm:px-10 sm:py-10">
       {/* Masthead */}
-      <div className="mb-10 border-b-2 border-[var(--rule)] pb-4">
+      <div className="mb-10">
         <h1 className="font-masthead text-4xl text-[var(--ink)] sm:text-5xl">
           Terms &amp; Risk
         </h1>
@@ -175,21 +176,21 @@ export default function TermsPage() {
       </div>
 
       {SECTIONS.map((section) => (
-        <section key={section.id} id={section.id} className="mb-10 scroll-mt-16">
-          <div className="mb-4 border-b-2 border-[var(--rule)] pb-2">
+        <section key={section.id} id={section.id} className="mb-10 scroll-mt-16 last:mb-0">
+          <div className="mb-3">
             <h2 className="font-headline text-xl text-[var(--ink)]">
               {section.title}
             </h2>
           </div>
-          <div className="font-body-serif text-sm leading-relaxed text-[var(--ink-light)] [&_a]:text-[var(--accent-red)] [&_a]:underline [&_a]:underline-offset-2 [&_code]:font-mono [&_code]:text-[11px] [&_code]:text-[var(--ink)] [&_li]:mb-2 [&_p]:mb-3 [&_strong]:text-[var(--ink)] [&_ul]:list-disc [&_ul]:pl-5">
+          <div className="font-body-serif text-sm leading-relaxed text-[var(--ink-light)] [&_a]:text-[var(--ink)] [&_a]:underline [&_a]:decoration-[var(--ink-faint)] [&_a]:underline-offset-2 [&_code]:font-mono [&_code]:text-[11px] [&_code]:text-[var(--ink)] [&_li]:mb-2 [&_p]:mb-3 [&_strong]:text-[var(--ink)] [&_ul]:list-disc [&_ul]:pl-5">
             {section.body}
           </div>
         </section>
       ))}
 
-      <footer className="mt-12 border-t-2 border-[var(--rule)] pt-4 pb-8 text-center">
-        <div className="mb-1 h-px bg-[var(--rule)]" />
-        <div className="mb-3 h-[2px] bg-[var(--rule)]" />
+      </article>
+
+      <footer className="mt-6 pb-8 text-center">
         <p className="font-mono text-[7px] uppercase tracking-[0.3em] text-[var(--ink-faint)]">
           {BRAND_DOMAIN} &bull; experimental &bull; unaudited contracts &bull;
           not financial advice

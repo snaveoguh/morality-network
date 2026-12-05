@@ -10,7 +10,7 @@ import { useTheme } from "@/lib/theme";
 // Each row is a 48px touch target; the value sits on the right in ink-light.
 
 const ROW =
-  "flex min-h-12 items-center justify-between gap-3 border-b border-[var(--rule-light)] text-[15px] text-[var(--ink)]";
+  "flex min-h-12 items-center justify-between gap-3 rounded-xl px-3 text-[15px] text-[var(--ink)] transition-colors hover:bg-[var(--paper-tint)]";
 
 function WalletRow() {
   return (
@@ -50,7 +50,7 @@ function ThemeRow() {
 
 export function MoreAccount() {
   return (
-    <div className="flex flex-col">
+    <div className="card flex flex-col p-2" style={{ overflow: "visible" }}>
       <WalletRow />
       <div className={ROW}>
         <span>Chain</span>

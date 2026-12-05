@@ -179,6 +179,10 @@ export async function GET(request: Request) {
       account!.toLowerCase() === holderAccess.sessionAddress!.toLowerCase();
     const includeAccount = authState.authorized || accountMatched;
     const fullAccess = holderAccess.fullAccess;
+    // Viewing is public (Hugo, 2026-12-04): balances, readiness and the full
+    // position record are shown to everyone. Funding, trading and the funder
+    // list stay gated; `access.fullAccess` still reports holder status.
+    const fullView = true;
     const includeFunders = authState.authorized;
 
     const config = getTraderConfig();
@@ -442,16 +446,27 @@ export async function GET(request: Request) {
       netPnlAfterFeeUsd,
     };
 
+    // ─── Live or paper? ───
+    // TRADER_DRY_RUN defaults to true and is set on the trading worker, not on
+    // this web service, so config.dryRun here reads "paper" even while the
+    // bot trades real money. The Hyperliquid account is the ground truth: real
+    // open positions, or real closing fills in the last 7 days, mean live.
+    const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+    const tradesOnChain =
+      livePositions.length > 0 ||
+      closeFills.some((f) => Date.now() - f.time < WEEK_MS);
+    const dryRun = config.dryRun && !tradesOnChain;
+
     // ─── Build readiness ───
     const readiness = {
       timestamp: Date.now(),
       executionVenue: config.executionVenue,
-      dryRun: config.dryRun,
+      dryRun,
       account: hlWallet as Address,
       scannerCandidates: 0,
       minScannerCandidatesLive: 0,
       balances: [] as { symbol: string; address: Address; raw: string; decimals: number; formatted: string; requiredFormatted?: string; meetsRequirement: boolean }[],
-      liveReady: !config.dryRun && accountValue !== null && accountValue > (config.hyperliquid?.minAccountValueUsd ?? 10),
+      liveReady: !dryRun && accountValue !== null && accountValue > (config.hyperliquid?.minAccountValueUsd ?? 10),
       reasons: [] as string[],
     };
 
@@ -469,7 +484,7 @@ export async function GET(request: Request) {
     const performance: TraderPerformanceReport = {
       timestamp: Date.now(),
       executionVenue: config.executionVenue,
-      dryRun: config.dryRun,
+      dryRun,
       account: hlWallet as Address,
       fundingAddress: hlWallet as Address,
       performanceFeeBps: config.performanceFeeBps,
@@ -504,7 +519,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json(
       {
-        performance: fullAccess ? performance : sanitizePerformance(performance),
+        performance: fullView ? performance : sanitizePerformance(performance),
         parallel: [],
         vaultRails: [],
         vault: vault

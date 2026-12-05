@@ -11,14 +11,14 @@ export default function MusicPage() {
   return (
     <main className="mx-auto max-w-4xl px-4 py-8">
       {/* Header */}
-      <header className="mb-8 border-b border-[var(--rule)] pb-6">
-        <p className="mb-1 font-mono text-[9px] uppercase tracking-[0.24em] text-[var(--ink-faint)]">
+      <header className="mb-5">
+        <p className="mb-1 text-[12px] text-[var(--ink-faint)]">
           Music &middot; Discovery
         </p>
-        <h1 className="font-headline text-4xl text-[var(--ink)] sm:text-5xl">
+        <h1 className="news-label text-[28px] leading-tight text-[var(--ink)] sm:text-[34px]">
           The Underground
         </h1>
-        <p className="mt-3 max-w-xl font-body-serif text-base leading-relaxed text-[var(--ink-light)]">
+        <p className="mt-1 max-w-xl text-sm leading-normal text-[var(--ink-light)]">
           Pulls from everywhere. Gets smarter as you like and skip.
           Hit shuffle for a fresh batch.
         </p>

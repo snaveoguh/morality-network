@@ -8,7 +8,7 @@ export default function ArticleNotFound() {
   const hash = typeof params?.hash === "string" ? params.hash : "";
 
   return (
-    <div className="mx-auto max-w-3xl py-16 text-center">
+    <div className="card mx-auto mt-6 max-w-3xl px-5 py-14 text-center">
       <h1 className="article-title">
         Article not yet recovered
       </h1>

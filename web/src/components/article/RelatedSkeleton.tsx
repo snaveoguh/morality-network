@@ -1,17 +1,17 @@
+import { Bone, SkelCard } from "@/components/shared/Skeleton";
+
+/** Rail card of related stories, matching the article's side cards. */
 export function RelatedSkeleton() {
   return (
-    <aside className="space-y-3">
-      <div className="mb-2 h-3 w-28 animate-pulse bg-[var(--rule-light)]" />
+    <SkelCard className="space-y-4">
+      <Bone className="h-5 w-32" />
       {Array.from({ length: 4 }).map((_, i) => (
-        <div
-          key={i}
-          className="border-b border-[var(--rule-light)]/40 pb-3"
-        >
-          <div className="mb-1 h-2 w-16 animate-pulse bg-[var(--rule-light)]/40" />
-          <div className="mb-1 h-3 w-full animate-pulse bg-[var(--rule-light)]/60" />
-          <div className="h-3 w-3/4 animate-pulse bg-[var(--rule-light)]/60" />
+        <div key={i}>
+          <Bone className="h-2.5 w-16" />
+          <Bone className="mt-2 h-3.5 w-full" />
+          <Bone className="mt-1.5 h-3.5 w-3/4" />
         </div>
       ))}
-    </aside>
+    </SkelCard>
   );
 }

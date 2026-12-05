@@ -13,28 +13,18 @@ export const metadata: Metadata = {
 
 export default function ZKRecoveryPage() {
   return (
-    <main
-      style={{
-        maxWidth: 720,
-        margin: "0 auto",
-        padding: "40px 20px 80px",
-        fontFamily: "Georgia, serif",
-        color: "#1A1A1A",
-        lineHeight: 1.7,
-      }}
-    >
-      <p style={{ fontSize: 13, color: "#888", letterSpacing: 1.2, textTransform: "uppercase" }}>
+    <main className="mx-auto max-w-3xl py-6 pb-20">
+    <article className="card -mx-4 px-5 py-8 font-body-serif leading-[1.7] text-[var(--ink)] max-sm:rounded-none sm:mx-0 sm:px-10 sm:py-10 [&_a]:underline [&_a]:decoration-[var(--ink-faint)] [&_a]:underline-offset-2 [&_code]:font-mono [&_code]:text-[0.9em] [&_h3]:mt-10 [&_h3]:mb-3 [&_h3]:font-headline [&_h3]:text-2xl [&_h3]:leading-tight [&_h4]:mt-6 [&_h4]:mb-2 [&_h4]:font-headline [&_h4]:text-lg [&_li]:mb-2 [&_p]:mb-4 [&_ul]:mb-4 [&_ul]:list-disc [&_ul]:pl-5">
+      <p className="text-[13px] uppercase tracking-[1.2px] text-[var(--ink-faint)]">
         pooter.world · March 25, 2026
       </p>
 
-      <h1 style={{ fontSize: 36, fontWeight: 900, lineHeight: 1.15, margin: "16px 0 8px" }}>
+      <h1 className="mt-4 mb-2 article-title">
         ZK Password Recovery
       </h1>
-      <h2 style={{ fontSize: 20, fontWeight: 400, color: "#555", margin: "0 0 32px", fontStyle: "italic" }}>
+      <h2 className="mb-8 article-dek">
         Cross-chain wallet recovery without seed phrases
       </h2>
-
-      <hr style={{ border: "none", borderTop: "2px solid #1A1A1A", margin: "0 0 32px" }} />
 
       <h3>The Problem</h3>
       <p>
@@ -166,27 +156,29 @@ Attempt 5: permanent lock`}</Pre>
         This is the part we&apos;re most excited about. The same <code>.circom</code> file compiles to
         verifiers for both Solidity and Solana:
       </p>
-      <table style={{ width: "100%", borderCollapse: "collapse", margin: "16px 0" }}>
+      <div className="my-4 overflow-x-auto rounded-xl">
+      <table className="w-full border-collapse">
         <thead>
-          <tr style={{ borderBottom: "2px solid #1A1A1A", textAlign: "left" }}>
+          <tr className="bg-[var(--paper-dark)] text-left">
             <th style={{ padding: "8px 12px" }}>Chain</th>
             <th style={{ padding: "8px 12px" }}>Verifier</th>
             <th style={{ padding: "8px 12px" }}>Precompile</th>
           </tr>
         </thead>
         <tbody>
-          <tr style={{ borderBottom: "1px solid #DDD" }}>
+          <tr className="even:bg-[var(--paper-tint)]">
             <td style={{ padding: "8px 12px" }}>Base (EVM)</td>
             <td style={{ padding: "8px 12px" }}>Groth16Verifier.sol</td>
             <td style={{ padding: "8px 12px" }}>ecPairing (EIP-197)</td>
           </tr>
-          <tr style={{ borderBottom: "1px solid #DDD" }}>
+          <tr className="even:bg-[var(--paper-tint)]">
             <td style={{ padding: "8px 12px" }}>Solana</td>
             <td style={{ padding: "8px 12px" }}>Anchor program (Rust)</td>
             <td style={{ padding: "8px 12px" }}>sol_alt_bn128_pairing</td>
           </tr>
         </tbody>
       </table>
+      </div>
       <p>
         A user who sets up recovery on Base automatically has recovery on Solana — same password,
         same commitment, same proof. The <code>chainId</code> public input prevents cross-chain replay
@@ -198,9 +190,10 @@ Attempt 5: permanent lock`}</Pre>
       </p>
 
       <h3>Prior Art</h3>
-      <table style={{ width: "100%", borderCollapse: "collapse", margin: "16px 0", fontSize: 14 }}>
+      <div className="my-4 overflow-x-auto rounded-xl">
+      <table className="w-full border-collapse text-sm">
         <thead>
-          <tr style={{ borderBottom: "2px solid #1A1A1A", textAlign: "left" }}>
+          <tr className="bg-[var(--paper-dark)] text-left">
             <th style={{ padding: "6px 8px" }}>System</th>
             <th style={{ padding: "6px 8px" }}>Secret</th>
             <th style={{ padding: "6px 8px" }}>ZK On-Chain</th>
@@ -217,7 +210,7 @@ Attempt 5: permanent lock`}</Pre>
             ["ZeroWallet", "Password", "Off-chain", "No (server)", "No"],
             ["Privy/Web3Auth", "MPC shares", "No", "No", "Multi (custodial)"],
           ].map(([name, secret, zk, custody, chain]) => (
-            <tr key={name} style={{ borderBottom: "1px solid #EEE" }}>
+            <tr key={name} className="even:bg-[var(--paper-tint)]">
               <td style={{ padding: "6px 8px", fontWeight: name === "Ours" ? 700 : 400 }}>{name}</td>
               <td style={{ padding: "6px 8px" }}>{secret}</td>
               <td style={{ padding: "6px 8px" }}>{zk}</td>
@@ -227,6 +220,7 @@ Attempt 5: permanent lock`}</Pre>
           ))}
         </tbody>
       </table>
+      </div>
 
       <h3>Honest Tradeoffs</h3>
       <ul>
@@ -251,29 +245,18 @@ Attempt 5: permanent lock`}</Pre>
         <li><a href="https://github.com/snaveoguh/morality-network/blob/dev/sdk/src/zk-recovery.ts" target="_blank" rel="noopener">SDK (TypeScript)</a></li>
       </ul>
 
-      <hr style={{ border: "none", borderTop: "1px solid #DDD", margin: "40px 0 16px" }} />
-      <p style={{ fontSize: 14, color: "#888", fontStyle: "italic" }}>
+      <p className="mt-10 rounded-xl bg-[var(--paper-tint)] px-4 py-3 text-sm italic text-[var(--ink-faint)]">
         Built by <a href="https://pooter.world">pooter.world</a> — the morality browser.
         We build tools for verifiable reputation on the open internet.
       </p>
+    </article>
     </main>
   );
 }
 
 function Pre({ children }: { children: string }) {
   return (
-    <pre
-      style={{
-        background: "#1A1A1A",
-        color: "#E8E0D0",
-        padding: 20,
-        borderRadius: 8,
-        overflow: "auto",
-        fontSize: 13,
-        lineHeight: 1.5,
-        margin: "16px 0",
-      }}
-    >
+    <pre className="my-4 overflow-auto rounded-xl bg-[var(--paper-tint)] p-5 text-[13px] leading-normal text-[var(--ink)]">
       <code>{children}</code>
     </pre>
   );

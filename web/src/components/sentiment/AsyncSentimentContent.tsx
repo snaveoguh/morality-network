@@ -25,7 +25,7 @@ export async function AsyncSentimentContent() {
   return (
     <>
       {/* Counts in header context */}
-      <p className="-mt-4 mb-4 max-w-4xl font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--ink-faint)]">
+      <p className="-mt-3 mb-4 max-w-4xl text-[12px] text-[var(--ink-faint)]">
         Current build: canonical event corpus + market tape, computed from{" "}
         {snapshot.eventCount ?? snapshot.feedItemsScanned} clustered events
         distilled out of {snapshot.feedItemsScanned} raw articles. It is
@@ -34,7 +34,7 @@ export async function AsyncSentimentContent() {
       </p>
 
       {/* Global index hero */}
-      <div className="mb-8">
+      <div className="mb-6">
         <GlobalIndexCard
           globalScore={snapshot.globalScore}
           globalTrend={snapshot.globalTrend}
@@ -48,8 +48,8 @@ export async function AsyncSentimentContent() {
       </div>
 
       {/* Topic grid */}
-      <div className="mb-6 border-b border-[var(--rule)] pb-2">
-        <h2 className="font-headline text-xl text-[var(--ink)]">
+      <div className="mb-3 px-1">
+        <h2 className="news-label text-[22px] leading-tight text-[var(--ink)]">
           Topic Breakdown
         </h2>
         <p className="mt-0.5 font-body-serif text-xs italic text-[var(--ink-light)]">

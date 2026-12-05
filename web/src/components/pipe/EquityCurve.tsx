@@ -38,7 +38,7 @@ export default function EquityCurve({ data }: EquityCurveProps) {
         attributionLogo: false,
       },
       grid: {
-        vertLines: { color: isDark ? "#1A1A1A" : "#EDE6D6", style: LineStyle.Dotted },
+        vertLines: { visible: false },
         horzLines: { color: isDark ? "#1A1A1A" : "#EDE6D6", style: LineStyle.Dotted },
       },
       crosshair: {
@@ -60,7 +60,7 @@ export default function EquityCurve({ data }: EquityCurveProps) {
     });
 
     const series = chart.addSeries(LineSeries, {
-      color: "#22C55E",
+      color: isDark ? "#f2ede2" : "#0d0d0d",
       lineWidth: 2,
       crosshairMarkerVisible: true,
       crosshairMarkerRadius: 3,
@@ -94,17 +94,13 @@ export default function EquityCurve({ data }: EquityCurveProps) {
       value: d.value,
     }));
 
-    const lastValue = data[data.length - 1]?.value ?? 0;
-    const lineColor = lastValue >= 0 ? "#22C55E" : "#EF4444";
-
-    seriesRef.current.applyOptions({ color: lineColor });
     seriesRef.current.setData(chartData);
     chartRef.current?.timeScale().fitContent();
   }, [data]);
 
   if (!hasData) {
     return (
-      <div className="flex h-full w-full items-center justify-center border border-[var(--rule-light)]">
+      <div className="flex h-full w-full items-center justify-center rounded-xl bg-[var(--paper-tint)]">
         <div className="text-center">
           <div className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--ink-faint)]">
             No Trade Data

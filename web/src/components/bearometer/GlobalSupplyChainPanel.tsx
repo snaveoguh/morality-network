@@ -67,9 +67,10 @@ function PressureBar({ pressure, muted = false }: { pressure: number; muted?: bo
   const side = pressure >= 0 ? { left: "50%" } : { right: "50%" };
   return (
     <span className="relative block h-2 w-full" aria-hidden>
-      <span className="absolute inset-y-0 left-1/2 w-px bg-[var(--rule)]" />
+      <span className="absolute inset-0 rounded-full bg-[var(--paper-dark)]" />
+      <span className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 rounded-full bg-[var(--ink-faint)]" />
       <span
-        className={`absolute inset-y-0.5 ${muted ? "bg-[var(--rule-light)]" : "bg-[var(--ink)]"}`}
+        className={`absolute inset-y-0 rounded-full ${muted ? "bg-[var(--skel)]" : "bg-[var(--ink)]"}`}
         style={{ ...side, width }}
       />
     </span>
@@ -109,7 +110,7 @@ function DataRow({ reading }: { reading: DataReading }) {
   const { def } = reading;
   const change = changeText(def, reading);
   return (
-    <li className="border-t border-[var(--rule-light)] py-2.5 first:border-t-0">
+    <li className="mb-3 rounded-xl bg-[var(--paper-tint)] px-3 py-2.5">
       <div className="flex items-baseline justify-between gap-3">
         <h4 className="text-[13px] font-bold leading-tight text-[var(--ink)]">{def.label}</h4>
         <Status label={reading.label} pressure={reading.pressure} />
@@ -144,7 +145,7 @@ function DataRow({ reading }: { reading: DataReading }) {
 function NewsRow({ reading }: { reading: NewsReading }) {
   const { def } = reading;
   return (
-    <li className="border-t border-[var(--rule-light)] py-2.5 first:border-t-0">
+    <li className="mb-3 rounded-xl bg-[var(--paper-tint)] px-3 py-2.5">
       <div className="flex items-baseline justify-between gap-3">
         <h4 className="text-[13px] font-bold leading-tight text-[var(--ink)]">News: {def.label}</h4>
         <Status label={reading.label} pressure={reading.pressure} />
@@ -181,7 +182,7 @@ function RegionOverviewRow({ region }: { region: RegionReading }) {
   return (
     <a
       href={`#supply-${region.region.id}`}
-      className="group grid grid-cols-[minmax(0,1fr)_72px_96px] items-center gap-3 text-[13px] text-[var(--ink)] md:grid-cols-[220px_minmax(0,1fr)_110px]"
+      className="group -mx-2 grid grid-cols-[minmax(0,1fr)_72px_96px] items-center gap-3 rounded-lg px-2 py-1 text-[13px] text-[var(--ink)] transition-colors hover:bg-[var(--paper-tint)] @2xl:grid-cols-[220px_minmax(0,1fr)_110px]"
     >
       <span className="truncate group-hover:underline group-hover:underline-offset-4">{region.region.label}</span>
       <PressureBar pressure={region.pressure} muted={region.label === "NO DATA"} />
@@ -196,45 +197,55 @@ export async function GlobalSupplyChainPanel() {
   const snapshot = await getGlobalSupplySnapshot();
   const { regions, china } = snapshot;
   const failed = [...snapshot.dataSourcesFailed, ...snapshot.newsSourcesEmpty];
+  const chinaLive = china.itemsScanned > 0;
+
+  // Nothing came back from any source: hide the panel rather than show an
+  // empty box. The signals below still fill the page.
+  if (regions.every((r) => r.label === "NO DATA") && !chinaLive) return null;
 
   return (
-    <section className="mb-8" aria-label="Global supply chain">
-      <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--rule)] pb-2">
-        <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.3em] text-[var(--ink)]">
-          Supply chain — global
-        </h2>
-        <p className="font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
-          {new Date(snapshot.generatedAt).toUTCString().slice(5, 22)} UTC
+    <section className="mb-6 space-y-3" aria-label="Global supply chain">
+      <div className="card card-pad">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="news-label text-[20px] leading-tight text-[var(--ink)]">
+            Supply chain — global
+          </h2>
+          <p className="font-mono text-[10px] text-[var(--ink-faint)]">
+            {new Date(snapshot.generatedAt).toUTCString().slice(5, 22)} UTC
+          </p>
+        </div>
+        <p className="mt-0.5 text-[11px] text-[var(--ink-faint)]">
+          Signals and data, not financial advice
         </p>
-      </div>
-      <p className="mb-2 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
-        Signals and data, not financial advice
-      </p>
-      <p className="mb-4 font-body-serif text-xs italic text-[var(--ink-light)]">
-        Shipping through the main sea chokepoints, freight and commodity prices, factory surveys and a weekly news
-        sweep for each region. Each reading runs from easing (−1) to strained (+1) against its own normal level; a
-        region is the plain average of its readings. The assets listed are where such strain has tended to show up,
-        not a forecast. Untested: every reading is recorded so it can be checked against prices, and nothing trades
-        on it.
-      </p>
+        <p className="mt-2 max-w-3xl font-body-serif text-[13px] italic leading-relaxed text-[var(--ink-light)]">
+          Shipping through the main sea chokepoints, freight and commodity prices, factory surveys and a weekly news
+          sweep for each region. Each reading runs from easing (−1) to strained (+1) against its own normal level; a
+          region is the plain average of its readings. The assets listed are where such strain has tended to show up,
+          not a forecast. Untested: every reading is recorded so it can be checked against prices, and nothing trades
+          on it.
+        </p>
 
-      <div className="mb-6 space-y-2 border-y border-[var(--rule-light)] py-3">
-        {regions.map((region) => (
-          <RegionOverviewRow key={region.region.id} region={region} />
-        ))}
+        <div className="mt-4 space-y-1">
+          {regions.map((region) => (
+            <RegionOverviewRow key={region.region.id} region={region} />
+          ))}
+        </div>
+        {failed.length > 0 && (
+          <p className="mt-3 font-mono text-[10px] text-[var(--ink-faint)]">No data this cycle from: {failed.join(", ")}</p>
+        )}
       </div>
 
-      <div className="space-y-6">
+      <div className="grid gap-3">
         {regions.map((region) => (
-          <section key={region.region.id} id={`supply-${region.region.id}`} className="scroll-mt-20">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-b-4 border-double border-[var(--rule)] pb-1">
+          <section key={region.region.id} id={`supply-${region.region.id}`} className="card card-pad scroll-mt-20">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
               <h3 className="news-label text-[20px] leading-tight text-[var(--ink)]">{region.region.label}</h3>
               <Status label={region.label} pressure={region.pressure} />
             </div>
             <p className="mt-1 text-[11px] text-[var(--ink-faint)]">
               {region.region.covers} · {region.scoredCount} readings scored
             </p>
-            <ul className="mt-1 md:columns-2 md:gap-6 [&>li]:break-inside-avoid">
+            <ul className="mt-3 @2xl:columns-2 @2xl:gap-3 [&>li]:break-inside-avoid">
               {region.data.map((reading) => (
                 <DataRow key={reading.def.id} reading={reading} />
               ))}
@@ -243,11 +254,11 @@ export async function GlobalSupplyChainPanel() {
               ))}
             </ul>
 
-            {region.region.id === "east-asia" && (
-              <div className="mt-4 border-t border-[var(--rule-light)] pt-3">
+            {region.region.id === "east-asia" && chinaLive && (
+              <div className="mt-3">
                 <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
                   <h4 className="news-label text-[17px] leading-tight text-[var(--ink)]">China — critical minerals</h4>
-                  <p className="font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
+                  <p className="font-mono text-[10px] text-[var(--ink-faint)]">
                     {chinaSnapshotMeta(china)}
                   </p>
                 </div>
@@ -257,23 +268,26 @@ export async function GlobalSupplyChainPanel() {
           </section>
         ))}
       </div>
-
-      {failed.length > 0 && (
-        <p className="mt-3 font-mono text-[8px] text-[var(--ink-faint)]">No data this cycle from: {failed.join(", ")}</p>
-      )}
     </section>
   );
 }
 
 export function GlobalSupplyChainPanelSkeleton() {
   return (
-    <section className="mb-8">
-      <div className="mb-3 border-b border-[var(--rule)] pb-2">
-        <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.3em] text-[var(--ink)]">
-          Supply chain — global
-        </h2>
+    <section className="card card-pad mb-6" role="status" aria-busy="true">
+      <h2 className="news-label text-[20px] leading-tight text-[var(--ink)]">
+        Supply chain — global
+      </h2>
+      <p className="mt-1 font-body-serif text-sm italic text-[var(--ink-faint)]">Reading shipping, price and news sources…</p>
+      <div className="mt-4 space-y-2.5" aria-hidden>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <div key={i} className="flex items-center gap-3">
+            <span className="skel block h-3 w-28 rounded-md" />
+            <span className="skel block h-2 flex-1 rounded-full" />
+            <span className="skel block h-3 w-16 rounded-md" />
+          </div>
+        ))}
       </div>
-      <p className="font-body-serif text-sm italic text-[var(--ink-faint)]">Reading shipping, price and news sources…</p>
     </section>
   );
 }

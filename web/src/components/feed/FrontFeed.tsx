@@ -17,8 +17,8 @@ import { NewsSection, type NewsItem, type NewsTab } from "./NewsSection";
 //   0 Trending row (NewsSection)         row 1  Trending ─────────── 12
 //   1 Lead story        (AsyncMasthead)  row 2  Lead ──────── 9 │ Ledger 3
 //   2 Bearometer signals (AsyncSignals)  row 3  Signals ───── 9 │ rail
-//   3 Claim Ledger cards (LedgerStrip)   then   ═══ double rule ═══
-//   4 Feed-mix chart                            Data: text 4 │ chart 8
+//   3 Claim Ledger cards (LedgerStrip)   then   (cards, no rules)
+//   4 Feed-mix chart (card)                     Data: text 4 │ chart 8
 //   5 News, tabbed (NewsSection)                Commentary 4 │ News 8
 //   6 pooter1 + Conversation (AsyncCommentary)  Originals ─────────── 12
 //   7 Pooter originals (sideways cards)
@@ -39,7 +39,9 @@ const TABS: NewsTab[] = [
 export function FrontGrid({ children }: { children: React.ReactNode }) {
   // Row 3 is 1fr so the ledger rail (rows 2-3) grows the signals row,
   // never the lead row.
-  return <div className="flex flex-col lg:grid lg:grid-cols-12 lg:grid-rows-[auto_auto_1fr] lg:gap-x-6">{children}</div>;
+  // No rules between blocks: each is a white card on the grey ground,
+  // separated by the grid gap (depth system).
+  return <div className="flex flex-col gap-4 lg:grid lg:grid-cols-12 lg:grid-rows-[auto_auto_1fr]">{children}</div>;
 }
 
 function sourceLine(item: FeedItem): string {
@@ -48,7 +50,7 @@ function sourceLine(item: FeedItem): string {
     .join(" · ");
 }
 
-// ── Feed-mix chart (cream panel, one ink colour) ────────────────────────────
+// ── Feed-mix chart (white card, one ink colour) ─────────────────────────────
 
 function FeedMixChart({ items }: { items: FeedItem[] }) {
   const seen = new Set<string>();
@@ -71,32 +73,39 @@ function FeedMixChart({ items }: { items: FeedItem[] }) {
   return (
     <section
       aria-label="Where today’s feed comes from"
-      className="order-4 mt-6 flex flex-col gap-3 border border-[var(--rule-light)] bg-[#f2ede2] p-4 text-[#0d0d0d] lg:order-[11] lg:col-span-12 lg:mt-6 lg:grid lg:grid-cols-12 lg:gap-6 lg:border-0 lg:bg-transparent lg:p-0 lg:text-[var(--ink)]"
+      className="card card-pad order-4 text-[var(--ink)] lg:order-[11] lg:col-span-12"
     >
-      <div className="flex flex-col gap-3 lg:col-span-4">
-        <span className="hidden text-[15px] font-bold lg:block">Data ›</span>
-        <h2 className="news-label text-xl leading-tight lg:news-head lg:text-[28px] lg:leading-[1.12]">
-          Where today&rsquo;s feed comes from
-        </h2>
-        <p className="text-[13px] text-[#383734] lg:text-[15px] lg:leading-normal lg:text-[var(--ink-light)]">
-          Share of the {total} sources in today&rsquo;s feed, by rated bias. Every chart on pooter world is drawn
-          from data we collect ourselves.
-        </p>
-      </div>
-      <div className="flex flex-col gap-3 lg:col-span-8 lg:bg-[#f2ede2] lg:px-6 lg:py-5 lg:text-[#0d0d0d]">
-        <span className="hidden text-lg lg:block">Today&rsquo;s feed by rated source bias, {total} sources</span>
-        <div className="flex flex-col gap-2 text-[13px] lg:text-sm">
-          {rows.map((r) => (
-            <div key={r.label} className="grid grid-cols-[56px_1fr_40px] items-center gap-2">
-              <span>{r.label}</span>
-              <span className="h-[18px] bg-[#0d0d0d] lg:h-6" style={{ width: `${max ? (r.pct / max) * 100 : 0}%` }} />
-              <span className="text-right font-bold">{r.pct}%</span>
-            </div>
-          ))}
+      <div className="flex flex-col gap-4 @3xl:grid @3xl:grid-cols-12 @3xl:gap-8">
+        <div className="flex flex-col gap-2.5 @3xl:col-span-4">
+          <span className="hidden text-[13px] font-semibold text-[var(--ink-faint)] @3xl:block">Data ›</span>
+          <h2 className="news-head text-[22px] leading-[1.15] @3xl:text-[28px] @3xl:leading-[1.12]">
+            Where today&rsquo;s feed comes from
+          </h2>
+          <p className="text-[14px] leading-normal text-[var(--ink-light)] @3xl:text-[15px]">
+            Share of the {total} sources in today&rsquo;s feed, by rated bias. Every chart on pooter world is drawn
+            from data we collect ourselves.
+          </p>
         </div>
-        <span className="text-[11px] text-[#6e6a61] lg:text-xs">
-          Source: pooter.world feed crawl, {dateStr} &middot; updates live
-        </span>
+        <div className="flex flex-col gap-3 @3xl:col-span-8 @3xl:justify-center">
+          <span className="hidden text-[15px] text-[var(--ink-light)] @3xl:block">
+            Today&rsquo;s feed by rated source bias, {total} sources
+          </span>
+          <div className="flex flex-col gap-2.5 text-[13px] @3xl:text-sm">
+            {rows.map((r) => (
+              <div key={r.label} className="grid grid-cols-[56px_1fr_40px] items-center gap-2">
+                <span>{r.label}</span>
+                <span
+                  className="h-[18px] rounded-[5px] bg-[var(--ink)] @3xl:h-6"
+                  style={{ width: `${max ? (r.pct / max) * 100 : 0}%` }}
+                />
+                <span className="text-right font-bold tabular-nums">{r.pct}%</span>
+              </div>
+            ))}
+          </div>
+          <span className="text-[11px] text-[var(--ink-faint)] @3xl:text-xs">
+            Source: pooter.world feed crawl, {dateStr} &middot; updates live
+          </span>
+        </div>
       </div>
     </section>
   );
@@ -106,28 +115,31 @@ function FeedMixChart({ items }: { items: FeedItem[] }) {
 
 function OriginalsRow({ originals }: { originals: PooterOriginal[] }) {
   return (
-    <section aria-label="Pooter originals" className="order-[7] -mx-4 pt-7 lg:order-[14] lg:col-span-12 lg:mx-0">
-      <Link href="/originals" className="px-4 pb-3 text-[15px] font-bold text-[var(--ink)] lg:px-0">
+    <section aria-label="Pooter originals" className="order-[7] -mx-4 pt-2 lg:order-[14] lg:col-span-12 lg:mx-0">
+      <Link href="/originals" className="news-label px-4 text-xl leading-tight text-[var(--ink)] hover:underline hover:decoration-1 hover:underline-offset-4 lg:px-0">
         Pooter originals ›
       </Link>
-      <div className="scrollbar-hide mt-3 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">
+      {/* Vertical padding keeps the cards' shadow and lift inside the scroller. */}
+      <div className="scrollbar-hide mt-1 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-4 pt-2 lg:grid lg:grid-cols-4 lg:gap-4 lg:overflow-visible lg:px-0">
         {originals.map((o) => (
           <Link
             key={o.hash}
             href={`/article/${o.hash}`}
-            className="group flex w-[240px] shrink-0 snap-start flex-col gap-2 lg:w-auto"
+            className="card lift group flex w-[240px] shrink-0 snap-start flex-col lg:w-auto"
           >
             {o.imageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={o.imageUrl} alt="" loading="lazy" className="newspaper-img halftone aspect-[3/2] w-full object-cover" />
+              <img src={o.imageUrl} alt="" loading="lazy" className="halftone aspect-[3/2] w-full object-cover" />
             ) : (
               <span aria-hidden className="halftone aspect-[3/2] w-full" />
             )}
-            <span className="text-xs text-[var(--ink-faint)]">
-              {[o.source, timeAgo(o.generatedAt)].filter(Boolean).join(" · ")}
-            </span>
-            <span className="news-head line-clamp-3 text-lg leading-[1.22] text-[var(--ink)] group-hover:underline group-hover:decoration-[var(--ink-faint)] group-hover:decoration-1 group-hover:underline-offset-4">
-              {o.title}
+            <span className="flex flex-col gap-1.5 p-4">
+              <span className="text-xs text-[var(--ink-faint)]">
+                {[o.source, timeAgo(o.generatedAt)].filter(Boolean).join(" · ")}
+              </span>
+              <span className="news-head line-clamp-3 text-lg leading-[1.22] text-[var(--ink)] group-hover:underline group-hover:decoration-[var(--ink-faint)] group-hover:decoration-1 group-hover:underline-offset-4">
+                {o.title}
+              </span>
             </span>
           </Link>
         ))}
@@ -191,7 +203,6 @@ export function FrontFeed({
 
   return (
     <>
-      <hr className="rule-double hidden lg:order-[10] lg:col-span-12 lg:mt-8 lg:block" />
       <FeedMixChart items={rssItems} />
       {news.length > 0 && <NewsSection items={news} tabs={tabs} trending={tags} total={rssItems.length} />}
       {originals.length > 0 && <OriginalsRow originals={originals.slice(0, 8)} />}

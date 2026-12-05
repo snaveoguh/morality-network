@@ -82,7 +82,7 @@ export function CommentThread({ entityHash, compact = false, onRefetchReady }: C
     <div className={compact ? "space-y-3" : "space-y-4"}>
       {/* Header with view toggle */}
       {!compact && (
-        <div className="flex items-center justify-between border-b border-[var(--rule)] pb-2">
+        <div className="flex items-center justify-between pb-1">
           <div className="flex items-center gap-2">
             <h3 className="font-mono text-[11px] font-bold uppercase tracking-[0.3em] text-[var(--ink)]">
               Discussion
@@ -94,23 +94,22 @@ export function CommentThread({ entityHash, compact = false, onRefetchReady }: C
             )}
           </div>
           {/* View mode toggle */}
-          <div className="flex items-center gap-0 font-mono text-[9px] uppercase tracking-wider">
+          <div className="flex items-center gap-0.5 rounded-full bg-[var(--paper-dark)] p-0.5 font-mono text-[9px] uppercase tracking-wider">
             <button
               onClick={() => setViewMode("flat")}
-              className={`transition-colors ${
+              className={`rounded-full px-2.5 py-1 transition-colors ${
                 viewMode === "flat"
-                  ? "font-bold text-[var(--ink)] underline underline-offset-2"
+                  ? "bg-[var(--surface)] font-bold text-[var(--ink)] shadow-[var(--shadow-1)]"
                   : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
               }`}
             >
               Flat
             </button>
-            <span className="mx-1.5 text-[var(--rule-light)]">|</span>
             <button
               onClick={() => setViewMode("threaded")}
-              className={`transition-colors ${
+              className={`rounded-full px-2.5 py-1 transition-colors ${
                 viewMode === "threaded"
-                  ? "font-bold text-[var(--ink)] underline underline-offset-2"
+                  ? "bg-[var(--surface)] font-bold text-[var(--ink)] shadow-[var(--shadow-1)]"
                   : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
               }`}
             >
@@ -323,7 +322,7 @@ function FlatView({
       ))}
 
       {replyTo && (
-        <div className="mt-2 border-l-2 border-[var(--rule)] pl-3">
+        <div className="mt-2 rounded-xl bg-[var(--paper-tint)] p-3">
           <StructuredCommentForm
             entityHash={entityHash}
             parentId={replyTo}
@@ -405,7 +404,7 @@ function FlatCommentItem({
   }
 
   return (
-    <div className={`border-b border-[var(--rule-light)] ${compact ? "pb-2" : "pb-3"}`}>
+    <div className={`rounded-xl bg-[var(--paper-tint)] ${compact ? "px-3 py-2.5" : "px-4 py-3"}`}>
       <div className="mb-1 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <AddressDisplay
@@ -430,7 +429,7 @@ function FlatCommentItem({
 
       {/* Evidence / Reference metadata */}
       {(evidenceUrl || refCommentId) && (
-        <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-l-2 border-[var(--rule)] pl-2 font-mono text-[9px] text-[var(--ink-faint)]">
+        <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-[var(--surface)] px-2 py-1 font-mono text-[9px] text-[var(--ink-faint)]">
           {evidenceUrl && (
             <a
               href={evidenceUrl}
@@ -465,7 +464,7 @@ function FlatCommentItem({
               score > 0
                 ? "text-[var(--ink)]"
                 : score < 0
-                  ? "text-[var(--accent-red)]"
+                  ? "text-[var(--ink-faint)]"
                   : ""
             }`}
           >
@@ -473,7 +472,7 @@ function FlatCommentItem({
           </span>
           <button
             onClick={() => isConnected && handleVote(-1)}
-            className="px-0.5 transition-colors hover:text-[var(--accent-red)] disabled:opacity-40"
+            className="px-0.5 transition-colors hover:text-[var(--ink)] disabled:opacity-40"
             disabled={!isConnected}
           >
             &#9660;
@@ -530,7 +529,7 @@ function LinkifyText({ text }: { text: string }) {
         href={url}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-[var(--ink)] underline underline-offset-2 transition-colors hover:text-[var(--accent-red)]"
+        className="text-[var(--ink)] underline underline-offset-2 transition-colors hover:text-[var(--ink)]"
       >
         {url.replace(/^https?:\/\//, "").slice(0, 60)}{url.replace(/^https?:\/\//, "").length > 60 ? "…" : ""}
       </a>,

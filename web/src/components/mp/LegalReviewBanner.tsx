@@ -7,11 +7,11 @@ export function LegalReviewBanner() {
   const gate = mpLaunchGate();
   if (gate.signedOff) return null;
   return (
-    <div role="status" className="mb-6 border-2 border-[var(--accent-red)] p-3">
-      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--accent-red)]">
+    <div role="status" className="card card-pad mb-4">
+      <p className="news-label text-[16px] text-[var(--ink)]">
         Legal review open
       </p>
-      <p className="mt-1 font-body-serif text-sm text-[var(--ink)]">{LEGAL_REVIEW_NOTICE}</p>
+      <p className="mt-1 text-sm leading-relaxed text-[var(--ink-light)]">{LEGAL_REVIEW_NOTICE}</p>
     </div>
   );
 }

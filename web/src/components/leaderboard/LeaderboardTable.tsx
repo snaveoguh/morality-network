@@ -37,7 +37,7 @@ const FILTERS: { label: string; value: Filter }[] = [
 ];
 
 const TH =
-  "px-3 py-2 text-left font-mono text-[9px] font-bold uppercase tracking-[0.15em] text-[var(--ink)]";
+  "px-3 py-2.5 text-left text-[12px] font-medium text-[var(--ink-faint)]";
 
 function biasLabel(bias?: string | null): string {
   return bias ? BIAS_LABELS[bias as BiasRating] ?? bias : "—";
@@ -60,41 +60,40 @@ export function LeaderboardTable({ entries }: LeaderboardTableProps) {
 
   return (
     <div>
-      <h2 className="mb-1 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
+      <h2 className="news-label mb-1 px-1 text-[22px] leading-tight text-[var(--ink)]">
         What we track
       </h2>
-      <p className="mb-4 font-mono text-[9px] text-[var(--ink-faint)]">
+      <p className="mb-3 max-w-3xl px-1 text-[13px] text-[var(--ink-faint)]">
         News sources in the live feed, with their published bias and factuality ratings,
         and the governance bodies whose proposals we follow. Counts come from the latest crawl.
         Tap any row to rate it onchain.
       </p>
 
-      <div className="mb-5 flex items-center gap-0 font-mono text-[10px] uppercase tracking-wider">
-        {FILTERS.map((f, i) => (
-          <span key={f.value} className="flex items-center">
-            {i > 0 && <span className="mx-1.5 text-[var(--rule-light)]">|</span>}
-            <button
+      <div className="mb-3 flex flex-wrap items-center gap-1.5 text-[12px]">
+        {FILTERS.map((f) => (
+          <button
+            key={f.value}
               onClick={() => setFilter(f.value)}
-              className={`transition-colors ${
-                filter === f.value
-                  ? "font-bold text-[var(--ink)] underline underline-offset-4 decoration-[var(--rule)]"
-                  : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
-              }`}
+            aria-pressed={filter === f.value}
+            className={`h-8 rounded-full px-3.5 transition-colors ${
+              filter === f.value
+                ? "bg-[var(--ink)] text-[var(--paper)]"
+                : "ctl text-[var(--ink-light)]"
+            }`}
             >
               {f.label}
             </button>
-          </span>
         ))}
-        <span className="ml-auto text-[var(--ink-faint)]">{filtered.length} tracked</span>
+        <span className="ml-auto px-1 text-[var(--ink-faint)]">{filtered.length} tracked</span>
       </div>
 
-      <div className="overflow-x-auto border-t-2 border-[var(--rule)]">
+      <div className="card overflow-x-auto">
         <table className="w-full">
           <thead>
-            <tr className="border-b-2 border-[var(--rule)]">
+            <tr>
               <th className={TH}>Name</th>
-              <th className={TH}>Bias</th>
-              <th className={TH}>Factuality</th>
+              <th className={`${TH} hidden @md:table-cell`}>Bias</th>
+              <th className={`${TH} hidden @xl:table-cell`}>Factuality</th>
               <th className={`${TH} text-right`}>In feed</th>
             </tr>
           </thead>
@@ -104,7 +103,7 @@ export function LeaderboardTable({ entries }: LeaderboardTableProps) {
               return (
                 <tr
                   key={entry.entityHash}
-                  className="border-b border-[var(--rule-light)] transition-colors hover:bg-[var(--paper-dark)]"
+                  className="transition-colors hover:bg-[var(--paper-tint)]"
                 >
                   <td className="px-3 py-2.5">
                     <Link href={buildEntityHref(entry)} className="group flex items-center gap-2">
@@ -120,16 +119,16 @@ export function LeaderboardTable({ entries }: LeaderboardTableProps) {
                         {entry.identifier}
                       </span>
                     </Link>
-                    <div className="mt-0.5 font-mono text-[7px] uppercase tracking-wider text-[var(--ink-faint)]">
+                    <div className="mt-0.5 text-[11px] text-[var(--ink-faint)]">
                       {isSource
                         ? (entry.categories ?? []).slice(0, 3).join(" · ")
                         : "Governance"}
                     </div>
                   </td>
-                  <td className="px-3 py-2.5 text-xs text-[var(--ink-light)]">
+                  <td className="hidden px-3 py-2.5 text-xs text-[var(--ink-light)] @md:table-cell">
                     {isSource ? biasLabel(entry.biasRating) : "—"}
                   </td>
-                  <td className="px-3 py-2.5 text-xs text-[var(--ink-light)]">
+                  <td className="hidden px-3 py-2.5 text-xs text-[var(--ink-light)] @xl:table-cell">
                     {isSource ? factualityLabel(entry.factuality) : "—"}
                   </td>
                   <td className="px-3 py-2.5 text-right font-mono text-xs text-[var(--ink-light)]">

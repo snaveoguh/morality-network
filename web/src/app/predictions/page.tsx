@@ -29,15 +29,15 @@ export default async function PredictionsPage() {
   return (
     <main className="mx-auto max-w-4xl px-4 py-8">
       {/* Header */}
-      <div className="mb-6 border-b-2 border-[var(--rule)] pb-4">
-        <h1 className="font-headline text-2xl font-bold text-[var(--ink)]">
+      <div className="mb-5">
+        <h1 className="news-label text-[28px] leading-tight text-[var(--ink)] sm:text-[34px]">
           Nouns + Lil Nouns Predictions
         </h1>
         <p className="mt-1 font-body-serif text-sm text-[var(--ink-light)]">
           Wager ETH on active Nouns and Lil Nouns proposal outcomes. Parimutuel
           system &mdash; winners split the pot.
         </p>
-        <div className="mt-2 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
+        <div className="mt-1 text-[11px] text-[var(--ink-faint)]">
           Ethereum Mainnet prediction markets &bull; Base powers comments and registry
         </div>
       </div>
@@ -45,10 +45,10 @@ export default async function PredictionsPage() {
       {/* Active Nouns Proposals */}
       {proposals.length > 0 && (
         <section className="mb-8">
-          <h2 className="mb-3 font-mono text-[11px] font-bold uppercase tracking-[0.3em] text-[var(--ink)]">
+          <h2 className="mb-3 px-1 news-label text-[20px] leading-tight text-[var(--ink)]">
             Active Markets ({proposals.length})
           </h2>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2">
             {proposals.map((p) => (
               <MarketCard
                 key={`${p.dao}-${p.id}`}
@@ -68,7 +68,7 @@ export default async function PredictionsPage() {
 
       {/* Empty state — only when both active and resolved are empty */}
       {proposals.length === 0 && resolved.length === 0 && (
-        <div className="py-16 text-center">
+        <div className="card card-pad mb-8 py-14 text-center">
           <p className="font-body-serif text-sm italic text-[var(--ink-faint)]">
             No active Nouns or Lil Nouns proposals at the moment. Check back
             when a new proposal goes to vote.
@@ -79,13 +79,13 @@ export default async function PredictionsPage() {
       {/* Resolved Markets — claim winnings here */}
       {resolved.length > 0 && (
         <section className="mb-8">
-          <h2 className="mb-3 font-mono text-[11px] font-bold uppercase tracking-[0.3em] text-[var(--ink)]">
+          <h2 className="mb-3 px-1 news-label text-[20px] leading-tight text-[var(--ink)]">
             Resolved Markets ({resolved.length})
           </h2>
-          <p className="mb-3 font-body-serif text-[11px] text-[var(--ink-light)]">
+          <p className="mb-3 px-1 text-[13px] text-[var(--ink-light)]">
             These proposals have finished voting. If you placed a winning wager, claim your payout below.
           </p>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2">
             {resolved.map((p) => (
               <MarketCard
                 key={`${p.dao}-${p.id}`}
@@ -108,11 +108,11 @@ export default async function PredictionsPage() {
       <OperatorPanel />
 
       {/* How it works */}
-      <section className="border-t-2 border-[var(--rule)] pt-6">
-        <h2 className="mb-3 font-mono text-[11px] font-bold uppercase tracking-[0.3em] text-[var(--ink)]">
+      <section className="pt-2">
+        <h2 className="mb-3 px-1 news-label text-[20px] leading-tight text-[var(--ink)]">
           How It Works
         </h2>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-3">
           {[
             {
               step: "1",
@@ -130,14 +130,14 @@ export default async function PredictionsPage() {
               desc: "When the vote resolves, winners split the losing side's pool proportionally.",
             },
           ].map((item) => (
-            <div key={item.step} className="border border-[var(--rule-light)] p-3">
-              <span className="font-mono text-2xl font-bold text-[var(--ink-faint)]">
+            <div key={item.step} className="card card-pad">
+              <span className="font-mono text-[32px] leading-none text-[var(--ink-faint)]">
                 {item.step}
               </span>
-              <h3 className="mt-1 font-headline text-sm font-bold text-[var(--ink)]">
+              <h3 className="mt-2 font-headline text-[16px] font-bold text-[var(--ink)]">
                 {item.title}
               </h3>
-              <p className="mt-1 font-body-serif text-[11px] text-[var(--ink-light)]">
+              <p className="mt-1 text-[13px] leading-snug text-[var(--ink-light)]">
                 {item.desc}
               </p>
             </div>

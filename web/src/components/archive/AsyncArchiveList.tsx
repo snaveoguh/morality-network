@@ -37,7 +37,7 @@ export async function AsyncArchiveList() {
 
       {categories.map(([category, catItems]) => (
         <section key={category} className="mb-8">
-          <div className="mb-3 flex items-center gap-2 border-b border-[var(--rule-light)] pb-2">
+          <div className="mb-3 flex items-baseline gap-2">
             <h2 className="article-section-head">
               {category}
             </h2>
@@ -45,7 +45,7 @@ export async function AsyncArchiveList() {
               {catItems.length} {catItems.length === 1 ? "story" : "stories"}
             </span>
           </div>
-          <div className="space-y-2">
+          <div className="space-y-3">
             {catItems.map((item) => {
               const dateStr = new Date(item.pubDate).toLocaleDateString(
                 "en-US",
@@ -54,9 +54,9 @@ export async function AsyncArchiveList() {
               return (
                 <div
                   key={item.hash}
-                  className="flex items-start gap-3 border-b border-[var(--rule-light)] pb-2 last:border-0 last:pb-0"
+                  className="card card-pad lift flex items-start gap-3"
                 >
-                  <div className="flex w-24 shrink-0 flex-col gap-0.5">
+                  <div className="hidden w-24 shrink-0 flex-col gap-0.5 @md:flex">
                     <span className="font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">
                       {dateStr}
                     </span>
@@ -66,6 +66,11 @@ export async function AsyncArchiveList() {
                     {item.bias && <BiasPill bias={item.bias} />}
                   </div>
                   <div className="min-w-0 flex-1">
+                    <p className="mb-1 flex flex-wrap items-center gap-x-2 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)] @md:hidden">
+                      <span>{dateStr}</span>
+                      <span className="font-bold text-[var(--ink-light)]">{item.source}</span>
+                      {item.bias && <BiasPill bias={item.bias} />}
+                    </p>
                     <Link
                       href={`/article/${item.hash}`}
                       className="article-link-head hover:underline hover:decoration-[var(--ink-faint)] hover:decoration-1 hover:underline-offset-4"
@@ -82,7 +87,7 @@ export async function AsyncArchiveList() {
                         {item.tags.slice(0, 5).map((tag) => (
                           <span
                             key={tag}
-                            className="border border-[var(--rule-light)] px-1.5 py-0 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]"
+                            className="rounded-full bg-[var(--paper-tint)] px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]"
                           >
                             {tag}
                           </span>

@@ -40,8 +40,10 @@ const KIND_LABEL: Record<MemberPeriodKind, string> = {
   committee: "Committees",
 };
 
-const linkClass = "text-[var(--accent-red)] underline decoration-1 underline-offset-2";
-const labelClass = "font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-faint)]";
+const linkClass = "text-[var(--ink-light)] underline decoration-1 underline-offset-2 hover:text-[var(--ink)]";
+const labelClass = "text-[12px] text-[var(--ink-faint)]";
+const subheadClass = "text-[13px] font-semibold text-[var(--ink)]";
+const rowClass = "-mx-3 rounded-xl px-3 py-3 transition-colors hover:bg-[var(--paper-tint)]";
 
 function d(iso: string | null | undefined): string {
   return iso ? formatLongDate(iso) : "not stated";
@@ -54,16 +56,16 @@ function gbp(value: string | null): string | null {
 
 function Section({ id, title, source, children }: { id: string; title: string; source?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-20 border-t-2 border-[var(--rule)] pt-6 pb-10">
-      <h2 className="font-headline text-2xl text-[var(--ink)]">{title}</h2>
-      {source && <p className={`mt-1 ${labelClass}`}>{source}</p>}
-      <div className="mt-5">{children}</div>
+    <section id={id} className="card card-pad mb-4 scroll-mt-20">
+      <h2 className="news-label text-[22px] text-[var(--ink)]">{title}</h2>
+      {source && <p className={`mt-1 leading-relaxed ${labelClass}`}>{source}</p>}
+      <div className="mt-4">{children}</div>
     </section>
   );
 }
 
 function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="font-body-serif text-sm text-[var(--ink-light)]">{children}</p>;
+  return <p className="text-sm text-[var(--ink-light)]">{children}</p>;
 }
 
 function SourceLink({ href, children }: { href: string; children: React.ReactNode }) {
@@ -96,11 +98,11 @@ function Profile({ record }: { record: MpRecord }) {
   ];
   return (
     <>
-      <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-3 @md:grid-cols-2">
         {rows.map(([k, v]) => (
           <div key={k}>
             <dt className={labelClass}>{k}</dt>
-            <dd className="font-body-serif text-base text-[var(--ink)]">{v ?? "not stated"}</dd>
+            <dd className="text-[15px] text-[var(--ink)]">{v ?? "not stated"}</dd>
           </div>
         ))}
       </dl>
@@ -109,11 +111,11 @@ function Profile({ record }: { record: MpRecord }) {
         if (!list?.length) return null;
         return (
           <div key={kind} className="mt-6">
-            <h3 className={labelClass}>{KIND_LABEL[kind]}</h3>
-            <ul className="mt-2 divide-y divide-[var(--rule-light)]">
+            <h3 className={subheadClass}>{KIND_LABEL[kind]}</h3>
+            <ul className="mt-1">
               {list.map((p) => (
-                <li key={p.sourceRecordId} className="flex flex-col gap-0.5 py-2 sm:flex-row sm:justify-between sm:gap-4">
-                  <span className="font-body-serif text-sm text-[var(--ink)]">
+                <li key={p.sourceRecordId} className="-mx-3 flex flex-col gap-0.5 rounded-xl px-3 py-2 transition-colors hover:bg-[var(--paper-tint)] @md:flex-row @md:justify-between @md:gap-4">
+                  <span className="text-sm text-[var(--ink)]">
                     {p.data.name}
                     {p.data.additionalInfo && kind !== "constituency" ? ` — ${p.data.additionalInfo}` : ""}
                   </span>
@@ -132,23 +134,23 @@ function Profile({ record }: { record: MpRecord }) {
 
 function Stats({ record }: { record: MpRecord }) {
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2">
       {record.stats.map((s) => (
-        <div key={s.id} id={`stat-${s.id}`} className="border border-[var(--rule-light)] p-4">
+        <div key={s.id} id={`stat-${s.id}`} className="scroll-mt-20 rounded-xl bg-[var(--paper-tint)] p-4">
           <p className={labelClass}>{s.label}</p>
-          <p className="mt-1 font-headline text-3xl text-[var(--ink)]">{s.available ? s.headline : "—"}</p>
-          <p className="mt-1 font-body-serif text-xs text-[var(--ink-light)]">
+          <p className="mt-1 font-mono text-[24px] text-[var(--ink)]">{s.available ? s.headline : "—"}</p>
+          <p className="mt-1 text-[12px] leading-relaxed text-[var(--ink-light)]">
             {s.available
               ? `Data as of ${d(s.dataAsOf)}. Source: ${s.source}.`
               : `Not available: ${s.unavailableReason}.`}
           </p>
           {s.notes.length > 0 && (
-            <ul className="mt-2 list-disc pl-4 font-body-serif text-xs text-[var(--ink-light)]">
+            <ul className="mt-2 list-disc pl-4 text-[12px] text-[var(--ink-light)]">
               {s.notes.map((n) => <li key={n}>{n}</li>)}
             </ul>
           )}
           <div className="mt-2 flex flex-wrap items-baseline gap-4">
-            <Link href={`/mp/${record.memberId}/stats/${s.id}?asOf=${s.asOf}`} className={`font-mono text-[10px] uppercase tracking-[0.2em] ${linkClass}`}>
+            <Link href={`/mp/${record.memberId}/stats/${s.id}?asOf=${s.asOf}`} className={`text-[12px] ${linkClass}`}>
               Methodology &amp; entries
             </Link>
           </div>
@@ -166,19 +168,19 @@ function Claims({ record }: { record: MpRecord }) {
   const shown = record.claims.slice(0, 20);
   return (
     <>
-      <ul className="divide-y divide-[var(--rule-light)]">
+      <ul>
         {shown.map((c) => (
-          <li key={c.id} className="py-4">
-            <blockquote className="border-l-2 border-[var(--rule)] pl-3 font-body-serif text-base leading-relaxed text-[var(--ink)]">
+          <li key={c.id} className="-mx-3 rounded-xl px-3 py-3.5 transition-colors hover:bg-[var(--paper-tint)]">
+            <blockquote className="font-news text-[17px] leading-relaxed text-[var(--ink)]">
               &ldquo;{c.verbatimQuote}&rdquo;
             </blockquote>
-            <p className="mt-2 pl-3 font-mono text-[11px] text-[var(--ink-light)]">
+            <p className="mt-2 text-[12px] text-[var(--ink-faint)]">
               {c.context === "budget" ? "Budget" : "PMQs"} · {d(c.utteredAt)} · <SourceLink href={c.sourceUrl}>Hansard</SourceLink>
             </p>
           </li>
         ))}
       </ul>
-      <p className="mt-4 font-body-serif text-sm">
+      <p className="mt-3 text-sm">
         <Link href={`/ledger/member/${record.memberId}`} className={linkClass}>
           Full Claim Ledger record ({record.claims.length} {record.claims.length === 1 ? "claim" : "claims"})
         </Link>
@@ -192,9 +194,9 @@ function InterestEntry({ entry, children }: { entry: StoredVersion<"mp_interests
   const value = gbp(i.valueGbp);
   const regularity = i.isRegularPayment ? i.fields.find((f) => f.name === "RegularityOfPayment")?.value : null;
   return (
-    <li className="py-3">
-      <p className="font-body-serif text-sm text-[var(--ink)]">{i.summary ?? "(no summary in the register)"}</p>
-      <p className="mt-1 font-mono text-[11px] leading-relaxed text-[var(--ink-light)]">
+    <li className={rowClass}>
+      <p className="text-sm text-[var(--ink)]">{i.summary ?? "(no summary in the register)"}</p>
+      <p className="mt-1 text-[12px] leading-relaxed text-[var(--ink-faint)]">
         {i.payerOrDonorName && !i.payerFromParent ? <>{i.payerOrDonorName} · </> : null}
         {value ? <>{value}{i.isRegularPayment ? `, regularity of payment: ${typeof regularity === "string" ? regularity : "not stated"}` : ""} · </> : null}
         {i.valueAmount && i.valueCurrency !== "GBP" ? <>{i.valueCurrency} {i.valueAmount} · </> : null}
@@ -204,7 +206,7 @@ function InterestEntry({ entry, children }: { entry: StoredVersion<"mp_interests
         {" · "}
         <SourceLink href={entry.sourceApiUrl}>Register entry {i.interestId}</SourceLink>
       </p>
-      {i.rectifiedDetails && <p className="mt-1 font-body-serif text-xs text-[var(--ink-light)]">Rectification: {i.rectifiedDetails}</p>}
+      {i.rectifiedDetails && <p className="mt-1 text-[12px] text-[var(--ink-light)]">Rectification: {i.rectifiedDetails}</p>}
       {children}
     </li>
   );
@@ -232,15 +234,15 @@ function Interests({ record }: { record: MpRecord }) {
       {[...groups.entries()]
         .sort(([a], [b]) => Number(a) - Number(b))
         .map(([top, entries]) => (
-          <div key={top} className="mb-6">
-            <h3 className={labelClass}>
+          <div key={top} className="mb-5 last:mb-0">
+            <h3 className={subheadClass}>
               {top}. {REGISTER_TOP_LEVEL_CATEGORIES[top] ?? "Category"}
             </h3>
-            <ul className="divide-y divide-[var(--rule-light)]">
+            <ul className="mt-1">
               {entries.map((p) => (
                 <InterestEntry key={p.sourceRecordId} entry={p}>
                   {(children.get(p.data.interestId) ?? []).length > 0 && (
-                    <ul className="mt-2 border-l border-[var(--rule-light)] pl-3">
+                    <ul className="mt-2 rounded-xl bg-[var(--paper-tint)] px-3 py-1">
                       {(children.get(p.data.interestId) ?? []).map((c) => (
                         <InterestEntry key={c.sourceRecordId} entry={c} />
                       ))}
@@ -252,11 +254,11 @@ function Interests({ record }: { record: MpRecord }) {
           </div>
         ))}
       {record.removedInterests.length > 0 && (
-        <div className="mt-6">
-          <h3 className={labelClass}>No longer in the register</h3>
-          <ul className="divide-y divide-[var(--rule-light)]">
+        <div className="mt-5">
+          <h3 className={subheadClass}>No longer in the register</h3>
+          <ul className="mt-1">
             {record.removedInterests.map((r) => (
-              <li key={r.sourceRecordId} className="py-3 font-body-serif text-sm text-[var(--ink-light)]">
+              <li key={r.sourceRecordId} className={`${rowClass} text-sm text-[var(--ink-light)]`}>
                 {r.data.summary} — no longer in the register as of {d(r.retrievedAt)} ·{" "}
                 <SourceLink href={r.sourceApiUrl}>Register entry {r.data.interestId}</SourceLink>
               </li>
@@ -279,21 +281,21 @@ function Donations({ record }: { record: MpRecord }) {
     );
   }
   return (
-    <ul className="divide-y divide-[var(--rule-light)]">
+    <ul>
       {record.donations.map((v) => {
         const x = v.data;
         return (
-          <li key={v.sourceRecordId} className="py-3">
-            <p className="font-body-serif text-sm text-[var(--ink)]">
+          <li key={v.sourceRecordId} className={rowClass}>
+            <p className="text-sm text-[var(--ink)]">
               {x.donorName ?? "(donor not stated)"}
               {x.donorStatus ? <span className="text-[var(--ink-light)]"> · {x.donorStatus}</span> : null}
             </p>
-            <p className="mt-1 font-mono text-[11px] leading-relaxed text-[var(--ink-light)]">
+            <p className="mt-1 text-[12px] leading-relaxed text-[var(--ink-faint)]">
               {gbp(x.valueGbp) ?? "value not stated"} · {x.donationType ?? "type not stated"} · accepted {d(x.acceptedDate)}
               {x.reportingPeriodName ? ` · reported ${x.reportingPeriodName}` : ""} · <SourceLink href={v.sourceUrl}>{x.ecRef}</SourceLink>
             </p>
             {(x.natureOfDonation || x.purposeOfVisit) && (
-              <p className="mt-1 font-body-serif text-xs text-[var(--ink-light)]">{x.natureOfDonation ?? x.purposeOfVisit}</p>
+              <p className="mt-1 text-[12px] text-[var(--ink-light)]">{x.natureOfDonation ?? x.purposeOfVisit}</p>
             )}
           </li>
         );
@@ -317,11 +319,11 @@ function Ties({ ties, memberId }: { ties: MpTie[]; memberId: number }) {
   if (ties.length === 0) return <Empty>No register entries name a counterparty for this Member.</Empty>;
   return (
     <>
-      <ul className="divide-y divide-[var(--rule-light)]">
+      <ul>
         {ties.map((t) => (
-          <li key={`${t.sourceTable}:${t.sourceRecordId}`} className="py-3">
-            <p className="font-body-serif text-sm text-[var(--ink)]">{t.counterpartyName}</p>
-            <p className="mt-1 font-mono text-[11px] leading-relaxed text-[var(--ink-light)]">
+          <li key={`${t.sourceTable}:${t.sourceRecordId}`} className={rowClass}>
+            <p className="text-sm text-[var(--ink)]">{t.counterpartyName}</p>
+            <p className="mt-1 text-[12px] leading-relaxed text-[var(--ink-faint)]">
               {tieLabel(t.tieType)}
               {gbp(t.valueGbp) ? ` · ${gbp(t.valueGbp)}${t.paymentRegularity ? `, regularity of payment: ${t.paymentRegularity}` : ""}` : ""}
               {t.periodStart ? ` · ${d(t.periodStart)}${t.periodEnd ? ` – ${d(t.periodEnd)}` : ""}` : ""} · <SourceLink href={t.sourceUrl}>Source</SourceLink>
@@ -329,7 +331,7 @@ function Ties({ ties, memberId }: { ties: MpTie[]; memberId: number }) {
           </li>
         ))}
       </ul>
-      <p className="mt-3 font-body-serif text-xs text-[var(--ink-light)]">
+      <p className="mt-3 text-[12px] leading-relaxed text-[var(--ink-light)]">
         Each line is one register entry that names a counterparty. Companies House and APPG registers are not yet included.
         Machine-readable: <a href={`/api/mp/${memberId}/ties`} className={linkClass}>/api/mp/{memberId}/ties</a>
       </p>
@@ -354,15 +356,15 @@ export default async function MpRecordPage({ params }: Params) {
   return (
     <article className="mx-auto max-w-3xl py-6">
       <LegalReviewBanner />
-      <header className="pb-6">
-        <p className={labelClass}>{BRAND_NAME} MP Record</p>
-        <h1 className="mt-2 font-headline text-4xl text-[var(--ink)] md:text-5xl">{record.name}</h1>
-        <p className="mt-2 font-body-serif text-base text-[var(--ink-light)]">
+      <header className="mb-5">
+        <p className="text-[13px] text-[var(--ink-faint)]">{BRAND_NAME} MP Record</p>
+        <h1 className="news-label mt-1 text-[30px] leading-tight text-[var(--ink)] sm:text-[40px]">{record.name}</h1>
+        <p className="mt-1 text-[15px] text-[var(--ink-light)]">
           {[m.data.latestPartyName, m.data.constituencyName].filter(Boolean).join(" · ")}
         </p>
-        <nav className="mt-4 flex flex-wrap gap-x-4 gap-y-2 font-mono text-[11px] uppercase tracking-[0.15em]" aria-label="Sections">
+        <nav className="mt-4 flex flex-wrap gap-2" aria-label="Sections">
           {[["profile", "Profile"], ["figures", "Figures"], ["claims", "Claims"], ["interests", "Interests"], ["donations", "Donations"], ["ties", "Ties"], ["reply", "Reply & corrections"]].map(([id, label]) => (
-            <a key={id} href={`#${id}`} className={linkClass}>{label}</a>
+            <a key={id} href={`#${id}`} className="ctl px-3.5 py-1.5 text-[13px] text-[var(--ink-light)]">{label}</a>
           ))}
         </nav>
       </header>
@@ -400,15 +402,15 @@ export default async function MpRecordPage({ params }: Params) {
       </Section>
 
       <Section id="reply" title="Right of reply and corrections">
-        <p className="font-body-serif text-sm text-[var(--ink)]">
+        <p className="text-sm leading-relaxed text-[var(--ink)]">
           This Member, or their office, can attach a response to this record or to any entry on it.{" "}
           <Link href={`/mp/${memberId}/reply`} className={linkClass}>Submit a reply</Link>. If we have made an error, the same form reaches us; corrections are logged below and at{" "}
           <Link href="/mp/corrections" className={linkClass}>the corrections log</Link>.
         </p>
         {record.replies.length > 0 && (
-          <ul className="mt-4 divide-y divide-[var(--rule-light)]">
+          <ul className="mt-4 space-y-2">
             {record.replies.map((r) => (
-              <li key={r.id} className="py-3 font-body-serif text-sm text-[var(--ink)]">
+              <li key={r.id} className="rounded-xl bg-[var(--paper-tint)] p-3 text-sm text-[var(--ink)]">
                 <p className={labelClass}>Reply{r.identity ? ` from ${r.identity}` : ""}{r.subjectRecord ? ` on ${r.subjectRecord}` : ""} · {d(r.createdAt)}</p>
                 <p className="mt-1 whitespace-pre-line">{r.body}</p>
                 {r.response && <p className="mt-2 text-[var(--ink-light)]">Our response: {r.response}</p>}
@@ -416,13 +418,13 @@ export default async function MpRecordPage({ params }: Params) {
             ))}
           </ul>
         )}
-        <h3 className={`mt-6 ${labelClass}`}>Corrections</h3>
+        <h3 className={`mt-5 mb-1 ${subheadClass}`}>Corrections</h3>
         {record.corrections.length === 0 ? (
           <Empty>No corrections have been made to this record.</Empty>
         ) : (
-          <ul className="divide-y divide-[var(--rule-light)]">
+          <ul>
             {record.corrections.map((c) => (
-              <li key={c.id} className="py-3 font-body-serif text-sm text-[var(--ink)]">
+              <li key={c.id} className={`${rowClass} text-sm text-[var(--ink)]`}>
                 <p className={labelClass}>{d(c.correctedAt)}{c.memberId === null ? " · site-wide" : ""}</p>
                 <p className="mt-1">Was wrong: {c.whatWasWrong}</p>
                 <p>Changed: {c.whatChanged}</p>
@@ -432,7 +434,7 @@ export default async function MpRecordPage({ params }: Params) {
         )}
       </Section>
 
-      <footer className="border-t-2 border-[var(--rule)] pt-4 font-body-serif text-xs leading-relaxed text-[var(--ink-light)]">
+      <footer className="mt-8 px-1 pb-8 text-[12px] leading-relaxed text-[var(--ink-light)]">
         <p>{MP_RECORD_NOTICE}</p>
         <p className="mt-2">
           Licences: {MP_RECORD_LICENCES.map((l, i) => (

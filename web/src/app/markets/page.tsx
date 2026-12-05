@@ -20,39 +20,39 @@ export default async function MarketsPage() {
   ]);
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-6">
-      {/* Macro Narratives — only when the swarm has live clusters */}
+    <main className="mx-auto max-w-6xl space-y-4 px-4 py-6">
+      <header className="mb-1">
+        <h1 className="news-label text-[28px] leading-tight text-[var(--ink)] sm:text-[34px]">Markets</h1>
+        <p className="mt-1 text-sm text-[var(--ink-light)]">
+          The pooter agent&apos;s live account, trades and signals. Open to everyone. Not financial advice.
+        </p>
+      </header>
+
+      {/* The agent's account leads: balance first */}
+      <AgentMarketDashboard />
+
+      {/* Macro narratives: only when the swarm has live clusters */}
       {narratives.length > 0 && (
-        <div className="mb-8">
-          <div className="mb-4 border-b-2 border-[var(--rule)] pb-3">
-            <h2 className="font-headline text-2xl text-[var(--ink)]">
-              Macro Narratives
-            </h2>
-            <p className="mt-1 font-body-serif text-sm italic text-[var(--ink-light)]">
-              The thematic forces shaping markets. Rate them, challenge them,
-              discuss them onchain.
-            </p>
+        <section className="card card-pad">
+          <h2 className="news-label text-[20px] text-[var(--ink)]">Macro narratives</h2>
+          <p className="mt-1 text-sm text-[var(--ink-light)]">
+            The themes moving markets. Rate them, challenge them, discuss them onchain.
+          </p>
+          <div className="mt-4">
+            <NarrativeGrid narratives={narratives} />
           </div>
-          <NarrativeGrid narratives={narratives} />
-        </div>
+        </section>
       )}
 
-      {/* Liquidation map — estimated from Hyperliquid open interest */}
-      <LiquidationMap snapshot={liquidationMaps} />
+      {/* Liquidation map: estimated from Hyperliquid open interest */}
+      <section className="card card-pad">
+        <LiquidationMap snapshot={liquidationMaps} />
+      </section>
 
-      {/* Hyperstructure flywheel — agent profit vs inference burn */}
-      <HyperstructurePanel />
-
-      {/* Agent Trading Dashboard */}
-      <div className="mb-4 border-b-2 border-[var(--rule)] pb-3">
-        <h2 className="font-headline text-2xl text-[var(--ink)]">
-          Agent Trading
-        </h2>
-        <p className="mt-1 font-body-serif text-sm italic text-[var(--ink-light)]">
-          Live agent trading telemetry, PnL, balances, and public funding flow.
-        </p>
-      </div>
-      <AgentMarketDashboard />
+      {/* Hyperstructure flywheel: agent profit vs inference burn */}
+      <section className="card card-pad">
+        <HyperstructurePanel />
+      </section>
     </main>
   );
 }

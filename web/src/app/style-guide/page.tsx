@@ -7,9 +7,9 @@ export const metadata = {
 
 export default function StyleGuidePage() {
   return (
-    <div className="mx-auto max-w-5xl py-6 px-4">
+    <div className="mx-auto max-w-5xl py-6">
       {/* ══════════════ MASTHEAD ══════════════ */}
-      <div className="mb-8 border-b-2 border-[var(--rule)] pb-4">
+      <div className="mb-6">
         <h1 className="font-masthead text-4xl text-[var(--ink)] sm:text-5xl">
           Style Guide
         </h1>
@@ -33,13 +33,13 @@ export default function StyleGuidePage() {
           only ink, paper, and the occasional dark red accent for breaking news.
         </p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <ColorSwatch name="--paper" hex="#F5F0E8" className="bg-[var(--paper)] border border-[var(--rule-light)]" />
-          <ColorSwatch name="--paper-dark" hex="#EDE6D6" className="bg-[var(--paper-dark)] border border-[var(--rule-light)]" />
+          <ColorSwatch name="--paper" hex="#F5F0E8" className="bg-[var(--paper)] shadow-[var(--shadow-1)]" />
+          <ColorSwatch name="--paper-dark" hex="#EDE6D6" className="bg-[var(--paper-dark)] shadow-[var(--shadow-1)]" />
           <ColorSwatch name="--ink" hex="#1A1A1A" className="bg-[var(--ink)]" light />
           <ColorSwatch name="--ink-light" hex="#4A4A4A" className="bg-[var(--ink-light)]" light />
           <ColorSwatch name="--ink-faint" hex="#8A8A8A" className="bg-[var(--ink-faint)]" light />
           <ColorSwatch name="--rule" hex="#2A2A2A" className="bg-[var(--rule)]" light />
-          <ColorSwatch name="--rule-light" hex="#C8C0B0" className="bg-[var(--rule-light)]" />
+          <ColorSwatch name="--rule-light" hex="#C8C0B0" className="bg-[var(--skel)]" />
           <ColorSwatch name="--accent-red" hex="#8B0000" className="bg-[var(--accent-red)]" light />
         </div>
       </Section>
@@ -94,7 +94,7 @@ export default function StyleGuidePage() {
         </div>
 
         {/* Drop cap */}
-        <div className="mt-6 border-t border-[var(--rule-light)] pt-4">
+        <div className="mt-6">
           <Label>Drop Cap</Label>
           <p className="mt-2 max-w-xl font-body-serif text-base leading-[1.8] text-[var(--ink-light)] drop-cap">
             Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nullam eget
@@ -207,14 +207,14 @@ export default function StyleGuidePage() {
         <div className="grid grid-cols-2 gap-4">
           <div>
             <Label>Standard Filter</Label>
-            <div className="mt-2 h-32 overflow-hidden border border-[var(--rule-light)]">
+            <div className="mt-2 h-32 overflow-hidden rounded-xl">
               <div className="newspaper-img h-full w-full bg-[var(--paper-dark)]" style={{ background: "linear-gradient(135deg, var(--ink-faint) 0%, var(--rule-light) 50%, var(--ink-light) 100%)" }} />
             </div>
             <Code>.newspaper-img &mdash; grayscale(100%) contrast(1.2) brightness(1.05)</Code>
           </div>
           <div>
             <Label>Hero Overlay</Label>
-            <div className="mt-2 h-32 overflow-hidden border border-[var(--rule-light)]">
+            <div className="mt-2 h-32 overflow-hidden rounded-xl">
               <div className="newspaper-img-hero h-full w-full" style={{ background: "linear-gradient(135deg, var(--ink-faint) 0%, var(--rule-light) 50%, var(--ink-light) 100%)" }} />
             </div>
             <Code>.newspaper-img-hero::after &mdash; radial-gradient halftone dot pattern</Code>
@@ -228,7 +228,7 @@ export default function StyleGuidePage() {
           {/* Breaking stamp */}
           <div>
             <Label>Breaking Stamp</Label>
-            <div className="relative mt-2 h-20 border border-[var(--rule-light)] bg-[var(--paper-dark)] p-4">
+            <div className="relative mt-2 h-20 rounded-xl bg-[var(--paper-tint)] p-4">
               <span className="breaking-stamp">Breaking</span>
             </div>
             <Code>.breaking-stamp &mdash; absolute, rotated -3deg, dark red border</Code>
@@ -237,7 +237,7 @@ export default function StyleGuidePage() {
           {/* Inverted ink block */}
           <div>
             <Label>Ink Block (Inverted)</Label>
-            <div className="ink-block mt-2 border border-[var(--rule)] p-4">
+            <div className="ink-block mt-2 rounded-xl p-4">
               <h3 className="font-headline text-lg">Inverted headline</h3>
               <p className="mt-1 font-body-serif text-sm">Body text on dark background. Used sparingly (&sim;6% of tiles) for visual variety.</p>
             </div>
@@ -247,7 +247,7 @@ export default function StyleGuidePage() {
           {/* Filters */}
           <div>
             <Label>Filter Bar</Label>
-            <div className="mt-2 flex flex-wrap items-center gap-0 border-b border-[var(--rule-light)] pb-2 font-mono text-[10px] uppercase tracking-wider">
+            <div className="mt-2 flex flex-wrap items-center gap-0 pb-2 font-mono text-[10px] uppercase tracking-wider">
               <button className="font-bold text-[var(--ink)] underline underline-offset-4 decoration-[var(--rule)]">All</button>
               <span className="mx-1.5 text-[var(--rule-light)]">|</span>
               <button className="text-[var(--ink-faint)] hover:text-[var(--ink)]">World</button>
@@ -265,7 +265,7 @@ export default function StyleGuidePage() {
           <div>
             <Label>Vote Tally Bar</Label>
             <div className="mt-2 max-w-xs">
-              <div className="flex h-1 overflow-hidden bg-[var(--paper-dark)]">
+              <div className="flex h-1 overflow-hidden rounded-full bg-[var(--paper-dark)]">
                 <div className="bg-[var(--ink)]" style={{ width: "64%" }} />
               </div>
               <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-[var(--ink-light)]">
@@ -279,14 +279,14 @@ export default function StyleGuidePage() {
           <div>
             <Label>Tip Button</Label>
             <div className="mt-2 flex items-center gap-2">
-              <button className="flex items-center gap-1 border border-[var(--rule-light)] px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)] transition-colors hover:border-[var(--rule)] hover:text-[var(--ink)]">
+              <button className="ctl flex items-center gap-1 px-2.5 py-1 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-light)]">
                 <span>$</span> Tip
               </button>
-              <button className="flex items-center gap-1 border border-[var(--rule-light)] px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)] opacity-50">
-                <span className="h-2 w-2 animate-spin border border-[var(--ink)] border-t-transparent" />
+              <button className="ctl flex items-center gap-1 px-2.5 py-1 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-light)] opacity-50">
+                <span className="h-2 w-2 animate-spin rounded-full border border-[var(--ink)] border-t-transparent" />
                 Sign&hellip;
               </button>
-              <button className="flex items-center gap-1 border border-[var(--rule-light)] px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">
+              <button className="ctl flex items-center gap-1 px-2.5 py-1 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-light)]">
                 <span>$</span> Tipped
               </button>
             </div>
@@ -296,16 +296,16 @@ export default function StyleGuidePage() {
           {/* Comment form */}
           <div>
             <Label>Comment Form</Label>
-            <div className="mt-2 max-w-lg border border-[var(--rule-light)] p-3">
+            <div className="mt-2 max-w-lg rounded-xl bg-[var(--paper-tint)] p-3">
               <textarea
                 readOnly
                 placeholder="Share your thoughts onchain..."
-                className="w-full resize-none border border-[var(--rule-light)] bg-[var(--paper)] p-2.5 font-body-serif text-sm text-[var(--ink)] placeholder-[var(--ink-faint)] focus:border-[var(--rule)] focus:outline-none"
+                className="w-full resize-none rounded-[var(--radius-ctl)] bg-[var(--surface)] p-3 font-body-serif text-sm text-[var(--ink)] shadow-[var(--shadow-1)] placeholder-[var(--ink-faint)] focus:shadow-[var(--shadow-2)] focus:outline-none"
                 rows={2}
               />
               <div className="mt-1.5 flex items-center justify-between">
                 <span className="font-mono text-[8px] text-[var(--ink-faint)]">0/2000 &mdash; Stored permanently onchain</span>
-                <button className="border border-[var(--rule)] bg-[var(--ink)] px-3 py-1 font-mono text-[9px] uppercase tracking-wider text-[var(--paper)]">
+                <button className="rounded-full bg-[var(--ink)] px-4 py-1.5 font-mono text-[9px] uppercase tracking-wider text-[var(--paper)]">
                   Post Onchain
                 </button>
               </div>
@@ -322,19 +322,19 @@ export default function StyleGuidePage() {
           same content always gets the same visual treatment across page loads.
         </p>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <div className="tilt-cw-sm border border-[var(--rule-light)] p-3 text-center">
+          <div className="tilt-cw-sm rounded-xl bg-[var(--paper-tint)] p-3 text-center">
             <Code>.tilt-cw-sm</Code>
             <p className="mt-1 font-mono text-[9px] text-[var(--ink-faint)]">rotate(0.4deg)</p>
           </div>
-          <div className="tilt-cw-md border border-[var(--rule-light)] p-3 text-center">
+          <div className="tilt-cw-md rounded-xl bg-[var(--paper-tint)] p-3 text-center">
             <Code>.tilt-cw-md</Code>
             <p className="mt-1 font-mono text-[9px] text-[var(--ink-faint)]">rotate(0.9deg)</p>
           </div>
-          <div className="tilt-ccw-sm border border-[var(--rule-light)] p-3 text-center">
+          <div className="tilt-ccw-sm rounded-xl bg-[var(--paper-tint)] p-3 text-center">
             <Code>.tilt-ccw-sm</Code>
             <p className="mt-1 font-mono text-[9px] text-[var(--ink-faint)]">rotate(-0.35deg)</p>
           </div>
-          <div className="tilt-ccw-md border border-[var(--rule-light)] p-3 text-center">
+          <div className="tilt-ccw-md rounded-xl bg-[var(--paper-tint)] p-3 text-center">
             <Code>.tilt-ccw-md</Code>
             <p className="mt-1 font-mono text-[9px] text-[var(--ink-faint)]">rotate(-0.8deg)</p>
           </div>
@@ -362,9 +362,7 @@ export default function StyleGuidePage() {
       </Section>
 
       {/* ══════════════ COLOPHON ══════════════ */}
-      <footer className="mt-12 border-t-2 border-[var(--rule)] pt-4 pb-8 text-center">
-        <div className="h-px bg-[var(--rule)] mb-1" />
-        <div className="h-[2px] bg-[var(--rule)] mb-3" />
+      <footer className="mt-8 pb-8 text-center">
         <p className="font-mono text-[7px] uppercase tracking-[0.3em] text-[var(--ink-faint)]">
           {BRAND_DOMAIN} &bull; permissionless &bull; onchain &bull; base l2
         </p>
@@ -377,8 +375,8 @@ export default function StyleGuidePage() {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="mb-10">
-      <div className="mb-4 border-b-2 border-[var(--rule)] pb-2">
+    <section className="card card-pad mb-4">
+      <div className="mb-4">
         <h2 className="font-headline text-xl text-[var(--ink)]" dangerouslySetInnerHTML={{ __html: title }} />
       </div>
       {children}
@@ -389,7 +387,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function ColorSwatch({ name, hex, className, light = false }: { name: string; hex: string; className: string; light?: boolean }) {
   return (
     <div>
-      <div className={`h-16 ${className}`} />
+      <div className={`h-16 rounded-xl ${className}`} />
       <p className={`mt-1.5 font-mono text-[10px] font-bold ${light ? "text-[var(--ink)]" : "text-[var(--ink)]"}`}>{name}</p>
       <p className="font-mono text-[9px] text-[var(--ink-faint)]">{hex}</p>
     </div>
@@ -412,7 +410,7 @@ function TypeSample({
   sizes: string[];
 }) {
   return (
-    <div className="border-b border-[var(--rule-light)] pb-4">
+    <div className="rounded-xl bg-[var(--paper-tint)] p-4">
       <Label dangerousHtml={name} />
       <div className="mt-2 space-y-1">
         {sizes.map((size) => (

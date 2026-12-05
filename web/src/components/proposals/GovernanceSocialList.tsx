@@ -30,18 +30,18 @@ export function GovernanceSocialList({ signals }: GovernanceSocialListProps) {
   if (items.length === 0) return null;
 
   return (
-    <section className="mb-8 border-b-2 border-[var(--rule)] pb-6">
+    <section className="mb-6">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-headline text-2xl text-[var(--ink)]">
+          <h2 className="news-label px-1 text-[22px] leading-tight text-[var(--ink)]">
             Farcaster Wire
           </h2>
-          <p className="mt-1 max-w-3xl font-body-serif text-sm text-[var(--ink-faint)]">
+          <p className="mt-1 max-w-3xl px-1 text-[13px] text-[var(--ink-faint)]">
             Social signal, not a proposal. These are casts mentioning Nouns governance,
             delegation, or voting activity.
           </p>
         </div>
-        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+        <span className="px-1 text-[12px] text-[var(--ink-faint)]">
           {signals.length} tracked casts
         </span>
       </div>
@@ -56,7 +56,7 @@ export function GovernanceSocialList({ signals }: GovernanceSocialListProps) {
           return (
             <article
               key={signal.id}
-              className="rounded-none border border-[var(--rule-light)] bg-[var(--paper)] p-4"
+              className="card card-pad lift"
             >
               <div className="mb-3 flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-start gap-3">
@@ -64,11 +64,11 @@ export function GovernanceSocialList({ signals }: GovernanceSocialListProps) {
                     <img
                       src={signal.author.pfpUrl}
                       alt=""
-                      className="h-10 w-10 rounded-full border border-[var(--rule-light)] object-cover"
+                      className="h-10 w-10 rounded-full object-cover bg-[var(--paper-tint)]"
                       loading="lazy"
                     />
                   ) : (
-                    <div className="h-10 w-10 rounded-full border border-[var(--rule-light)] bg-[var(--paper-dark)]" />
+                    <div className="h-10 w-10 rounded-full bg-[var(--paper-dark)]" />
                   )}
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -76,7 +76,7 @@ export function GovernanceSocialList({ signals }: GovernanceSocialListProps) {
                         href={signal.link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="truncate font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--ink)] transition-colors hover:text-[var(--accent-red)]"
+                        className="truncate font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--ink)] transition-colors hover:underline"
                       >
                         @{signal.author.username}
                       </a>
@@ -132,7 +132,7 @@ export function GovernanceSocialList({ signals }: GovernanceSocialListProps) {
                 {signal.text}
               </p>
 
-              <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-[var(--rule-light)] pt-2 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--ink-faint)]">
+              <div className="mt-3 flex flex-wrap items-center gap-3 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--ink-faint)]">
                 <span>{signal.engagement.likes} likes</span>
                 <span>{signal.engagement.recasts} recasts</span>
                 <span>{signal.engagement.replies} replies</span>

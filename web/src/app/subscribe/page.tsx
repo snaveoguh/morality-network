@@ -39,7 +39,7 @@ export default function SubscribePage() {
   };
 
   return (
-    <main className="mx-auto max-w-xl px-4 py-20">
+    <main className="mx-auto max-w-xl py-12">
       <div className="text-center">
         <p className="mb-2 font-mono text-[8px] uppercase tracking-[0.3em] text-[var(--ink-faint)]">
           Free · Daily · No spam
@@ -54,7 +54,7 @@ export default function SubscribePage() {
       </div>
 
       {status === "success" ? (
-        <div className="border-2 border-[var(--ink)] p-6 text-center">
+        <div className="card p-6 text-center">
           <p className="mb-2 font-headline text-xl font-bold">You&apos;re in.</p>
           <p className="font-serif text-sm text-[var(--ink-light,#555)]">
             First edition arrives tomorrow morning. Welcome to the briefing.
@@ -67,7 +67,7 @@ export default function SubscribePage() {
           </Link>
         </div>
       ) : status === "already" ? (
-        <div className="border border-[var(--rule)] p-6 text-center">
+        <div className="card p-6 text-center">
           <p className="mb-2 font-headline text-lg font-bold">Already subscribed.</p>
           <p className="font-serif text-sm text-[var(--ink-light,#555)]">
             You&apos;re already on the list. Check your inbox tomorrow morning.
@@ -81,12 +81,12 @@ export default function SubscribePage() {
             onChange={(e) => setEmail(e.target.value)}
             placeholder="your@email.com"
             required
-            className="flex-1 border-2 border-[var(--ink)] bg-transparent px-4 py-3 font-mono text-sm outline-none placeholder:text-[var(--ink-faint)] focus:bg-[var(--paper-dark)]"
+            className="flex-1 rounded-full bg-[var(--surface)] px-5 py-3 font-mono text-sm shadow-[var(--shadow-1)] outline-none transition-shadow placeholder:text-[var(--ink-faint)] focus:shadow-[var(--shadow-2)]"
           />
           <button
             type="submit"
             disabled={status === "loading"}
-            className="border-2 border-[var(--ink)] bg-[var(--ink)] px-6 py-3 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--paper)] transition-colors hover:bg-transparent hover:text-[var(--ink)] disabled:opacity-40"
+            className="rounded-full bg-[var(--ink)] px-6 py-3 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--paper)] transition-opacity hover:opacity-85 disabled:opacity-40"
           >
             {status === "loading" ? "Subscribing..." : "Subscribe"}
           </button>
@@ -94,15 +94,15 @@ export default function SubscribePage() {
       )}
 
       {status === "error" && (
-        <p className="mt-3 font-mono text-[10px] text-[var(--accent-red)]">{errorMsg}</p>
+        <p className="mt-3 font-mono text-[10px] text-[var(--ink)]">{errorMsg}</p>
       )}
 
       {/* What you get */}
-      <div className="mt-12 border-t border-[var(--rule)] pt-8">
+      <div className="card card-pad mt-10">
         <h2 className="mb-4 font-mono text-[10px] uppercase tracking-[0.2em]">
           What&apos;s inside
         </h2>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 @lg:grid-cols-3">
           {[
             { icon: "01", label: "Global Radar", desc: "Top stories from 80+ sources" },
             { icon: "02", label: "Market Pulse", desc: "Positions, P&L, win rate" },
@@ -111,7 +111,7 @@ export default function SubscribePage() {
             { icon: "05", label: "On-Chain", desc: "Ratings, tips, entity activity" },
             { icon: "06", label: "Editorial", desc: "pooter1's daily analysis" },
           ].map((item) => (
-            <div key={item.icon} className="border-l-2 border-[var(--rule)] pl-3">
+            <div key={item.icon} className="rounded-xl bg-[var(--paper-tint)] px-3 py-2.5">
               <span className="block font-mono text-[8px] text-[var(--ink-faint)]">
                 {item.icon}
               </span>

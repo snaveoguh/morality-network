@@ -72,7 +72,7 @@ export function NounAuction({ auction }: NounAuctionProps) {
 
   if (!auction) {
     return (
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6">
+      <div className="rounded-xl bg-zinc-900/50 p-6">
         <div className="animate-pulse space-y-3">
           <div className="h-40 rounded-lg bg-zinc-800" />
           <div className="h-4 w-1/2 rounded bg-zinc-800" />
@@ -85,7 +85,7 @@ export function NounAuction({ auction }: NounAuctionProps) {
   const isEnded = auction.endTime <= Math.floor(Date.now() / 1000);
 
   return (
-    <div className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/50">
+    <div className="overflow-hidden rounded-xl bg-zinc-900/50">
       {/* Noun image */}
       <div className="relative">
         <img
@@ -149,17 +149,17 @@ export function NounAuction({ auction }: NounAuctionProps) {
         {!isEnded && (
           <div className="mt-4">
             {!isConnected ? (
-              <div className="rounded-lg border border-zinc-800 py-3 text-center text-sm text-zinc-500">
+              <div className="rounded-lg py-3 text-center text-sm text-zinc-500 bg-[var(--paper-tint)]">
                 Connect wallet to bid
               </div>
             ) : isSuccess ? (
-              <div className="rounded-lg border border-[#31F387]/20 bg-[#31F387]/5 py-3 text-center text-sm font-medium text-[#31F387]">
+              <div className="rounded-lg border-[#31F387]/20 bg-[#31F387]/5 py-3 text-center text-sm font-medium text-[#31F387]">
                 Bid placed!
               </div>
             ) : (
               <>
                 <div className="flex gap-2">
-                  <div className="flex flex-1 items-center rounded-lg border border-zinc-700 bg-zinc-900 px-3">
+                  <div className="flex flex-1 items-center rounded-lg bg-zinc-900 px-3">
                     <span className="text-sm text-zinc-500">Ξ</span>
                     <input
                       type="number"

@@ -72,23 +72,10 @@ export function OperatorPanel() {
   const watchlist = entries.filter((e) => e.operatorAction === "watch-market");
   const resolved = entries.filter((e) => e.operatorAction === "resolved");
 
-  if (loading) {
-    return (
-      <section className="mb-8 border-t-2 border-[var(--rule)] pt-6">
-        <p className="font-mono text-[9px] text-[var(--ink-faint)]">Loading operator data...</p>
-      </section>
-    );
-  }
-
-  if (error) {
-    return (
-      <section className="mb-8 border-t-2 border-[var(--rule)] pt-6">
-        <h2 className="mb-3 font-mono text-[11px] font-bold uppercase tracking-[0.3em] text-[var(--ink)]">
-          Operator Panel
-        </h2>
-        <p className="font-mono text-[9px] text-[var(--accent-red)]">{error}</p>
-      </section>
-    );
+  // Loading or erroring: hide the panel rather than show an empty box.
+  if (loading || error) {
+    if (error) console.warn("[OperatorPanel]", error);
+    return null;
   }
 
   if (
@@ -100,11 +87,11 @@ export function OperatorPanel() {
   }
 
   return (
-    <section className="mb-8 border-t-2 border-[var(--rule)] pt-6">
-      <h2 className="mb-3 font-mono text-[11px] font-bold uppercase tracking-[0.3em] text-[var(--ink)]">
+    <section className="card card-pad mb-8">
+      <h2 className="news-label text-[20px] leading-tight text-[var(--ink)]">
         Operator Panel
       </h2>
-      <p className="mb-4 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
+      <p className="mb-4 mt-1 text-[12px] text-[var(--ink-faint)]">
         Markets auto-open on first wager. Operator view is for monitoring live markets and resolving terminal outcomes.
       </p>
 
@@ -196,7 +183,7 @@ export function OperatorPanel() {
                 </td>
                 <td className="py-1.5 pr-3">{formatEth(BigInt(e.totalPoolWei))}</td>
                 <td className="py-1.5">
-                  <span className={e.outcome === 1 ? "text-[var(--ink)]" : e.outcome === 2 ? "text-[var(--accent-red)]" : "text-[var(--ink-faint)]"}>
+                  <span className={e.outcome === 1 ? "text-[var(--ink)]" : e.outcome === 2 ? "text-[var(--ink-light)]" : "text-[var(--ink-faint)]"}>
                     {OUTCOME_LABEL[e.outcome] ?? "?"}
                   </span>
                 </td>
@@ -222,17 +209,17 @@ function OpsTable({
 }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full border-collapse font-mono text-[9px]">
+      <table className="w-full border-collapse font-mono text-[11px]">
         <thead>
-          <tr className="border-b border-[var(--rule)] text-left text-[var(--ink-faint)]">
+          <tr className="text-left text-[var(--ink-faint)]">
             {columns.map((column) => (
-              <th key={column} className="py-1 pr-3">{column}</th>
+              <th key={column} className="py-1.5 pr-3 font-medium">{column}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {entries.map((entry) => (
-            <tr key={`${entry.daoKey}-${entry.proposalId}`} className="border-b border-[var(--rule-light)]">
+            <tr key={`${entry.daoKey}-${entry.proposalId}`} className="transition-colors hover:bg-[var(--paper-tint)]">
               {renderRow(entry)}
             </tr>
           ))}
@@ -265,7 +252,7 @@ function ResolveButton({ daoKey, proposalId }: { daoKey: string; proposalId: str
           })
         }
         disabled={isPending || isConfirming}
-        className="border border-[var(--accent-red)] px-2 py-0.5 text-[var(--accent-red)] transition-colors hover:bg-[var(--accent-red)] hover:text-[var(--paper)] disabled:opacity-50"
+        className="ctl px-3 py-1 disabled:opacity-50"
       >
         {isPending ? "Sign..." : isConfirming ? "Confirming..." : "Resolve"}
       </button>

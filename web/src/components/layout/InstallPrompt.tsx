@@ -116,16 +116,16 @@ export function InstallPrompt() {
   if (!show) return null;
 
   return (
-    <div className="fixed bottom-[calc(68px+env(safe-area-inset-bottom))] left-0 right-0 z-50 border-t-2 border-[var(--rule)] bg-[var(--paper)] px-4 py-3 shadow-[0_-2px_8px_rgba(0,0,0,0.08)] lg:hidden">
+    <div className="glass fixed bottom-[calc(76px+env(safe-area-inset-bottom))] left-3 right-3 z-50 rounded-[var(--radius-card)] px-4 py-3 lg:hidden">
       <div className="mx-auto flex max-w-lg items-center gap-3">
         <PooterIcon className="h-10 w-10 shrink-0" />
 
         <div className="min-w-0 flex-1">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--ink)]">
+          <p className="text-[14px] font-semibold text-[var(--ink)]">
             Get pooter world
           </p>
           {isIOS ? (
-            <p className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.12em] text-[var(--ink-faint)]">
+            <p className="mt-0.5 text-[12px] text-[var(--ink-light)]">
               Tap{" "}
               <svg viewBox="0 0 24 24" className="inline-block h-3 w-3 align-text-bottom" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M12 5v14M5 12l7-7 7 7" />
@@ -134,7 +134,7 @@ export function InstallPrompt() {
               Share &rsaquo; Add to Home Screen
             </p>
           ) : (
-            <p className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.12em] text-[var(--ink-faint)]">
+            <p className="mt-0.5 text-[12px] text-[var(--ink-light)]">
               Install as app for the full experience
             </p>
           )}
@@ -144,14 +144,14 @@ export function InstallPrompt() {
           {!isIOS && deferredPrompt && (
             <button
               onClick={handleInstall}
-              className="border border-[var(--ink)] bg-[var(--ink)] px-3 py-1 font-mono text-[8px] font-bold uppercase tracking-[0.12em] text-[var(--paper)] transition-colors hover:bg-[var(--paper)] hover:text-[var(--ink)]"
+              className="rounded-full bg-[var(--ink)] px-4 py-2 text-[13px] font-semibold text-[var(--paper)] transition-transform active:scale-[.97]"
             >
               Install
             </button>
           )}
           <button
             onClick={handleDismiss}
-            className="px-1 py-1 font-mono text-[10px] text-[var(--ink-faint)] transition-colors hover:text-[var(--ink)]"
+            className="ctl flex h-8 w-8 items-center justify-center text-[13px]"
             aria-label="Dismiss"
           >
             &times;

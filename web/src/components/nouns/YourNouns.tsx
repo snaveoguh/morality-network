@@ -64,11 +64,11 @@ export function YourNouns() {
 
   return (
     <div className="mb-8">
-      <div className="mb-4 border-b border-[var(--rule-light)] pb-2">
-        <h2 className="font-headline text-xl text-[var(--ink)]">
+      <div className="mb-3 px-1">
+        <h2 className="news-label text-[22px] leading-tight text-[var(--ink)]">
           Your Nouns
         </h2>
-        <p className="mt-0.5 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">
+        <p className="mt-0.5 text-[12px] text-[var(--ink-faint)]">
           {balance > 0
             ? `${balance} Noun${balance !== 1 ? "s" : ""} in your wallet — click to list for sale`
             : "Loading..."}
@@ -76,18 +76,20 @@ export function YourNouns() {
       </div>
 
       {ownedNouns.length > 0 ? (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {ownedNouns.map((item) => (
             <NounCard key={item.nounId} noun={item} />
           ))}
         </div>
       ) : balance > 0 ? (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {Array.from({ length: Math.min(balance, 5) }).map((_, i) => (
-            <div
-              key={i}
-              className="aspect-square animate-pulse border border-[var(--rule-light)] bg-[var(--paper-dark)]"
-            />
+            <div key={i} className="card">
+              <span aria-hidden className="skel block aspect-square w-full" />
+              <div className="card-pad">
+                <span aria-hidden className="skel block h-3.5 w-3/4 rounded-md" />
+              </div>
+            </div>
           ))}
         </div>
       ) : null}

@@ -42,11 +42,11 @@ function DisputeForm() {
 
   if (state === "done") {
     return (
-      <div className="border border-[var(--rule)] p-8 text-center">
-        <p className="font-headline-serif text-xl text-[var(--ink)]">
+      <div className="card card-pad py-10 text-center">
+        <p className="news-label text-xl text-[var(--ink)]">
           Dispute received.
         </p>
-        <p className="mt-2 font-body-serif text-sm italic text-[var(--ink-light)]">
+        <p className="mt-2 text-sm text-[var(--ink-light)]">
           {message}
         </p>
       </div>
@@ -54,9 +54,9 @@ function DisputeForm() {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-5">
+    <form onSubmit={submit} className="card card-pad space-y-5">
       <div>
-        <label className="font-mono text-[9px] uppercase tracking-[0.25em] text-[var(--ink-faint)]">
+        <label className="text-[12px] text-[var(--ink-faint)]">
           Claim id (from the claim&rsquo;s dispute link)
         </label>
         <input
@@ -64,11 +64,11 @@ function DisputeForm() {
           onChange={(e) => setClaimId(e.target.value.trim())}
           required
           pattern="[a-f0-9]{32}"
-          className="mt-1 w-full border border-[var(--rule)] bg-transparent p-2 font-mono text-xs text-[var(--ink)]"
+          className="mt-1 w-full rounded-full bg-[var(--surface)] px-4 py-2.5 text-sm text-[var(--ink)] shadow-[var(--shadow-1)] transition-shadow focus:shadow-[var(--shadow-2)] focus:outline-none"
         />
       </div>
       <div>
-        <label className="font-mono text-[9px] uppercase tracking-[0.25em] text-[var(--ink-faint)]">
+        <label className="text-[12px] text-[var(--ink-faint)]">
           Your dispute — what the record shows, with links where possible
         </label>
         <textarea
@@ -78,12 +78,12 @@ function DisputeForm() {
           minLength={20}
           maxLength={4000}
           rows={6}
-          className="mt-1 w-full border border-[var(--rule)] bg-transparent p-2 font-body-serif text-sm text-[var(--ink)]"
+          className="mt-1 w-full rounded-2xl bg-[var(--surface)] px-4 py-3 text-sm text-[var(--ink)] shadow-[var(--shadow-1)] transition-shadow focus:shadow-[var(--shadow-2)] focus:outline-none"
         />
       </div>
       <div className="grid gap-5 md:grid-cols-2">
         <div>
-          <label className="font-mono text-[9px] uppercase tracking-[0.25em] text-[var(--ink-faint)]">
+          <label className="text-[12px] text-[var(--ink-faint)]">
             Contact email (for verification; never displayed)
           </label>
           <input
@@ -91,29 +91,29 @@ function DisputeForm() {
             value={contact}
             onChange={(e) => setContact(e.target.value)}
             required
-            className="mt-1 w-full border border-[var(--rule)] bg-transparent p-2 font-mono text-xs text-[var(--ink)]"
+            className="mt-1 w-full rounded-full bg-[var(--surface)] px-4 py-2.5 text-sm text-[var(--ink)] shadow-[var(--shadow-1)] transition-shadow focus:shadow-[var(--shadow-2)] focus:outline-none"
           />
         </div>
         <div>
-          <label className="font-mono text-[9px] uppercase tracking-[0.25em] text-[var(--ink-faint)]">
+          <label className="text-[12px] text-[var(--ink-faint)]">
             Acting for the quoted figure? Name your office (optional)
           </label>
           <input
             value={identity}
             onChange={(e) => setIdentity(e.target.value)}
-            className="mt-1 w-full border border-[var(--rule)] bg-transparent p-2 font-mono text-xs text-[var(--ink)]"
+            className="mt-1 w-full rounded-full bg-[var(--surface)] px-4 py-2.5 text-sm text-[var(--ink)] shadow-[var(--shadow-1)] transition-shadow focus:shadow-[var(--shadow-2)] focus:outline-none"
           />
         </div>
       </div>
       {state === "error" && (
-        <p className="border border-[var(--accent-red)] p-2 font-mono text-xs text-[var(--accent-red)]">
+        <p className="rounded-xl bg-[var(--paper-tint)] px-3 py-2 text-sm text-[var(--ink)]">
           {message}
         </p>
       )}
       <button
         type="submit"
         disabled={state === "busy"}
-        className="border border-[var(--ink)] px-5 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)] transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)] disabled:opacity-40"
+        className="rounded-full bg-[var(--ink)] px-5 py-2.5 text-sm font-medium text-[var(--paper)] transition-shadow hover:shadow-[var(--shadow-2)] disabled:opacity-40"
       >
         Submit dispute
       </button>
@@ -123,19 +123,19 @@ function DisputeForm() {
 
 export default function LedgerDisputePage() {
   return (
-    <section className="mx-auto max-w-2xl py-8">
-      <header className="mb-8 border-b-2 border-[var(--rule)] pb-6">
-        <div className="mb-3 flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.25em] text-[var(--ink-faint)]">
+    <section className="mx-auto max-w-2xl py-6">
+      <header className="mb-5">
+        <div className="mb-2 flex flex-wrap items-center gap-2 text-[13px] text-[var(--ink-faint)]">
           <Link href="/ledger" className="transition-colors hover:text-[var(--ink)]">
             &larr; The Ledger
           </Link>
-          <span className="text-[var(--rule-light)]">|</span>
+          <span aria-hidden>&middot;</span>
           <span>Right of Reply</span>
         </div>
-        <h1 className="font-headline text-4xl text-[var(--ink)]">
+        <h1 className="news-label text-[30px] leading-tight text-[var(--ink)] sm:text-[40px]">
           Dispute a Claim
         </h1>
-        <p className="mt-3 font-body-serif text-base leading-relaxed text-[var(--ink-light)]">
+        <p className="mt-2 text-[15px] leading-relaxed text-[var(--ink-light)]">
           Any quoted figure — or anyone with better records — can dispute an
           entry. Verified disputes and their responses display inline with the
           claim. Corrections are published, versioned, and fast.

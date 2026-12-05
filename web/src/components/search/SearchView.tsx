@@ -45,12 +45,12 @@ function FilterRow({
   const [open, setOpen] = useState(false);
   const current = options.find((o) => o.value === value)?.label ?? allLabel;
   return (
-    <div className="border-b border-[var(--rule-light)]">
+    <div>
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex h-12 w-full items-center justify-between text-[15px] text-[var(--ink)]"
+        className="-mx-2 flex h-12 w-[calc(100%+1rem)] items-center justify-between rounded-xl px-2 text-[15px] text-[var(--ink)] transition-colors hover:bg-[var(--paper-tint)]"
       >
         <span>{label}</span>
         <span className={value ? "text-[var(--ink)]" : "text-[var(--ink-faint)]"}>
@@ -58,7 +58,7 @@ function FilterRow({
         </span>
       </button>
       {open && (
-        <div className="flex flex-wrap gap-2 pb-4">
+        <div className="flex flex-wrap gap-2 pt-1 pb-4">
           {[{ value: "", label: allLabel }, ...options].map((o) => {
             const active = o.value === value;
             return (
@@ -70,10 +70,10 @@ function FilterRow({
                   onChange(o.value);
                   setOpen(false);
                 }}
-                className={`min-h-11 border px-3 text-sm transition-colors ${
+                className={`min-h-11 rounded-full px-4 text-sm transition-colors ${
                   active
-                    ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
-                    : "border-[var(--rule)] text-[var(--ink)] hover:border-[var(--ink)]"
+                    ? "bg-[var(--ink)] text-[var(--paper)]"
+                    : "ctl"
                 }`}
               >
                 {o.label}
@@ -196,7 +196,7 @@ export function SearchView({ items, trending }: { items: SearchItem[]; trending:
         }}
         className="flex items-center gap-2.5"
       >
-        <label className="flex h-12 flex-1 items-center gap-2.5 border-2 border-[var(--ink)] bg-[var(--paper-dark)] px-3">
+        <label className="flex h-12 flex-1 items-center gap-2.5 rounded-full bg-[var(--surface)] px-4 shadow-[var(--shadow-1)] transition-shadow focus-within:shadow-[var(--shadow-2)]">
           <SearchIcon className="h-5 w-5 shrink-0 text-[var(--ink)]" />
           <input
             ref={inputRef}
@@ -213,7 +213,7 @@ export function SearchView({ items, trending }: { items: SearchItem[]; trending:
           />
         </label>
         {filtering && (
-          <button type="button" onClick={clearAll} className="h-12 px-1 text-[15px] font-semibold text-[var(--ink)]">
+          <button type="button" onClick={clearAll} className="ctl h-12 px-4 text-[15px] font-semibold">
             Clear
           </button>
         )}
@@ -234,10 +234,10 @@ export function SearchView({ items, trending }: { items: SearchItem[]; trending:
                     setShown(RESULT_PAGE);
                     setTag(active ? "" : t);
                   }}
-                  className={`min-h-11 border px-3 text-sm transition-colors ${
+                  className={`min-h-11 rounded-full px-4 text-sm transition-colors ${
                     active
-                      ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
-                      : "border-[var(--rule)] text-[var(--ink)] hover:border-[var(--ink)]"
+                      ? "bg-[var(--ink)] text-[var(--paper)]"
+                      : "ctl"
                   }`}
                 >
                   #{t.replace(/\s+/g, "")}
@@ -251,12 +251,12 @@ export function SearchView({ items, trending }: { items: SearchItem[]; trending:
       {!filtering && (
         <section aria-label="Try searching">
           <SectionLabel>Try</SectionLabel>
-          <div className="flex flex-col">
-            <Link href="/ledger" className="flex min-h-12 items-center justify-between gap-3 border-b border-[var(--rule-light)] text-[15px] text-[var(--ink)]">
+          <div className="card flex flex-col p-2">
+            <Link href="/ledger" className="flex min-h-12 items-center justify-between gap-3 rounded-xl px-3 text-[15px] text-[var(--ink)] transition-colors hover:bg-[var(--paper-tint)]">
               <span>The Claim Ledger</span>
               <span className="text-[13px] text-[var(--ink-faint)]">claims from PMQs ›</span>
             </Link>
-            <Link href="/signals" className="flex min-h-12 items-center justify-between gap-3 border-b border-[var(--rule-light)] text-[15px] text-[var(--ink)]">
+            <Link href="/signals" className="flex min-h-12 items-center justify-between gap-3 rounded-xl px-3 text-[15px] text-[var(--ink)] transition-colors hover:bg-[var(--paper-tint)]">
               <span>Bearometer</span>
               <span className="text-[13px] text-[var(--ink-faint)]">buy, hold or sell ›</span>
             </Link>
@@ -265,7 +265,7 @@ export function SearchView({ items, trending }: { items: SearchItem[]; trending:
                 key={s.value}
                 type="button"
                 onClick={() => setFilter("source")(s.value)}
-                className="flex min-h-12 items-center justify-between gap-3 border-b border-[var(--rule-light)] text-left text-[15px] text-[var(--ink)]"
+                className="flex min-h-12 items-center justify-between gap-3 rounded-xl px-3 text-left text-[15px] text-[var(--ink)] transition-colors hover:bg-[var(--paper-tint)]"
               >
                 <span>{s.label}</span>
                 <span className="text-[13px] text-[var(--ink-faint)]">source ›</span>
@@ -277,34 +277,36 @@ export function SearchView({ items, trending }: { items: SearchItem[]; trending:
 
       <section aria-label="Filters">
         <SectionLabel>Filters</SectionLabel>
-        <FilterRow label="Section" value={filters.section} options={sections} onChange={setFilter("section")} />
-        <FilterRow label="Region" value={filters.region} options={REGIONS} onChange={setFilter("region")} />
-        <FilterRow label="Bias" value={filters.bias} options={BIAS_OPTIONS} onChange={setFilter("bias")} />
-        <FilterRow
-          label="Source"
-          value={filters.source}
-          options={sources}
-          onChange={setFilter("source")}
-          allLabel={`${sources.length} sources`}
-        />
+        <div className="card px-4 py-1">
+          <FilterRow label="Section" value={filters.section} options={sections} onChange={setFilter("section")} />
+          <FilterRow label="Region" value={filters.region} options={REGIONS} onChange={setFilter("region")} />
+          <FilterRow label="Bias" value={filters.bias} options={BIAS_OPTIONS} onChange={setFilter("bias")} />
+          <FilterRow
+            label="Source"
+            value={filters.source}
+            options={sources}
+            onChange={setFilter("source")}
+            allLabel={`${sources.length} sources`}
+          />
+        </div>
       </section>
 
       <section aria-label="Results" aria-live="polite">
         <SectionLabel>{filtering ? `${results.length} in today’s feed` : "Today’s feed"}</SectionLabel>
         {results.length === 0 ? (
-          <p className="py-4 text-[15px] text-[var(--ink-light)]">
+          <p className="card card-pad text-[15px] text-[var(--ink-light)]">
             Nothing in today&rsquo;s feed matches.{" "}
             <button type="button" onClick={clearAll} className="underline underline-offset-4">
               Clear search and filters
             </button>
           </p>
         ) : (
-          <div className="flex flex-col">
+          <div className="flex flex-col gap-3">
             {results.slice(0, shown).map((i) => (
               <Link
                 key={i.id}
                 href={`/article/${i.hash}`}
-                className="group flex flex-col gap-1.5 border-b border-[var(--rule-light)] py-3.5"
+                className="card card-pad lift group flex flex-col gap-1.5"
               >
                 <span className="text-xs text-[var(--ink-faint)]">
                   {[i.source, biasWords(i.bias), timeAgo(i.pubDate)].filter(Boolean).join(" · ")}
@@ -320,7 +322,7 @@ export function SearchView({ items, trending }: { items: SearchItem[]; trending:
           <button
             type="button"
             onClick={() => setShown((n) => n + RESULT_PAGE)}
-            className="mt-4 flex min-h-12 w-full items-center justify-center border border-[var(--rule)] text-sm font-semibold text-[var(--ink)] hover:bg-[var(--paper-dark)]"
+            className="ctl mt-4 flex min-h-12 w-full items-center justify-center text-sm font-semibold"
           >
             Show more ({results.length - shown} left)
           </button>
@@ -332,8 +334,8 @@ export function SearchView({ items, trending }: { items: SearchItem[]; trending:
           <SectionLabel>Across pooter world</SectionLabel>
           {searching && groups.length === 0 && <p className="text-sm text-[var(--ink-faint)]">Searching…</p>}
           {groups.map((g) => (
-            <div key={g.section} className="pb-3">
-              <h3 className="pt-2 text-[13px] font-bold text-[var(--ink-light)]">
+            <div key={g.section} className="card mb-3 px-4 pb-2">
+              <h3 className="pt-4 pb-1 text-[13px] font-bold text-[var(--ink-light)]">
                 {g.label} &middot; {g.count}
               </h3>
               {g.results.slice(0, 5).map((r) => (
@@ -342,7 +344,7 @@ export function SearchView({ items, trending }: { items: SearchItem[]; trending:
                   href={r.href}
                   target={r.external ? "_blank" : undefined}
                   rel={r.external ? "noopener noreferrer" : undefined}
-                  className="group flex flex-col gap-1 border-b border-[var(--rule-light)] py-3"
+                  className="group -mx-2 flex flex-col gap-1 rounded-xl px-2 py-3 transition-colors hover:bg-[var(--paper-tint)]"
                 >
                   <span className="text-xs text-[var(--ink-faint)]">
                     {[r.source, timeAgo(r.pubDate)].filter(Boolean).join(" · ")}

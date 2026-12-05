@@ -145,7 +145,7 @@ export function PositionInfoPopover() {
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full z-50 mt-2 w-[340px] border border-[var(--rule-light)] bg-[var(--paper)] p-4 shadow-md">
+        <div className="absolute left-0 top-full z-50 mt-2 w-[340px] glass rounded-[var(--radius-card)] p-4 shadow-md">
           {/* Header */}
           <div className="mb-3 flex items-center justify-between">
             <span className="font-mono text-[9px] tracking-normal text-[var(--ink-faint)]">
@@ -182,7 +182,7 @@ export function PositionInfoPopover() {
                 className={`h-[5px] w-[5px] rounded-full transition-colors ${
                   i === slide
                     ? "bg-[var(--ink)]"
-                    : "bg-[var(--rule-light)] hover:bg-[var(--ink-faint)]"
+                    : "bg-[var(--skel)] hover:bg-[var(--ink-faint)]"
                 }`}
                 aria-label={`Slide ${i + 1}`}
               />

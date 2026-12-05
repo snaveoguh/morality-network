@@ -164,7 +164,7 @@ export function HeaderSearch() {
   return (
     <div ref={wrapRef} className="relative w-[220px]">
       <form action="/search" method="get" role="search" onSubmit={onSubmit}>
-        <label className="flex h-11 items-center gap-2 border border-[var(--rule)] px-3">
+        <label className="flex h-11 items-center gap-2 rounded-full bg-[var(--surface)] px-4 shadow-[var(--shadow-1)] transition-shadow focus-within:shadow-[var(--shadow-2)]">
           <SearchIcon className="h-4 w-4 shrink-0 text-[var(--ink)]" />
           <input
             ref={inputRef}
@@ -210,7 +210,7 @@ export function HeaderSearch() {
           id={listId}
           role="listbox"
           aria-label="Search suggestions"
-          className="absolute right-0 top-[calc(100%+6px)] z-50 w-[420px] max-w-[calc(100vw-32px)] border border-[var(--rule)] bg-[var(--paper)] shadow-[0_8px_24px_rgba(0,0,0,0.12)]"
+          className="absolute right-0 top-[calc(100%+6px)] z-50 w-[420px] max-w-[calc(100vw-32px)] overflow-hidden rounded-[var(--radius-card)] glass"
         >
           {!fresh || (loading && flat.length === 0) ? (
             <p className="px-4 py-3 text-[13px] text-[var(--ink-faint)]">Searching…</p>
@@ -240,7 +240,7 @@ export function HeaderSearch() {
                         rel={result.external ? "noopener noreferrer" : undefined}
                         onMouseEnter={() => setActive(i)}
                         onClick={() => setOpen(false)}
-                        className={`block px-4 py-2 ${selected ? "bg-[var(--paper-dark)]" : ""}`}
+                        className={`mx-1.5 block rounded-[10px] px-3 py-2 transition-colors hover:bg-[var(--paper-dark)] ${selected ? "bg-[var(--paper-dark)]" : ""}`}
                       >
                         <span className="news-head line-clamp-2 block text-[16px] leading-snug text-[var(--ink)]">
                           {result.title}
@@ -265,7 +265,7 @@ export function HeaderSearch() {
             href={seeAllHref}
             onMouseEnter={() => setActive(flat.length)}
             onClick={() => setOpen(false)}
-            className={`block truncate border-t border-[var(--rule-light)] px-4 py-3 text-[14px] font-semibold text-[var(--ink)] ${
+            className={`mx-1.5 mb-1.5 block truncate rounded-[10px] bg-[var(--paper-tint)] px-3 py-2.5 text-[14px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--paper-dark)] ${
               active === flat.length ? "bg-[var(--paper-dark)]" : ""
             }`}
           >

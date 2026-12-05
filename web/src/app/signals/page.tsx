@@ -32,8 +32,8 @@ export default async function SignalsPage() {
 
   return (
     <div>
-      {/* Page header — newspaper style */}
-      <div className="mb-6 border-b-2 border-[var(--rule)] pb-4">
+      {/* Page header: title + dek, no rule */}
+      <div className="mb-5">
         <h1 className="news-label text-[28px] leading-tight text-[var(--ink)] sm:text-[34px]">
           Bearometer
         </h1>
@@ -42,7 +42,7 @@ export default async function SignalsPage() {
           analysis — weighted by recency, conviction, and significance across{" "}
           {totalObservations} observations
         </p>
-        <p className="mt-1 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
+        <p className="mt-1 text-[11px] text-[var(--ink-faint)]">
           Signals and data only &mdash; not financial advice or a
           recommendation to buy or sell.
         </p>
@@ -54,15 +54,15 @@ export default async function SignalsPage() {
 
       {/* Newsdesk narrative banner (when LLM synthesis is active) */}
       {newsdesk?.narrative && (
-        <div className="mb-6 border-l-2 border-[var(--ink)] bg-[var(--paper-dark,#f8f5f0)] px-4 py-3">
-          <p className="font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+        <div className="card card-pad mb-4">
+          <p className="text-[12px] text-[var(--ink-faint)]">
             Newsdesk &mdash; synthesized from {newsdesk.synthesizedFrom}{" "}
             editorials
           </p>
-          <p className="mt-1 font-body-serif text-sm leading-relaxed text-[var(--ink)]">
+          <p className="mt-1.5 font-body-serif text-[15px] leading-relaxed text-[var(--ink)]">
             {newsdesk.narrative}
           </p>
-          <p className="mt-1 font-mono text-[8px] text-[var(--ink-faint)]">
+          <p className="mt-2 font-mono text-[10px] text-[var(--ink-faint)]">
             {newsdesk.model} via {newsdesk.provider} &middot;{" "}
             {newsdesk.latencyMs}ms &middot;{" "}
             {newsdesk.synthesizedAt
@@ -73,13 +73,13 @@ export default async function SignalsPage() {
       )}
 
       {/* Methodology */}
-      <div className="mb-6 border border-[var(--rule-light)] p-4">
-        <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--ink-faint)]">
+      <div className="mb-4 rounded-[var(--radius-card)] bg-[var(--paper-tint)] px-4 py-3">
+        <p className="font-mono text-[11px] text-[var(--ink-light)]">
           <span className="font-bold text-[var(--ink)]">Signal Score</span> ={" "}
           Direction &times; Confidence &times; Significance &times; Recency
           Decay (48h) &times; Time Horizon Weight
         </p>
-        <p className="mt-1 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
+        <p className="mt-1 text-[11px] text-[var(--ink-faint)]">
           Conflicting signals trigger contradiction penalty dampening. Bullish
           signals open long, bearish signals open short.
         </p>

@@ -1,12 +1,12 @@
+import { SkelPageHead } from "@/components/shared/Skeleton";
+import { ProposalsSkeleton } from "@/components/proposals/ProposalsSkeleton";
+
 export default function Loading() {
   return (
-    <div className="flex min-h-[60vh] items-center justify-center">
-      <img
-        src="https://morality.s3.eu-west-2.amazonaws.com/brand/glyph.png"
-        alt="Loading"
-        className="mo-heartbeat h-8 w-8"
-        style={{ imageRendering: "pixelated" }}
-      />
+    <div role="status" aria-busy="true">
+      <span className="sr-only">Loading governance…</span>
+      <SkelPageHead />
+      <ProposalsSkeleton />
     </div>
   );
 }

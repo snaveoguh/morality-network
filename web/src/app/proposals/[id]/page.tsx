@@ -30,7 +30,7 @@ export default async function ProposalPage({ params }: Props) {
     const found = all.find((p) => p.id === decodedId);
     if (!found) {
       return (
-        <div className="py-20 text-center">
+        <div className="card card-pad py-16 text-center">
           <h1 className="font-headline text-3xl text-[var(--ink)]">
             Proposal Not Found
           </h1>

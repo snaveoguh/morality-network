@@ -40,7 +40,7 @@ const OUTCOME_LABELS: Record<MarketOutcome, { label: string; color: string }> =
   {
     [MarketOutcome.Unresolved]: { label: "Active", color: "var(--ink-faint)" },
     [MarketOutcome.For]: { label: "Passed", color: "var(--ink)" },
-    [MarketOutcome.Against]: { label: "Failed", color: "var(--accent-red)" },
+    [MarketOutcome.Against]: { label: "Failed", color: "var(--ink-light)" },
     [MarketOutcome.Void]: { label: "Voided", color: "var(--ink-light)" },
   };
 
@@ -61,7 +61,7 @@ const DEFAULT_MARKET: ParsedMarketData = {
 const GOV_STATUS_LABELS: Record<string, { label: string; color: string }> = {
   executed: { label: "Executed", color: "var(--ink)" },
   succeeded: { label: "Succeeded", color: "var(--ink)" },
-  defeated: { label: "Defeated", color: "var(--accent-red)" },
+  defeated: { label: "Defeated", color: "var(--ink-light)" },
   closed: { label: "Closed", color: "var(--ink-light)" },
   queued: { label: "Queued", color: "var(--ink-light)" },
 };
@@ -128,20 +128,20 @@ export function MarketCard({
       : OUTCOME_LABELS[displayMarket.outcome];
 
   return (
-    <div className="border-2 border-[var(--rule)] bg-[var(--paper)] p-4">
+    <div className="card card-pad lift">
       {/* Header */}
       <div className="mb-3 flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <p className="font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
+          <p className="text-[11px] text-[var(--ink-faint)]">
             {dao} &bull; #{proposalId}
           </p>
-          <h3 className="mt-0.5 font-headline text-sm font-bold leading-snug text-[var(--ink)]">
+          <h3 className="mt-1 font-headline text-[16px] font-bold leading-snug text-[var(--ink)]">
             {title.length > 80 ? title.slice(0, 77) + "..." : title}
           </h3>
         </div>
         <span
-          className="shrink-0 border px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider"
-          style={{ borderColor: outcomeInfo.color, color: outcomeInfo.color }}
+          className="shrink-0 text-[11px]"
+          style={{ color: outcomeInfo.color }}
         >
           {outcomeInfo.label}
         </span>
@@ -149,12 +149,12 @@ export function MarketCard({
 
       {/* Odds bar */}
       {!hasWagers ? (
-        <p className="mb-2 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)]">
+        <p className="mb-2 text-[12px] text-[var(--ink-faint)]">
           No wagers yet
         </p>
       ) : (
         <div className="mb-2">
-          <div className="flex h-6 w-full overflow-hidden border border-[var(--rule-light)]">
+          <div className="flex h-7 w-full overflow-hidden rounded-full bg-[var(--paper-dark)]">
             <div
               className="flex items-center justify-center bg-[var(--ink)] font-mono text-[9px] font-bold text-[var(--paper)] transition-all"
               style={{ width: `${displayMarket.forPercent}%` }}
@@ -164,7 +164,7 @@ export function MarketCard({
                 : ""}
             </div>
             <div
-              className="flex items-center justify-center bg-[var(--accent-red)] font-mono text-[9px] font-bold text-[var(--paper)] transition-all"
+              className="flex items-center justify-center bg-[var(--paper-dark)] font-mono text-[9px] font-bold text-[var(--ink)] transition-all"
               style={{ width: `${displayMarket.againstPercent}%` }}
             >
               {displayMarket.againstPercent > 10
@@ -176,7 +176,7 @@ export function MarketCard({
       )}
 
       {/* Pool info + governance votes */}
-      <div className="mb-3 space-y-1 font-mono text-[9px] text-[var(--ink-faint)]">
+      <div className="mb-3 space-y-1 font-mono text-[10px] text-[var(--ink-faint)]">
         <div className="flex items-center justify-between">
           <span>
             {hasWagers &&
@@ -187,7 +187,7 @@ export function MarketCard({
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              className="uppercase tracking-wider transition-colors hover:text-[var(--ink)]"
+              className="transition-colors hover:text-[var(--ink)]"
             >
               View &rarr;
             </a>
@@ -208,7 +208,7 @@ export function MarketCard({
 
       {/* User position */}
       {position && position.totalStake > BigInt(0) && (
-        <div className="mb-3 border border-[var(--rule-light)] p-2 font-mono text-[9px]">
+        <div className="mb-3 rounded-xl bg-[var(--paper-tint)] px-3 py-2 font-mono text-[10px]">
           <span className="font-bold uppercase tracking-wider text-[var(--ink)]">
             Your Position:
           </span>
@@ -218,7 +218,7 @@ export function MarketCard({
             </span>
           )}
           {position.againstStake > BigInt(0) && (
-            <span className="ml-2 text-[var(--accent-red)]">
+            <span className="ml-2 text-[var(--ink-light)]">
               FAIL {formatEth(position.againstStake)}
             </span>
           )}
@@ -275,7 +275,7 @@ function InlineWager({ dao, proposalId }: { dao: string; proposalId: string }) {
 
   if (isSuccess) {
     return (
-      <div className="border border-[var(--rule-light)] p-2 text-center font-mono text-[9px] font-bold text-[var(--ink)]">
+      <div className="rounded-xl bg-[var(--paper-tint)] p-2 text-center font-mono text-[10px] font-bold text-[var(--ink)]">
         Wager placed.
       </div>
     );
@@ -299,20 +299,20 @@ function InlineWager({ dao, proposalId }: { dao: string; proposalId: string }) {
       <div className="flex gap-2">
         <button
           onClick={() => setSide("for")}
-          className={`flex-1 border py-2 font-mono text-[10px] font-bold uppercase tracking-wider transition-colors ${
+          className={`h-9 flex-1 rounded-full font-mono text-[11px] font-bold uppercase tracking-wider transition-colors ${
             side === "for"
-              ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
-              : "border-[var(--rule-light)] text-[var(--ink-faint)] hover:border-[var(--rule)] hover:text-[var(--ink)]"
+              ? "bg-[var(--ink)] text-[var(--paper)]"
+              : "ctl text-[var(--ink-light)]"
           }`}
         >
           Pass
         </button>
         <button
           onClick={() => setSide("against")}
-          className={`flex-1 border py-2 font-mono text-[10px] font-bold uppercase tracking-wider transition-colors ${
+          className={`h-9 flex-1 rounded-full font-mono text-[11px] font-bold uppercase tracking-wider transition-colors ${
             side === "against"
-              ? "border-[var(--accent-red)] bg-[var(--accent-red)] text-[var(--paper)]"
-              : "border-[var(--rule-light)] text-[var(--ink-faint)] hover:border-[var(--rule)] hover:text-[var(--ink)]"
+              ? "bg-[var(--ink)] text-[var(--paper)]"
+              : "ctl text-[var(--ink-light)]"
           }`}
         >
           Fail
@@ -327,7 +327,7 @@ function InlineWager({ dao, proposalId }: { dao: string; proposalId: string }) {
               key={amt}
               onClick={() => handleQuickStake(amt)}
               disabled={isPending || isConfirming}
-              className="flex-1 border border-[var(--rule)] py-1.5 font-mono text-[9px] text-[var(--ink-light)] transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)] disabled:opacity-50"
+              className="ctl h-8 flex-1 font-mono text-[10px] text-[var(--ink-light)] disabled:opacity-50"
             >
               {isPending || isConfirming ? "..." : `${amt} ETH`}
             </button>
@@ -367,7 +367,7 @@ function ClaimButton({ dao, proposalId }: { dao: string; proposalId: string }) {
         })
       }
       disabled={isPending || isConfirming}
-      className="w-full border border-[var(--rule)] bg-[var(--ink)] py-1.5 font-mono text-[9px] uppercase tracking-wider text-[var(--paper)] transition-colors hover:bg-[var(--paper)] hover:text-[var(--ink)] disabled:opacity-50"
+      className="h-9 w-full rounded-full bg-[var(--ink)] font-mono text-[11px] uppercase tracking-wider text-[var(--paper)] transition-opacity hover:opacity-85 disabled:opacity-50"
     >
       {isPending
         ? "Signing..."

@@ -89,20 +89,9 @@ export function ThreadedComment({
 
   return (
     <div
-      className="border-b border-[var(--rule-light)] pb-2"
+      className="rounded-xl bg-[var(--paper-tint)] px-3 py-2.5"
       style={{ marginLeft: depth > 0 ? `${Math.min(depth, MAX_DEPTH) * 16}px` : 0 }}
     >
-      {/* Depth indicator */}
-      {depth > 0 && (
-        <div
-          className="mb-1 h-px"
-          style={{
-            width: `${Math.min(depth * 8, 32)}px`,
-            backgroundColor: "var(--rule-light)",
-          }}
-        />
-      )}
-
       {/* Header: author + argument badge + time */}
       <div className="mb-1 flex items-center gap-2">
         <AddressDisplay
@@ -122,7 +111,7 @@ export function ThreadedComment({
 
       {/* Evidence / Reference metadata */}
       {(evidenceUrl || refCommentId) && (
-        <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-l-2 border-[var(--rule)] pl-2 font-mono text-[9px] text-[var(--ink-faint)]">
+        <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-[var(--surface)] px-2 py-1 font-mono text-[9px] text-[var(--ink-faint)]">
           {evidenceUrl && (
             <a
               href={evidenceUrl}
@@ -158,7 +147,7 @@ export function ThreadedComment({
               score > 0
                 ? "text-[var(--ink)]"
                 : score < 0
-                  ? "text-[var(--accent-red)]"
+                  ? "text-[var(--ink-faint)]"
                   : ""
             }`}
           >
@@ -166,7 +155,7 @@ export function ThreadedComment({
           </span>
           <button
             onClick={() => isConnected && handleVote(-1)}
-            className="px-0.5 transition-colors hover:text-[var(--accent-red)] disabled:opacity-40"
+            className="px-0.5 transition-colors hover:text-[var(--ink)] disabled:opacity-40"
             disabled={!isConnected}
           >
             &#9660;
@@ -260,7 +249,7 @@ function LinkifyText({ text }: { text: string }) {
         href={url}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-[var(--ink)] underline underline-offset-2 transition-colors hover:text-[var(--accent-red)]"
+        className="text-[var(--ink)] underline underline-offset-2 transition-colors hover:text-[var(--ink)]"
       >
         {url.replace(/^https?:\/\//, "").slice(0, 60)}{url.replace(/^https?:\/\//, "").length > 60 ? "…" : ""}
       </a>,

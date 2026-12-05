@@ -58,15 +58,14 @@ export default async function OriginalsPage() {
   return (
     <section className="mx-auto max-w-5xl py-8">
       {/* Header */}
-      <header className="mb-8 border-b-2 border-[var(--rule)] pb-6">
+      <header className="mb-8">
         <div className="mb-3 flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.25em] text-[var(--ink-faint)]">
           <Link
             href="/"
-            className="transition-colors hover:text-[var(--ink)]"
+            className="ctl px-3 py-1 tracking-[0.15em]"
           >
             &larr; Front Page
           </Link>
-          <span className="text-[var(--rule-light)]">|</span>
           <span>Pooter Originals</span>
         </div>
         <h1 className="article-title">
@@ -78,17 +77,15 @@ export default async function OriginalsPage() {
         </p>
 
         {/* Tally row */}
-        <div className="mt-4 flex flex-wrap gap-4 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
-          <span>
+        <div className="mt-4 flex flex-wrap gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+          <span className="rounded-full bg-[var(--surface)] px-3 py-1 shadow-[var(--shadow-1)]">
             <strong className="text-[var(--ink)]">{sorted.length}</strong>{" "}
             {sorted.length === 1 ? "piece" : "pieces"}
           </span>
-          <span className="text-[var(--rule-light)]">|</span>
-          <span>
+          <span className="rounded-full bg-[var(--surface)] px-3 py-1 shadow-[var(--shadow-1)]">
             <strong className="text-[var(--ink)]">{dailyCount}</strong> daily editions
           </span>
-          <span className="text-[var(--rule-light)]">|</span>
-          <span>
+          <span className="rounded-full bg-[var(--surface)] px-3 py-1 shadow-[var(--shadow-1)]">
             <strong className="text-[var(--ink)]">{illustratedCount}</strong> illustrated
           </span>
         </div>
@@ -96,7 +93,7 @@ export default async function OriginalsPage() {
 
       {/* Empty state */}
       {sorted.length === 0 && (
-        <div className="border border-[var(--rule-light)] bg-[var(--paper-dark)]/30 p-8 text-center">
+        <div className="card card-pad py-10 text-center">
           <p className="news-head text-xl text-[var(--ink)]">
             No originals cached yet.
           </p>
@@ -110,7 +107,7 @@ export default async function OriginalsPage() {
       <div className="space-y-12">
         {Array.from(byMonth.entries()).map(([month, items]) => (
           <section key={month}>
-            <div className="mb-4 flex items-baseline justify-between border-b border-[var(--rule-light)] pb-2">
+            <div className="mb-3 flex items-baseline justify-between">
               <h2 className="article-section-head">
                 {month}
               </h2>
@@ -119,17 +116,17 @@ export default async function OriginalsPage() {
               </span>
             </div>
 
-            <ul className="divide-y divide-[var(--rule-light)]">
+            <ul className="space-y-3">
               {items.map((item) => {
                 const { day, month: mo, weekday } = formatDateParts(item.generatedAt);
                 return (
-                  <li key={item.hash}>
+                  <li key={item.hash} className="card lift">
                     <Link
                       href={`/article/${item.hash}`}
-                      className="group flex items-start gap-4 py-4"
+                      className="group flex items-start gap-4 px-4 py-4 @md:px-5"
                     >
                       {/* Compact date stamp */}
-                      <div className="w-14 shrink-0 border-r border-[var(--rule-light)] pr-3 text-right">
+                      <div className="w-14 shrink-0 rounded-xl bg-[var(--paper-tint)] px-2 py-2 text-center">
                         <p className="font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
                           {weekday}
                         </p>
@@ -155,7 +152,7 @@ export default async function OriginalsPage() {
                           </span>
                           {item.hasIllustration && (
                             <>
-                              <span className="text-[var(--rule-light)]">
+                              <span aria-hidden className="text-[var(--ink-faint)]">
                                 &middot;
                               </span>
                               <span className="text-[var(--ink-faint)]">
@@ -165,7 +162,7 @@ export default async function OriginalsPage() {
                           )}
                           {item.editedBy && (
                             <>
-                              <span className="text-[var(--rule-light)]">
+                              <span aria-hidden className="text-[var(--ink-faint)]">
                                 &middot;
                               </span>
                               <span className="text-[var(--ink-faint)]">
@@ -193,7 +190,7 @@ export default async function OriginalsPage() {
                             {item.tags.slice(0, 5).map((tag) => (
                               <span
                                 key={tag}
-                                className="border border-[var(--rule-light)] px-1.5 py-0 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]"
+                                className="rounded-full bg-[var(--paper-tint)] px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]"
                               >
                                 {tag}
                               </span>
@@ -211,7 +208,7 @@ export default async function OriginalsPage() {
       </div>
 
       {/* Colophon */}
-      <footer className="mt-12 border-t-2 border-[var(--rule)] pt-4 pb-8 text-center">
+      <footer className="mt-12 pb-8 text-center">
         <p className="font-mono text-[8px] uppercase tracking-[0.3em] text-[var(--ink-faint)]">
           {BRAND_NAME} &bull; pooter originals &bull; AI-authored, human-reviewed
         </p>

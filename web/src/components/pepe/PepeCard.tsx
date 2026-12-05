@@ -10,7 +10,7 @@ export function PepeCard({ pepe }: { pepe: PepeFeedItem }) {
   const displayName = pepe.asset.replace(/([A-Z])/g, " $1").trim();
 
   return (
-    <article className="group flex flex-col border border-[var(--rule-light)] bg-[var(--paper)] transition-colors hover:border-[var(--rule)]">
+    <article className="card lift group flex flex-col">
       {/* Card image — full color, no grayscale */}
       <Link href={`/pepe/${pepe.asset}`} className="block">
         <div className="relative aspect-square overflow-hidden bg-[var(--paper-dark)]">
@@ -27,22 +27,9 @@ export function PepeCard({ pepe }: { pepe: PepeFeedItem }) {
             </div>
           )}
 
-          {/* Rarity badge */}
-          {pepe.supply > 0 && (
-            <span className={`absolute top-2 left-2 px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase tracking-wider ${
-              rarity === "Legendary"
-                ? "bg-[var(--ink)] text-[var(--paper)]"
-                : rarity === "Rare"
-                  ? "border border-[var(--ink)] bg-[var(--paper)] text-[var(--ink)]"
-                  : "bg-[var(--paper)] text-[var(--ink-faint)] border border-[var(--rule-light)]"
-            }`}>
-              {rarity}
-            </span>
-          )}
-
           {/* Listed price overlay */}
           {pepe.listedPriceEth && (
-            <span className="absolute bottom-2 right-2 bg-[var(--ink)] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[var(--paper)]">
+            <span className="glass absolute bottom-2 right-2 rounded-full px-2 py-0.5 font-mono text-[10px] font-bold text-[var(--ink)]">
               {parseFloat(pepe.listedPriceEth).toFixed(4)} ETH
             </span>
           )}
@@ -50,7 +37,7 @@ export function PepeCard({ pepe }: { pepe: PepeFeedItem }) {
       </Link>
 
       {/* Info */}
-      <div className="flex flex-1 flex-col p-3">
+      <div className="card-pad flex flex-1 flex-col">
         {/* Series/card meta */}
         <div className="mb-1 flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
           <span>Series {pepe.series}</span>
@@ -60,13 +47,18 @@ export function PepeCard({ pepe }: { pepe: PepeFeedItem }) {
             <>
               <span>&middot;</span>
               <span>{pepe.supply} issued</span>
+              {/* Rarity as plain text (no badges) */}
+              <span>&middot;</span>
+              <span className={rarity === "Legendary" ? "font-bold text-[var(--ink)]" : rarity === "Rare" ? "text-[var(--ink-light)]" : ""}>
+                {rarity}
+              </span>
             </>
           )}
         </div>
 
         {/* Name */}
         <Link href={`/pepe/${pepe.asset}`}>
-          <h3 className="font-headline text-sm leading-snug text-[var(--ink)] transition-colors hover:text-[var(--accent-red)] line-clamp-1">
+          <h3 className="line-clamp-1 font-headline text-[16px] leading-snug text-[var(--ink)] hover:underline hover:underline-offset-2">
             {displayName}
           </h3>
         </Link>
@@ -79,7 +71,7 @@ export function PepeCard({ pepe }: { pepe: PepeFeedItem }) {
         )}
 
         {/* Actions */}
-        <div className="mt-auto flex items-center gap-2 border-t border-[var(--rule-light)] pt-2 mt-2">
+        <div className="mt-auto flex items-center gap-2 pt-3">
           {pepe.listedPriceEth && pepe.orderHash ? (
             <BuyButton
               orderHash={pepe.orderHash}

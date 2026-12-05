@@ -68,8 +68,8 @@ export function PromoteButton({ candidate }: PromoteButtonProps) {
   };
 
   return (
-    <div className="border border-[var(--rule)] p-4">
-      <h3 className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--ink)]">
+    <div className="card card-pad">
+      <h3 className="mb-2 news-label text-[17px] leading-tight text-[var(--ink)]">
         Promote to Proposal
       </h3>
 
@@ -96,7 +96,7 @@ export function PromoteButton({ candidate }: PromoteButtonProps) {
             promote it to become an official Nouns DAO proposal.
           </p>
 
-          <div className="mb-3 border border-[var(--rule-light)] p-2 font-mono text-[9px]">
+          <div className="mb-3 p-2 font-mono text-[9px] bg-[var(--paper-tint)] rounded-xl">
             <div className="flex justify-between text-[var(--ink-faint)]">
               <span>Sponsors</span>
               <span className="font-bold text-[var(--ink)]">
@@ -116,7 +116,7 @@ export function PromoteButton({ candidate }: PromoteButtonProps) {
           <button
             onClick={handlePromote}
             disabled={status === "estimating" || status === "promoting"}
-            className="w-full border border-[var(--ink)] bg-[var(--ink)] px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--paper)] transition-colors hover:bg-[var(--paper)] hover:text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full bg-[var(--ink)] px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--paper)] transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-50 rounded-full"
           >
             {status === "estimating"
               ? "Estimating gas..."

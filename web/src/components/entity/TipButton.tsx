@@ -165,10 +165,11 @@ export function TipButton({ entityHash, commentId, recipientAddress }: TipButton
         ref={btnRef}
         onClick={handleToggle}
         disabled={isPending || isConfirming}
-        className="flex items-center gap-1 border border-[var(--rule-light)] px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-faint)] transition-colors hover:border-[var(--rule)] hover:text-[var(--ink)] disabled:opacity-50"
+        aria-label="Tip"
+        className="ctl flex items-center gap-1 px-2.5 py-1 font-mono text-[9px] uppercase tracking-wider text-[var(--ink-light)] disabled:opacity-50"
       >
         {isPending || isConfirming ? (
-          <span className="h-2 w-2 animate-spin border border-[var(--ink)] border-t-transparent" />
+          <span className="h-2 w-2 animate-spin rounded-full border border-[var(--ink)] border-t-transparent" />
         ) : (
           <span>$</span>
         )}
@@ -191,26 +192,22 @@ export function TipButton({ entityHash, commentId, recipientAddress }: TipButton
           {/* Popover */}
           <div
             ref={popRef}
+            className="glass rounded-[var(--radius-card)] p-3"
             style={{
               position: "fixed",
               top: pos.top,
               left: pos.left,
               zIndex: 99999,
               width: POPOVER_W,
-              backgroundColor: "#F5F0E8",
-              border: "2px solid #2A2A2A",
-              padding: "10px",
-              boxShadow: "4px 4px 0 rgba(26,26,26,0.15)",
             }}
           >
             {/* ── Explainer ── */}
-            <div style={{ marginBottom: "8px", borderBottom: "1px solid #C8C0B0", paddingBottom: "8px" }}>
+            <div style={{ marginBottom: "10px" }}>
               <p style={{
                 margin: 0,
-                fontFamily: "'Libre Baskerville', Georgia, serif",
-                fontSize: "11px",
+                fontSize: "12px",
                 lineHeight: "1.5",
-                color: "#4A4A4A",
+                color: "var(--ink-light)",
               }}>
                 {isDirectRecipient
                   ? "Send ETH directly to this address on Base."
@@ -224,7 +221,7 @@ export function TipButton({ entityHash, commentId, recipientAddress }: TipButton
                 fontSize: "8px",
                 textTransform: "uppercase",
                 letterSpacing: "0.08em",
-                color: "#8A8A8A",
+                color: "var(--ink-faint)",
               }}>
                 Base L2 &bull; gas costs ~$0.01
               </p>
@@ -238,7 +235,7 @@ export function TipButton({ entityHash, commentId, recipientAddress }: TipButton
                 fontSize: "8px",
                 textTransform: "uppercase",
                 letterSpacing: "0.1em",
-                color: "#8A8A8A",
+                color: "var(--ink-faint)",
               }}
             >
               Select amount (ETH)
@@ -248,24 +245,7 @@ export function TipButton({ entityHash, commentId, recipientAddress }: TipButton
                 <button
                   key={tip.value}
                   onClick={() => void handleTip(tip.value)}
-                  style={{
-                    border: "1px solid #C8C0B0",
-                    background: "#F5F0E8",
-                    padding: "6px 8px",
-                    fontFamily: "monospace",
-                    fontSize: "11px",
-                    color: "#1A1A1A",
-                    cursor: "pointer",
-                    transition: "all 0.15s",
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.background = "#1A1A1A";
-                    e.currentTarget.style.color = "#F5F0E8";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = "#F5F0E8";
-                    e.currentTarget.style.color = "#1A1A1A";
-                  }}
+                  className="ctl px-2 py-1.5 font-mono text-[11px]"
                 >
                   {tip.label}
                 </button>

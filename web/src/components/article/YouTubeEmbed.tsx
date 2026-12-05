@@ -38,9 +38,9 @@ export function YouTubeEmbed({ videoId, title, caption }: YouTubeEmbedProps) {
   );
 
   return (
-    <figure className="my-6">
+    <figure>
       <div
-        className="relative w-full overflow-hidden border border-[var(--rule-light)] bg-black"
+        className="relative w-full overflow-hidden rounded-xl bg-black"
         style={{ paddingBottom: "56.25%" }}
       >
         <iframe

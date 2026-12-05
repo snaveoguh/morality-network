@@ -36,40 +36,40 @@ export default async function FundingPage() {
   const isEmpty = recentDonations.length === 0 && partyTotals.length === 0;
 
   return (
-    <section className="mx-auto max-w-4xl py-8">
+    <section className="mx-auto max-w-4xl py-6">
       {/* ── Header ────────────────────────────────────────────────────────── */}
-      <header className="mb-8 border-b-2 border-[var(--rule)] pb-6">
-        <div className="mb-3 flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.25em] text-[var(--ink-faint)]">
+      <header className="mb-5">
+        <div className="mb-2 flex flex-wrap items-center gap-2 text-[13px] text-[var(--ink-faint)]">
           <Link
             href="/ledger"
             className="transition-colors hover:text-[var(--ink)]"
           >
             &larr; The Ledger
           </Link>
-          <span className="text-[var(--rule-light)]">|</span>
+          <span aria-hidden>&middot;</span>
           <span>Party Funding</span>
         </div>
-        <h1 className="font-headline text-4xl text-[var(--ink)] md:text-5xl">
+        <h1 className="news-label text-[30px] leading-tight text-[var(--ink)] sm:text-[40px]">
           Who Funds the Parties
         </h1>
-        <p className="mt-3 max-w-2xl font-body-serif text-base leading-relaxed text-[var(--ink-light)]">
+        <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-[var(--ink-light)]">
           Donations as recorded in the Electoral Commission register. Every row
           links to its register entry. Absence of a party means no recorded
           donations in the window — nothing more.
         </p>
-        <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
-          Window: {formatDate(windowFrom)} — {formatDate(windowTo)} &bull;
+        <p className="mt-2 text-[12px] text-[var(--ink-faint)]">
+          Window: {formatDate(windowFrom)} — {formatDate(windowTo)} &middot;
           Source: Electoral Commission donations register
         </p>
       </header>
 
       {isEmpty ? (
         /* ── Empty state (registry downtime) ─────────────────────────────── */
-        <div className="py-12 text-center">
-          <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[var(--ink-faint)]">
+        <div className="card card-pad py-12 text-center">
+          <p className="news-label text-xl text-[var(--ink)]">
             Register data temporarily unavailable
           </p>
-          <p className="mt-2 font-body-serif text-sm text-[var(--ink-light)]">
+          <p className="mt-2 text-sm text-[var(--ink-light)]">
             The Electoral Commission register could not be reached. No data is
             inferred. Check back shortly.
           </p>
@@ -78,7 +78,7 @@ export default async function FundingPage() {
               href="https://search.electoralcommission.org.uk/English/Donations"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-faint)] underline hover:text-[var(--ink)]"
+              className="ctl inline-block px-4 py-2 text-[13px] text-[var(--ink-light)]"
             >
               Electoral Commission register &rarr;
             </a>
@@ -88,97 +88,101 @@ export default async function FundingPage() {
         <>
           {/* ── Per-party 12-month totals ─────────────────────────────────── */}
           {partyTotals.length > 0 && (
-            <div className="mb-12">
-              <h2 className="mb-4 font-mono text-[10px] uppercase tracking-[0.25em] text-[var(--ink-faint)]">
+            <div className="card mb-4 overflow-x-auto">
+              <h2 className="news-label px-4 pt-4 text-[20px] text-[var(--ink)] @lg:px-5">
                 12-Month Totals by Party
               </h2>
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr className="border-b border-[var(--rule)]">
-                    <th className="py-2 text-left font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+              <table className="mt-2 w-full border-collapse text-sm">
+                <thead className="text-[12px] text-[var(--ink-faint)]">
+                  <tr>
+                    <th scope="col" className="px-4 py-2 text-left font-medium @lg:pl-5">
                       Party
                     </th>
-                    <th className="py-2 text-right font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+                    <th scope="col" className="px-2 py-2 text-right font-medium">
                       Total Received
                     </th>
-                    <th className="py-2 text-right font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+                    <th scope="col" className="px-4 py-2 text-right font-medium @lg:pr-5">
                       Donations
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--rule-light)]">
+                <tbody>
                   {partyTotals.map((row) => (
-                    <tr key={row.party} className="group">
-                      <td className="py-3 font-body-serif text-sm text-[var(--ink)]">
+                    <tr key={row.party} className="transition-colors hover:bg-[var(--paper-tint)]">
+                      <td className="px-4 py-2.5 text-[var(--ink)] @lg:pl-5">
                         {row.party}
                       </td>
-                      <td className="py-3 text-right font-mono text-sm tabular-nums text-[var(--ink)]">
+                      <td className="px-2 py-2.5 text-right font-mono tabular-nums text-[var(--ink)]">
                         {formatGbp(row.total)}
                       </td>
-                      <td className="py-3 text-right font-mono text-[10px] tabular-nums text-[var(--ink-faint)]">
+                      <td className="px-4 py-2.5 text-right font-mono text-[12px] tabular-nums text-[var(--ink-faint)] @lg:pr-5">
                         {row.count}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              <div className="h-3" />
             </div>
           )}
 
           {/* ── Recent donations list ─────────────────────────────────────── */}
           {recentDonations.length > 0 && (
-            <div>
-              <h2 className="mb-4 font-mono text-[10px] uppercase tracking-[0.25em] text-[var(--ink-faint)]">
+            <div className="card card-pad">
+              <h2 className="news-label mb-2 text-[20px] text-[var(--ink)]">
                 Recent Donations
               </h2>
-              <ul className="divide-y divide-[var(--rule-light)]">
+              <ul>
                 {recentDonations.map((edge) => (
-                  <li key={edge.registryRef} className="py-4">
+                  <li
+                    key={edge.registryRef}
+                    className="-mx-3 rounded-xl px-3 py-3 transition-colors hover:bg-[var(--paper-tint)]"
+                  >
                     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                       {/* Donor */}
                       <div className="min-w-0 flex-1">
-                        <span className="font-body-serif text-sm text-[var(--ink)]">
+                        <span className="text-[15px] font-medium text-[var(--ink)]">
                           {edge.from.name}
                         </span>
-                        <span className="ml-2 font-mono text-[9px] uppercase tracking-[0.15em] text-[var(--ink-faint)]">
+                        <span className="ml-2 text-[12px] text-[var(--ink-faint)]">
                           {edge.from.role}
                         </span>
                       </div>
                       {/* Amount */}
-                      <span className="shrink-0 font-mono text-sm font-bold tabular-nums text-[var(--ink)]">
+                      <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-[var(--ink)]">
                         {edge.amountGbp !== undefined
                           ? formatGbp(edge.amountGbp)
                           : "not stated in register"}
                       </span>
                     </div>
 
-                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px]">
                       {/* Party */}
-                      <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-light)]">
+                      <span className="text-[var(--ink-light)]">
                         {edge.to.name}
                       </span>
-                      <span className="text-[var(--rule-light)]">&middot;</span>
+                      <span aria-hidden className="text-[var(--ink-faint)]">&middot;</span>
                       {/* Date */}
-                      <span className="font-mono text-[9px] text-[var(--ink-faint)]">
+                      <span className="text-[var(--ink-faint)]">
                         {formatDate(edge.date)}
                       </span>
                       {edge.description && (
                         <>
-                          <span className="text-[var(--rule-light)]">
+                          <span aria-hidden className="text-[var(--ink-faint)]">
                             &middot;
                           </span>
-                          <span className="font-mono text-[9px] text-[var(--ink-faint)]">
+                          <span className="text-[var(--ink-faint)]">
                             {edge.description}
                           </span>
                         </>
                       )}
-                      <span className="text-[var(--rule-light)]">&middot;</span>
+                      <span aria-hidden className="text-[var(--ink-faint)]">&middot;</span>
                       {/* Register link */}
                       <a
                         href={edge.sourceUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--ink-faint)] underline transition-colors hover:text-[var(--ink)]"
+                        className="text-[var(--ink-light)] underline underline-offset-2 transition-colors hover:text-[var(--ink)]"
                       >
                         Source: Register ({edge.registryRef})
                       </a>
@@ -192,10 +196,10 @@ export default async function FundingPage() {
       )}
 
       {/* ── Footer colophon ───────────────────────────────────────────────── */}
-      <footer className="mt-12 border-t-2 border-[var(--rule)] pt-4 pb-8 text-center">
-        <p className="font-mono text-[8px] uppercase tracking-[0.3em] text-[var(--ink-faint)]">
-          {BRAND_NAME} &bull; the claim ledger &bull; data as recorded in the
-          electoral commission register &bull; no inference
+      <footer className="mt-10 pb-8 text-center">
+        <p className="text-[12px] text-[var(--ink-faint)]">
+          {BRAND_NAME} &middot; the claim ledger &middot; data as recorded in the
+          electoral commission register &middot; no inference
         </p>
       </footer>
     </section>
