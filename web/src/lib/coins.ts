@@ -81,3 +81,53 @@ export async function getCoins(): Promise<CoinsPayload> {
 
   return { coins, global, updatedAt: new Date().toISOString() };
 }
+
+export interface TrendingCoin {
+  id: string;
+  name: string;
+  symbol: string;
+  image: string;
+  rank: number | null;
+  price: number | null;
+  change24h: number | null;
+}
+
+/** CoinGecko's trending list (most searched in the last 24h). Cached 10 min. */
+export async function getTrendingCoins(limit = 8): Promise<TrendingCoin[]> {
+  try {
+    const res = await fetch(`${CG}/search/trending`, {
+      next: { revalidate: 600 },
+      headers: { accept: "application/json" },
+      signal: AbortSignal.timeout(6_000),
+    });
+    if (!res.ok) return [];
+    const body = (await res.json()) as {
+      coins?: Array<{
+        item: {
+          id: string;
+          name: string;
+          symbol: string;
+          small?: string;
+          thumb?: string;
+          market_cap_rank?: number | null;
+          data?: { price?: number | string; price_change_percentage_24h?: { usd?: number } };
+        };
+      }>;
+    };
+    return (body.coins ?? []).slice(0, limit).map(({ item }) => {
+      const price = Number(item.data?.price);
+      const change = item.data?.price_change_percentage_24h?.usd;
+      return {
+        id: item.id,
+        name: item.name,
+        symbol: item.symbol.toUpperCase(),
+        image: item.small ?? item.thumb ?? "",
+        rank: item.market_cap_rank ?? null,
+        price: Number.isFinite(price) ? price : null,
+        change24h: typeof change === "number" && Number.isFinite(change) ? change : null,
+      };
+    });
+  } catch {
+    return [];
+  }
+}

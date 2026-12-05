@@ -13,6 +13,7 @@ import { AsyncSignals, SignalsSkeleton } from "@/components/feed/AsyncSignals";
 import { AsyncCommentary, CommentarySkeleton } from "@/components/feed/AsyncCommentary";
 import { AsyncDayBrief } from "@/components/brief/AsyncDayBrief";
 import { DayBriefSkeleton } from "@/components/brief/DayBrief";
+import { TrendingCoins, TrendingCoinsSkeleton } from "@/components/coins/TrendingCoins";
 import { getDailyEditionHash } from "@/lib/daily-edition";
 import { getArchivedEditorial, getRecentPooterOriginals } from "@/lib/editorial-archive";
 import { SITE_URL, withBrand } from "@/lib/brand";
@@ -142,6 +143,9 @@ export default function FeedPage() {
       </Suspense>
       <Suspense fallback={<RecordBandSkeleton />}>
         <RecordBand />
+      </Suspense>
+      <Suspense fallback={<TrendingCoinsSkeleton />}>
+        <TrendingCoins />
       </Suspense>
       <FrontGrid>
         <Suspense fallback={<FeedSkeleton />}>
