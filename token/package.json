@@ -9,8 +9,9 @@
     "trade": "node scripts/03-simulate-trades.mjs",
     "harvest": "node scripts/04-harvest-fees.mjs",
     "claims": "node scripts/05-build-claim-tree.mjs",
-    "payouts": "node scripts/06-payout-batch.mjs",
+    "payouts": "node scripts/06-weekly-rewards.mjs",
     "subscription": "node scripts/07-check-subscription.mjs",
+    "zec-batch": "node scripts/08-monthly-zec.mjs",
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {

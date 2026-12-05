@@ -24,18 +24,38 @@
     {
       "accountId": "a3",
       "action": "verdict_review_confirmed",
+      "checked": true
+    },
+    {
+      "accountId": "a4",
+      "action": "verdict_review_confirmed",
       "checked": false
     }
   ],
   "accounts": {
     "a1": {
-      "zecAddress": "utest1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+      "subscribed": true,
+      "paidWeeks": 10,
+      "payoutAsset": "MO",
+      "solanaAddress": "7am5TT2vzyAzs8LCeGnSSaefDsUZ1Qru3UdWTW837K6J"
     },
     "a2": {
+      "subscribed": true,
+      "paidWeeks": 2,
+      "payoutAsset": "ZEC",
       "zecAddress": "utest1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
     },
     "a3": {
-      "zecAddress": "utest1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+      "subscribed": false,
+      "paidWeeks": 0,
+      "payoutAsset": "MO",
+      "solanaAddress": "8uXdKm5YJnJzd8JuXV3Sb8sH7A8pkGh6qTYRcyEi1dM8"
+    },
+    "a4": {
+      "subscribed": true,
+      "paidWeeks": 20,
+      "payoutAsset": "MO",
+      "solanaAddress": "54TCr9yYXVjR3hHwQebUYjH5yfURKgVrQsFRhTybZc5P"
     }
   }
 }

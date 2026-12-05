@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Keypair } from "@solana/web3.js";
 import { fromUnits, grossForNet, netOfFee, splitAmount, toUnits, transferFee } from "../lib/fees.mjs";
 import { buildClaimTree, verifyClaim } from "../lib/merkle.mjs";
-import { RULES, buildPayoutBatch, scoreWeek, zecAddressKind } from "../lib/rewards.mjs";
+import { RULES, applyAuditFailure, runWeek, scoreWeek, sybilMargin, zecAddressKind, zecBatch } from "../lib/rewards.mjs";
 import { assertTestChain, chunk, sendBatch, toSendManyAmounts } from "../lib/zcash-rpc.mjs";
 import { checkSubscriptionPayment } from "../lib/subscription.mjs";
 import { cluster } from "../lib/config.mjs";
@@ -12,6 +12,7 @@ const MAX = 1_000_000n * 10n ** 9n;
 
 test("transfer fee rounds up and is capped, like Token-2022", () => {
   assert.equal(transferFee(100n, 300, MAX), 3n);
+  assert.equal(transferFee(100n, 200, MAX), 2n);
   assert.equal(transferFee(1n, 300, MAX), 1n); // ceil
   assert.equal(transferFee(0n, 300, MAX), 0n);
   assert.equal(transferFee(10n ** 30n, 300, MAX), MAX);
@@ -65,39 +66,110 @@ test("ZEC address format check", () => {
   assert.equal(zecAddressKind("0xabc"), null);
 });
 
-test("scoring: only checked, published actions; rating and weekly caps", () => {
-  const ev = [
-    { accountId: "a", action: "verdict_review_confirmed", checked: true },
-    { accountId: "a", action: "verdict_review_confirmed", checked: false },
-    { accountId: "a", action: "made_up_action", checked: true },
-    ...Array.from({ length: 50 }, () => ({ accountId: "b", action: "source_rating", checked: true })),
-    ...Array.from({ length: 30 }, () => ({ accountId: "c", action: "correction_flag_matched", checked: true })),
-  ];
-  const s = scoreWeek(ev);
-  assert.equal(s.get("a").points, 10);
-  assert.equal(s.get("b").points, RULES.sourceRatingWeeklyCap);
-  assert.equal(s.get("c").points, RULES.weeklyPointCap);
+const MOU = 10n ** 9n;
+const sol = () => Keypair.generate().publicKey.toBase58();
+const acct = (o = {}) => ({ subscribed: true, paidWeeks: 20, payoutAsset: "MO", solanaAddress: sol(), ...o });
+const reviews = (id, n) => Array.from({ length: n }, () => ({ accountId: id, action: "verdict_review_confirmed", checked: true }));
+
+test("sybil margin: a new account can't earn back its subscription", () => {
+  assert.ok(sybilMargin() > 0n);
+  // and an established worker can
+  assert.ok((BigInt(RULES.weeklyPointCap.established) * RULES.moPerPoint * 433n) / 100n > RULES.subscriptionPerMonth);
 });
 
-test("payout batch: pro-rata by points, never by MO, sybils held, per-person cap", () => {
-  const events = [];
-  const accounts = new Map();
-  for (let i = 0; i < 20; i++) {
-    events.push({ accountId: `p${i}`, action: "verdict_review_confirmed", checked: true });
-    accounts.set(`p${i}`, { zecAddress: U(i), moBalance: i * 1e9 }); // moBalance must be ignored
+test("scoring: published checked tasks only; rating cap; tenure caps", () => {
+  const accounts = new Map([["old", { paidWeeks: 20 }], ["new", { paidWeeks: 1 }]]);
+  const ev = [
+    { accountId: "a", action: "verdict_review_confirmed", checked: false },
+    { accountId: "a", action: "made_up", checked: true },
+    ...Array.from({ length: 50 }, () => ({ accountId: "b", action: "source_rating", checked: true })),
+    ...reviews("old", 30),
+    ...reviews("new", 30),
+  ];
+  const s = scoreWeek(ev, accounts);
+  assert.equal(s.get("a")?.points ?? 0, 0);
+  assert.equal(s.get("b").points, RULES.sourceRatingWeeklyCap);
+  assert.equal(s.get("old").points, RULES.weeklyPointCap.established);
+  assert.equal(s.get("new").points, RULES.weeklyPointCap.new);
+});
+
+test("runWeek: fixed rate, subscribers only, MO balance ignored, ZEC queued", () => {
+  const accounts = new Map([
+    ["a", acct({ moBalance: 1e15 })],
+    ["b", acct({ moBalance: 0 })],
+    ["z", acct({ payoutAsset: "ZEC", zecAddress: U(1) })],
+    ["free", acct({ subscribed: false })],
+  ]);
+  const events = [...reviews("a", 5), ...reviews("b", 5), ...reviews("z", 5), ...reviews("free", 5)];
+  const r = runWeek({ events, accounts, pool: 1_000_000n * MOU, weekNo: 1 });
+  const by = Object.fromEntries(r.lines.map((l) => [l.accountId, l]));
+  // 50 points × 1 MO; 20% of review pay to bond → 40 paid, 10 bonded.
+  assert.equal(by.a.paid, 40n * MOU);
+  assert.equal(by.a.toBond, 10n * MOU);
+  assert.equal(by.a.paid, by.b.paid);
+  assert.equal(by.z.asset, "ZEC");
+  assert.equal(r.ledger.z.zecQueued, 40n * MOU);
+  assert.equal(by.free, undefined);
+  assert.ok(r.held.some((h) => h.accountId === "free"));
+});
+
+test("runWeek: over budget → same fraction for everyone, rest carried, nothing forfeited", () => {
+  const accounts = new Map(Array.from({ length: 4 }, (_, i) => [`p${i}`, acct()]));
+  const events = [0, 1, 2, 3].flatMap((i) => reviews(`p${i}`, 20)); // 200 pts each = 800 MO owed
+  const pool = 400n * MOU;
+  const r = runWeek({ events, accounts, pool, weekNo: 1 });
+  for (const l of r.lines) {
+    assert.equal(l.paid + l.toBond, 100n * MOU);
+    assert.equal(l.carried, 100n * MOU);
   }
-  accounts.set("p18", { zecAddress: U(0) }); // shares p0's address
-  accounts.set("p19", { zecAddress: "" });
-  const pool = 100_000_000n; // 1 ZEC
-  const b = buildPayoutBatch({ events, accounts, poolZat: pool });
-  assert.equal(b.pay.length, 17);
-  assert.deepEqual(new Set(b.held.map((h) => h.accountId)), new Set(["p0", "p18", "p19"]));
-  // Equal points → equal pay, regardless of moBalance.
-  assert.equal(new Set(b.pay.map((p) => p.zat)).size, 1);
-  assert.equal(b.paidZat + b.leftoverZat, pool);
-  // Capped at 10% of the pool when few people take part.
-  const solo = buildPayoutBatch({ events: events.slice(1, 2), accounts, poolZat: pool });
-  assert.equal(solo.pay[0].zat, pool / 10n);
+  assert.equal(r.totals.poolAfter, 0n);
+  assert.equal(r.pauseNext, true);
+  // Next week, paused: no new points, carried debt still paid when the pool refills.
+  const r2 = runWeek({ events, accounts, ledger: r.ledger, pool: 10_000n * MOU, weekNo: 2, paused: true });
+  assert.equal(r2.totals.earned, 0n);
+  assert.equal(r2.totals.carried, 0n);
+});
+
+test("runWeek: weekly issuance cap binds", () => {
+  const accounts = new Map(Array.from({ length: 200 }, (_, i) => [`p${i}`, acct()]));
+  const events = [...accounts.keys()].flatMap((id) => reviews(id, 20)); // 200 × 200 MO = 40k owed
+  const r = runWeek({ events, accounts, pool: 10n ** 9n * MOU, weekNo: 1 });
+  assert.ok(r.totals.poolBefore - r.totals.poolAfter <= RULES.weeklyIssuanceCap);
+});
+
+test("bond: grows to target, released after a clean run; audit failure takes bond then offsets", () => {
+  const accounts = new Map([["a", acct()]]);
+  let ledger = {};
+  for (let w = 1; w <= 3; w++) {
+    ledger = runWeek({ events: reviews("a", 20), accounts, ledger, pool: 10n ** 6n * MOU, weekNo: w }).ledger;
+  }
+  assert.equal(ledger.a.bond, RULES.bond.target); // 40 + 40 + 20 (capped)
+  const fail = applyAuditFailure(ledger.a, 150n * MOU, 3);
+  assert.equal(fail.fromBond, 100n * MOU);
+  assert.equal(fail.offset, 50n * MOU);
+  assert.equal(fail.entry.carried, -50n * MOU); // debt against future pay
+  const clean = { a: { carried: 0n, bond: 100n * MOU, bondSinceWeek: 1, zecQueued: 0n } };
+  const r = runWeek({ events: [], accounts, ledger: clean, pool: 10n ** 6n * MOU, weekNo: 1 + RULES.bond.releaseWeeks });
+  assert.deepEqual(r.released, [{ accountId: "a", amount: 100n * MOU }]);
+  assert.equal(r.ledger.a.carried, 100n * MOU);
+});
+
+test("shared payout address is held, invalid address carries forward", () => {
+  const shared = sol();
+  const accounts = new Map([
+    ["a", acct({ solanaAddress: shared })],
+    ["b", acct({ solanaAddress: shared })],
+    ["c", acct({ solanaAddress: "nope" })],
+  ]);
+  const r = runWeek({ events: [...reviews("a", 1), ...reviews("b", 1), ...reviews("c", 1)], accounts, pool: 10n ** 6n * MOU, weekNo: 1 });
+  assert.equal(r.lines.length, 0);
+  assert.equal(r.ledger.c.carried, 10n * MOU);
+});
+
+test("monthly ZEC batch converts the queue at one rate", () => {
+  const accounts = new Map([["z", { zecAddress: U(1) }], ["bad", { zecAddress: "x" }]]);
+  const pay = zecBatch({ z: { zecQueued: "40000000000" }, bad: { zecQueued: "5" } }, accounts, 2_500n); // 2500 zat per MO
+  assert.deepEqual(pay.map((p) => [p.accountId, p.zat]), [["z", 100_000n]]);
 });
 
 test("zcash rpc: refuses mainnet, sends in chunks, reports txids", async () => {

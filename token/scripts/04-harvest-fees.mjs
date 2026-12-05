@@ -1,10 +1,11 @@
-// 04. The keeper: collect withheld MO fees, swap to ZEC, split, publish the batch.
+// 04. The keeper's weekly harvest: collect withheld MO fees and split them. No swap.
 //
 //     1. Find every MO token account with a withheld fee.
 //     2. withdrawWithheldTokensFromAccounts → treasury MO account (20 accounts per tx).
-//     3. Swap MO → ZEC. DEVNET STUB: no pool exists, so the treasury mints stand-in ZEC at
-//        MO_ZEC_STUB_PRICE (ZEC per MO). On mainnet this is one swap in the MO/ZEC pool.
-//     4. Split the ZEC (MO.split) and write out/harvest-<time>.json, the public record.
+//        Mainnet: the withdraw authority is the Squads vault, so this is one multisig approval a week.
+//     3. Split by MO.split. The rewards share is added to the rewards pool in the ledger;
+//        rewards are paid in MO from it (scripts/06). No MO is sold here.
+//     4. Write out/harvest-<time>.json: the "fees in" half of the weekly reconciliation.
 //
 //     npm run harvest
 
@@ -13,18 +14,17 @@ import {
   TOKEN_2022_PROGRAM_ID,
   getAssociatedTokenAddressSync,
   getTransferFeeAmount,
-  mintTo,
   unpackAccount,
   withdrawWithheldTokensFromAccounts,
 } from "@solana/spl-token";
-import { MO, ZEC_DECIMALS, connect, ensureSol, fmt, keypair, readState, writeOut } from "../lib/config.mjs";
-import { fromUnits, splitAmount, toUnits } from "../lib/fees.mjs";
+import { MO, connect, ensureSol, keypair, readLedger, readState, writeLedger, writeOut } from "../lib/config.mjs";
+import { fromUnits, splitAmount } from "../lib/fees.mjs";
 
 const conn = connect();
 const treasury = keypair("treasury");
 await ensureSol(conn, treasury.publicKey);
 const state = readState();
-if (!state.moMint || !state.zecMint) throw new Error("Run `npm run mint` and `npm run zec` first.");
+if (!state.moMint) throw new Error("Run `npm run mint` first.");
 const mint = new PublicKey(state.moMint);
 const treasuryMo = getAssociatedTokenAddressSync(mint, treasury.publicKey, false, TOKEN_2022_PROGRAM_ID);
 
@@ -56,29 +56,26 @@ for (let i = 0; i < withheld.length; i += 20) {
   const batch = withheld.slice(i, i + 20).map((a) => a.pubkey);
   withdrawTxs.push(await withdrawWithheldTokensFromAccounts(conn, treasury, mint, treasuryMo, treasury, [], batch, {}, TOKEN_2022_PROGRAM_ID));
 }
-console.log(`Harvested ${fmt(harvested, MO.decimals)} MO from ${withheld.length} accounts`);
 
-// 3. Devnet stub swap.
-const price = process.env.MO_ZEC_STUB_PRICE ?? "0.0001"; // ZEC per MO [PLACEHOLDER]
-const priceUnits = toUnits(price, 12); // 12 dp of precision for the rate
-const zecOut = (harvested * priceUnits * 10n ** BigInt(ZEC_DECIMALS)) / (10n ** BigInt(MO.decimals) * 10n ** 12n);
-const zecAta = new PublicKey(state.treasuryZecAccount);
-const swapTx = await mintTo(conn, treasury, new PublicKey(state.zecMint), zecAta, treasury, zecOut);
+// 3. Split; the rewards share joins the pool.
+const parts = splitAmount(harvested, MO.split);
+const ledger = readLedger();
+ledger.pool = (BigInt(ledger.pool) + parts.rewards).toString();
+writeLedger(ledger);
 
-// 4. Split and publish.
-const parts = splitAmount(zecOut, MO.split);
+// 4. Publish.
 const record = {
   kind: "mo-fee-harvest",
   cluster: state.cluster,
   at: new Date().toISOString(),
   moMint: mint.toBase58(),
+  feeBps: MO.feeBps,
   harvestedMo: fromUnits(harvested, MO.decimals),
   accounts: withheld.length,
   withdrawTxs,
-  swap: { stub: true, price: `${price} ZEC/MO`, zecOut: fromUnits(zecOut, ZEC_DECIMALS), tx: swapTx },
-  split: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, fromUnits(v, ZEC_DECIMALS)])),
+  split: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, fromUnits(v, MO.decimals)])),
   splitBps: MO.split,
-  note: "Rewards share funds `npm run payouts`; it is paid in native shielded ZEC, not on Solana.",
+  rewardsPoolAfterMo: fromUnits(BigInt(ledger.pool), MO.decimals),
 };
 const file = writeOut(`harvest-${record.at.replace(/[:.]/g, "-")}.json`, record);
-console.log(record.split, `\nPublished ${file}`);
+console.log(`Harvested ${record.harvestedMo} MO from ${withheld.length} accounts`, record.split, `\nPublished ${file}`);
