@@ -45,9 +45,9 @@ export default async function MarketsPage() {
       )}
 
       {/* Liquidation map: estimated from Hyperliquid open interest */}
-      <section className="card card-pad">
+      <div className="@container">
         <LiquidationMap snapshot={liquidationMaps} />
-      </section>
+      </div>
 
       {/* Hyperstructure flywheel: agent profit vs inference burn */}
       <section className="card card-pad">
