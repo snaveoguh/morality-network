@@ -27,6 +27,8 @@ import { sameUnderlying } from "./engine-symbol";
 import { createTradeDecision, closeTradeDecisionByCloid, newCloid } from "../db/trade-decisions";
 import type { ScalperConfig, ScalpSignal, ScalpPosition, TraderExecutionConfig, EntryRationale } from "./types";
 import { PositionStore } from "./position-store";
+import { getRunnerConfig } from "./config";
+import { isRunnerReserved, primeRunnerReservations } from "./runner";
 
 const BUFFER_SIZE = 60; // 1 hour of 1m candles
 
@@ -412,10 +414,16 @@ export class ScalperManager {
     try {
       const livePositions = await fetchHyperliquidLivePositions(this.traderConfig, walletAddress);
       const watchedMarkets = new Set(this.scalperConfig.markets.map((m) => m.toUpperCase()));
+      // A live BTC runner owns its coin: load its reservations before adopting.
+      await primeRunnerReservations(getRunnerConfig()).catch(() => undefined);
 
       for (const pos of livePositions) {
         const symbol = pos.symbol.toUpperCase();
         if (!watchedMarkets.has(symbol)) continue;
+        if (isRunnerReserved(symbol)) {
+          log(`SKIP adopting ${symbol}: held by the BTC runner`);
+          continue;
+        }
 
         // Adopt this position as a scalp with conservative SL/TP
         const direction: "long" | "short" = pos.isShort ? "short" : "long";
@@ -480,6 +488,9 @@ export class ScalperManager {
     for (const scalp of this.openScalps.values()) {
       if (scalp.symbol === market && scalp.status === "open") return;
     }
+
+    // HL nets per coin: never scalp a coin a live BTC runner holds.
+    if (isRunnerReserved(market)) return;
 
     // ── Cross-system awareness: check if trader engine has a position on this market ──
     if (this.store) {

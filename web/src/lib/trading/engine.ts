@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { formatUnits, type Address, type Hash } from "viem";
 import { ERC20_TRADE_ABI } from "./abi";
 import { createTraderClients } from "./clients";
-import { getParallelBaseConfig, getTraderConfig } from "./config";
+import { getParallelBaseConfig, getRunnerConfig, getTraderConfig } from "./config";
 import type { HyperliquidMarketSnapshot } from "./hyperliquid";
 import {
   builderDexOfSymbol,
@@ -26,6 +26,8 @@ import { checkMoralGate, checkCircuitBreaker, logMoralGateDecision } from "./mor
 import { AGENT_VAULT_ABI, AGENT_VAULT_ADDRESS } from "../contracts";
 import { computeKelly, consecutiveLosses } from "./kelly";
 import { genericOrderLeverage } from "./leverage";
+import { isRunnerManaged, isRunnerReserved, type TrendRunner } from "./runner";
+import { createTrendRunner } from "./runner-hl";
 import { gatedSymbols, positionsToJournal } from "./trade-journal";
 import { fetchTechnicalSignal } from "./technical";
 import { detectPatterns } from "./pattern-detector";
@@ -139,7 +141,8 @@ function dexScreenerChainForVenue(
   return venue === "ethereum-spot" ? "ethereum" : "base";
 }
 
-class TraderEngine {
+/** Exported for tests; use getTraderEngine() in app code. */
+export class TraderEngine {
   private readonly config: TraderExecutionConfig;
   private readonly store: PositionStore;
   private readonly clients: ReturnType<typeof createTraderClients>;
@@ -152,12 +155,40 @@ class TraderEngine {
   // HL snapshot without a confirming close fill. Guards against transient API
   // gaps fabricating "disappeared" closes.
   private disappearMisses = new Map<string, { count: number; firstAt: number }>();
+  /** BTC runner (docs/TRADER_RUNNER.md) — primary HL engine only, null when off. */
+  private readonly runner: TrendRunner | null;
 
-  constructor(config: TraderExecutionConfig) {
+  constructor(config: TraderExecutionConfig, options: { primary?: boolean } = {}) {
     this.config = config;
     this.clients = createTraderClients(config);
     this.store = new PositionStore(config.positionStorePath);
-    this.initPromise = this.store.load();
+    const runnerConfig = getRunnerConfig();
+    this.runner =
+      options.primary && runnerConfig.enabled && config.executionVenue === "hyperliquid-perp"
+        ? createTrendRunner(config, runnerConfig, resolveHyperliquidAccountAddress(config, this.clients.address))
+        : null;
+    // Runner state must be loaded before the first HL snapshot sync, so a live
+    // runner coin is reserved before the engine could adopt it.
+    const runner = this.runner;
+    this.initPromise = this.store.load().then(async () => {
+      if (!runner) return;
+      try {
+        await runner.init();
+      } catch (err) {
+        console.error(`[trader] runner init failed (non-fatal): ${err instanceof Error ? err.message : err}`);
+      }
+    });
+  }
+
+  /** Runner step: isolated so it can never break the normal cycle. */
+  private async runTrendRunnerStep(report: TraderCycleReport, liveReady: boolean): Promise<void> {
+    if (!this.runner) return;
+    try {
+      report.runner = await this.runner.runCycle({ liveReady });
+      for (const e of report.runner.errors) report.errors.push(`runner:${e}`);
+    } catch (err) {
+      report.errors.push(`runner:${err instanceof Error ? err.message : String(err)}`);
+    }
   }
 
   async runCycle(): Promise<TraderCycleReport> {
@@ -179,6 +210,10 @@ class TraderEngine {
 
     const readiness = await this.getReadiness();
     report.readiness = readiness;
+
+    // BTC runner first, so a coin it opens this cycle is already reserved
+    // when the normal engine looks at entries.
+    await this.runTrendRunnerStep(report, readiness.liveReady);
     if (!this.config.dryRun && !readiness.liveReady) {
       report.errors.push(`live-gate:${readiness.reasons.join(",")}`);
       report.finishedAt = Date.now();
@@ -326,6 +361,8 @@ class TraderEngine {
     const positions: Position[] = [];
 
     for (const live of livePositions) {
+      // A live runner owns this coin's HL position: never adopt it.
+      if (isRunnerReserved(live.symbol)) continue;
       const id = `hl:${live.symbol}:${live.marketId ?? "unknown"}`;
       liveIds.add(id);
 
@@ -394,7 +431,9 @@ class TraderEngine {
     // Build a set of live market symbols so UUID-based positions that match a live
     // hl: position aren't falsely closed as "manual".
     const liveSymbols = new Set(livePositions.map((lp) => lp.symbol.toUpperCase()));
-    const storeOpen = this.store.getOpen().filter((p) => p.venue === "hyperliquid-perp");
+    const storeOpen = this.store
+      .getOpen()
+      .filter((p) => p.venue === "hyperliquid-perp" && !isRunnerManaged(p));
     for (const stored of storeOpen) {
       if (liveIds.has(stored.id)) {
         this.disappearMisses.delete(stored.id);
@@ -787,6 +826,10 @@ class TraderEngine {
     for (const position of open) {
       // Skip scalper-managed positions (they have their own SL/TP via WebSocket)
       if (position.id.startsWith("scalp:")) continue;
+      // Runner positions (and any record on a coin a live runner holds) exit
+      // only via the runner's own ATR trail: no max-hold, signal-reversal,
+      // stop, TP tiers or dynamic TP here.
+      if (isRunnerManaged(position)) continue;
 
       try {
         // ── Max hold time: close stale positions ──
@@ -1659,6 +1702,11 @@ class TraderEngine {
         skippedReasons.push(`${symbol}: already have open position (scalper)`);
         continue;
       }
+      // HL nets per coin: no normal entry on a coin a live runner holds.
+      if (isRunnerReserved(symbol)) {
+        skippedReasons.push(`${symbol}: held by the BTC runner`);
+        continue;
+      }
       if (cooldownSymbols.has(underlyingOf(symbol))) {
         skippedReasons.push(`${symbol}: cooldown (closed <10min ago)`);
         continue;
@@ -2487,7 +2535,7 @@ function getTraderRunners(): RunnerDescriptor[] {
       id: "primary",
       label: "primary",
       config: primaryConfig,
-      engine: new TraderEngine(primaryConfig),
+      engine: new TraderEngine(primaryConfig, { primary: true }),
     },
   ];
 
