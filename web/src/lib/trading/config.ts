@@ -516,3 +516,52 @@ export function getScalperConfig(): ScalperConfig {
     dryRun: boolFromEnv("TRADER_DRY_RUN", true),
   };
 }
+
+/**
+ * BTC "runner" mode (docs/TRADER_RUNNER.md). Off unless
+ * TRADER_RUNNER_ENABLED=true; paper unless TRADER_RUNNER_DRY_RUN=false AND
+ * the normal trader is live (TRADER_DRY_RUN=false).
+ */
+export interface TraderRunnerConfig {
+  enabled: boolean;
+  dryRun: boolean;
+  symbols: string[];
+  atrMult: number;
+  catastropheAtr: number;
+  riskUsd: number;
+  leverage: number;
+  maxLeverage: number;
+  pyramid: boolean;
+  maxNotionalUsd: number;
+  allowShorts: boolean;
+  channelExitBars: number;
+  slippageBps: number;
+  storePath: string;
+}
+
+export function getRunnerConfig(): TraderRunnerConfig {
+  const direction = stringFromEnv("TRADER_RUNNER_DIRECTION", "both").toLowerCase();
+  return {
+    enabled: boolFromEnv("TRADER_RUNNER_ENABLED", false),
+    dryRun: boolFromEnv("TRADER_RUNNER_DRY_RUN", true),
+    symbols: [
+      ...new Set(
+        stringFromEnv("TRADER_RUNNER_SYMBOLS", "BTC")
+          .split(",")
+          .map((s) => normalizeWatchMarket(s))
+          .filter(Boolean),
+      ),
+    ],
+    atrMult: Math.max(0.5, numberFromEnv("TRADER_RUNNER_ATR_MULT", 3)),
+    catastropheAtr: Math.max(0.25, numberFromEnv("TRADER_RUNNER_CATASTROPHE_ATR", 1)),
+    riskUsd: Math.max(0, numberFromEnv("TRADER_RUNNER_RISK_USD", 8)),
+    leverage: Math.max(1, numberFromEnv("TRADER_RUNNER_LEVERAGE", 2)),
+    maxLeverage: Math.max(1, numberFromEnv("TRADER_RUNNER_MAX_LEVERAGE", 5)),
+    pyramid: boolFromEnv("TRADER_RUNNER_PYRAMID", false),
+    maxNotionalUsd: Math.max(0, numberFromEnv("TRADER_RUNNER_MAX_NOTIONAL_USD", 500)),
+    allowShorts: direction !== "long-only",
+    channelExitBars: Math.max(0, Math.floor(numberFromEnv("TRADER_RUNNER_CHANNEL_EXIT_BARS", 0))),
+    slippageBps: basisPointsFromEnv("TRADER_RUNNER_SLIPPAGE_BPS", 50),
+    storePath: stringFromEnv("TRADER_RUNNER_STORE_PATH", "/tmp/pooter-trader-runner.json"),
+  };
+}
