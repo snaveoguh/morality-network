@@ -272,6 +272,8 @@ export interface ChatAnswerMeta {
   answered: boolean;
   market: boolean;
   webSearches: number;
+  /** Estimated cost of the answer in USD millionths. */
+  costMicrousd: number;
   feedSources: number;
   recordSources: number;
   webSources: number;
@@ -283,7 +285,7 @@ export async function answerBriefQuestion(
   question: string,
   topic: BriefTopic,
   history: ChatTurn[],
-  options: { webSearches?: number } = {},
+  options: { webSearches?: number; ownBudget?: boolean } = {},
 ): Promise<ChatAnswerResult> {
   if (!hasAIProviderForTask("briefChat")) {
     return {
@@ -332,6 +334,8 @@ export async function answerBriefQuestion(
     temperature: 0.2,
     effort: "low",
     ...(webSearches > 0 ? { webSearch: { maxUses: webSearches } } : {}),
+    // The route checked the Ask box's own spend cap (lib/ask-quota.ts).
+    ...(options.ownBudget ? { callerEnforcesBudget: true } : {}),
     // Every configured provider gets a turn (no maxAttempts cap). A web
     // search adds a few seconds, so Anthropic gets longer than the rest.
     timeoutMs: webSearches > 0 ? 30_000 : 20_000,
@@ -354,6 +358,7 @@ export async function answerBriefQuestion(
       answered,
       market,
       webSearches: result.web?.searches ?? 0,
+      costMicrousd: result.costMicrousd ?? 0,
       feedSources: ours.filter((s) => feedLinks.has(s.link)).length,
       recordSources: ours.filter((s) => !feedLinks.has(s.link)).length,
       webSources: parsed.sources.length - ours.length,
@@ -368,6 +373,7 @@ function emptyMeta(answered: boolean): ChatAnswerMeta {
     answered,
     market: false,
     webSearches: 0,
+    costMicrousd: 0,
     feedSources: 0,
     recordSources: 0,
     webSources: 0,

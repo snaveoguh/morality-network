@@ -19,9 +19,16 @@ const { selectBriefStories, getDayBrief, answerBriefQuestion, chatAnswerFromRepl
   "../day-brief"
 );
 const { redactQuestion } = await import("../ask-log");
-const { consumeAskQuota, webSearchAllowance, recordWebSearches, memoryAskStore, hashIp, clientIp } = await import(
-  "../ask-quota"
-);
+const {
+  consumeAskQuota,
+  webSearchAllowance,
+  recordWebSearches,
+  memoryAskStore,
+  hashIp,
+  clientIp,
+  askSpendAllowed,
+  recordAskSpend,
+} = await import("../ask-quota");
 const { isMarketQuestion, coinsInQuestion } = await import("../ask-markets");
 const { extractAnthropicWeb, isCurrentClaudeModel } = await vi.importActual<typeof import("../ai-provider")>(
   "../ai-provider",
@@ -370,6 +377,19 @@ describe("ask quotas", () => {
     expect(await webSearchAllowance({ store, limits, now })).toBe(0);
     const broken = { increment: async () => 0, get: async () => Promise.reject(new Error("db down")) };
     expect(await webSearchAllowance({ store: broken, limits, now })).toBe(0);
+  });
+
+  it("keeps its own daily spend cap, and refuses when the counter cannot be read", async () => {
+    const store = memoryAskStore();
+    expect(await askSpendAllowed({ store, capMicrousd: 1_000, now })).toBe(true);
+    await recordAskSpend(600, { store, now });
+    expect(await askSpendAllowed({ store, capMicrousd: 1_000, now })).toBe(true);
+    await recordAskSpend(400, { store, now });
+    expect(await askSpendAllowed({ store, capMicrousd: 1_000, now })).toBe(false);
+    expect(await askSpendAllowed({ store, capMicrousd: 1_000, now: now + 86_400_000 })).toBe(true);
+    expect(await askSpendAllowed({ store, capMicrousd: 0, now })).toBe(false);
+    const broken = { increment: async () => 0, get: async () => Promise.reject(new Error("db down")) };
+    expect(await askSpendAllowed({ store: broken, capMicrousd: 1_000, now })).toBe(false);
   });
 
   it("hashes IPs with a salt and reads the real client IP", () => {

@@ -3,9 +3,11 @@ import { answerBriefQuestion, CHAT_MAX_QUESTION, isBriefTopic } from "@/lib/day-
 import type { ChatTurn } from "@/lib/day-brief-types";
 import { rateLimit } from "@/lib/rate-limit";
 import {
+  askSpendAllowed,
   clientIp,
   consumeAskQuota,
   hashIp,
+  recordAskSpend,
   recordWebSearches,
   webSearchAllowance,
 } from "@/lib/ask-quota";
@@ -16,7 +18,8 @@ import { recordAskQuestion } from "@/lib/ask-log";
 // those do not cover it (lib/day-brief.ts). Public, so it is limited three
 // ways: a burst limit per instance (8/min), and per-visitor and site-wide
 // daily quotas kept in Postgres so they survive deploys (lib/ask-quota.ts).
-// AI spend has its own daily budget on top (AI_BUDGET_BRIEF_CHAT_USD).
+// AI spend has its own daily budget on top (AI_BUDGET_BRIEF_CHAT_USD),
+// counted in Postgres too, so the box does not depend on the indexer meter.
 // Each question is logged, redacted, after the answer (lib/ask-log.ts).
 export const dynamic = "force-dynamic";
 export const maxDuration = 45;
@@ -65,13 +68,16 @@ export async function POST(request: Request) {
 
   const startedAt = Date.now();
   try {
-    const webSearches = await webSearchAllowance();
+    const [webSearches, ownBudget] = await Promise.all([webSearchAllowance(), askSpendAllowed()]);
     const { meta, ...answer } = await answerBriefQuestion(question, topic, parseHistory(body.history), {
-      webSearches,
+      // Web search costs money per use: only while under our own cap.
+      webSearches: ownBudget ? webSearches : 0,
+      ownBudget,
     });
     const latencyMs = Date.now() - startedAt;
     // Bookkeeping never holds up or breaks the answer.
     void recordWebSearches(meta.webSearches);
+    void recordAskSpend(meta.costMicrousd);
     if (answer.available) {
       void recordAskQuestion({
         question,

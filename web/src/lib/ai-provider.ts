@@ -32,6 +32,12 @@ export interface AITextRequest {
   webSearch?: { maxUses: number };
   /** Anthropic only, current models only: thinking/effort level. */
   effort?: "low" | "medium" | "high";
+  /**
+   * The caller keeps its own persistent spend cap for this request and has
+   * checked it. The shared meter is still respected when it answers, but an
+   * unreachable meter no longer blocks paid providers for this request.
+   */
+  callerEnforcesBudget?: boolean;
 }
 
 export interface AIWebRef {
@@ -43,6 +49,8 @@ export interface AITextResult {
   provider: AIProviderId;
   model: string;
   text: string;
+  /** Estimated cost of the call in USD millionths (0 for the free hub). */
+  costMicrousd?: number;
   /** Present when the web search tool was offered (Anthropic). */
   web?: {
     searches: number;
@@ -533,7 +541,8 @@ export async function generateTextForTask(request: AITextRequest): Promise<AITex
       budgetState === null &&
       PAID.includes(provider) &&
       hasBudgetConfigured(provider, request.task) &&
-      !budgetFailsOpen()
+      !budgetFailsOpen() &&
+      !request.callerEnforcesBudget
     ) {
       lastError = new Error(`${provider} skipped: budget meter unavailable (set AI_BUDGET_FAIL_OPEN=true to override)`);
       console.warn(`[ai-provider] ${lastError.message}`);
@@ -581,6 +590,13 @@ export async function generateTextForTask(request: AITextRequest): Promise<AITex
       }
 
       const latencyMs = Math.max(0, Date.now() - startedAt);
+      const costMicrousd = estimateAIInvocationCostMicrousd({
+        provider: result.provider,
+        model: result.model,
+        inputTokens: result.usage.inputTokens,
+        outputTokens: result.usage.outputTokens,
+        webSearches: result.web?.searches ?? 0,
+      });
       recordAIUsageSafely({
         task: request.task,
         provider: result.provider,
@@ -590,13 +606,7 @@ export async function generateTextForTask(request: AITextRequest): Promise<AITex
         outputTokens: result.usage.outputTokens,
         totalTokens: result.usage.totalTokens,
         latencyMs,
-        estimatedCostMicrousd: estimateAIInvocationCostMicrousd({
-          provider: result.provider,
-          model: result.model,
-          inputTokens: result.usage.inputTokens,
-          outputTokens: result.usage.outputTokens,
-          webSearches: result.web?.searches ?? 0,
-        }),
+        estimatedCostMicrousd: costMicrousd,
         meta: {
           attempt: index + 1,
           totalProviders: providers.length,
@@ -613,6 +623,7 @@ export async function generateTextForTask(request: AITextRequest): Promise<AITex
         provider: result.provider,
         model: result.model,
         text: result.text,
+        costMicrousd,
         ...(result.web ? { web: result.web } : {}),
       };
     } catch (error) {

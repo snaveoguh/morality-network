@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
+import { getTaskBudgetUsd } from "./ai-budget";
 
 // ============================================================================
 // ASK — daily quotas that survive deploys.
@@ -11,9 +12,15 @@ import { createHash } from "node:crypto";
 //   ip:<hash>   questions from one visitor (salted SHA-256 of the IP)
 //   global      questions across the site
 //   web_search  web searches the model ran
-// If Postgres cannot answer, questions fall back to in-memory counters (the
-// AI budget meter still caps spend), and web search is switched off: it is
-// the part that costs money per use.
+//   spend_microusd  the Ask box's own AI spend (USD millionths)
+// If Postgres cannot answer, questions fall back to in-memory counters, web
+// search is switched off (it costs money per use), and the spend cap reports
+// "not allowed", so paid providers go back to the shared fail-closed meter.
+//
+// The spend counter exists because the shared meter lives on the indexer:
+// when the indexer was down (from 2026-11-10), the meter failed closed and
+// the Ask box could never reach Anthropic. With its own cap here, the Ask
+// box keeps working on its own $ budget whatever the indexer's state.
 // ============================================================================
 
 export interface AskCounterStore {
@@ -179,5 +186,46 @@ export async function recordWebSearches(
     await store.increment(utcDay(options.now), "web_search", count);
   } catch (error) {
     console.warn("[ask-quota] could not record web searches:", error instanceof Error ? error.message : error);
+  }
+}
+
+// ── Own spend cap ───────────────────────────────────────────────────────
+
+/** The Ask box's daily spend cap in USD millionths (AI_BUDGET_BRIEF_CHAT_USD). */
+export function askSpendCapMicrousd(): number {
+  return Math.round((getTaskBudgetUsd("briefChat") ?? 0) * 1_000_000);
+}
+
+/**
+ * True when today's recorded Ask spend is under the cap. False when the
+ * counter cannot be read, so the caller falls back to the shared meter.
+ */
+export async function askSpendAllowed(
+  options: { store?: AskCounterStore; capMicrousd?: number; now?: number } = {},
+): Promise<boolean> {
+  const cap = options.capMicrousd ?? askSpendCapMicrousd();
+  if (cap <= 0) return false;
+  const store = options.store ?? primaryStore();
+  if (!store) return false;
+  try {
+    return (await store.get(utcDay(options.now), "spend_microusd")) < cap;
+  } catch {
+    return false;
+  }
+}
+
+/** Add one answer's estimated cost to today's Ask spend. Never throws. */
+export async function recordAskSpend(
+  microusd: number,
+  options: { store?: AskCounterStore; now?: number } = {},
+): Promise<void> {
+  const amount = Math.round(microusd);
+  if (!(amount > 0)) return;
+  const store = options.store ?? primaryStore();
+  if (!store) return;
+  try {
+    await store.increment(utcDay(options.now), "spend_microusd", amount);
+  } catch (error) {
+    console.warn("[ask-quota] could not record spend:", error instanceof Error ? error.message : error);
   }
 }
