@@ -73,7 +73,8 @@ export function DayBrief({ initial }: { initial: DayBriefData }) {
   const briefs = useRef(new Map<BriefTopic, DayBriefData>([[initial.topic, initial]]));
   // Only the latest chip click may update the rundown; slower, older
   // responses arriving late must not overwrite it.
-  const latestTopic = useRef<BriefTopic>(initial.topic);
+  // null once unmounted, so a fetch still in flight schedules no more retries.
+  const latestTopic = useRef<BriefTopic | null>(initial.topic);
   const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const prompts =
@@ -157,6 +158,7 @@ export function DayBrief({ initial }: { initial: DayBriefData }) {
 
   useEffect(
     () => () => {
+      latestTopic.current = null;
       if (retryTimer.current) clearTimeout(retryTimer.current);
     },
     [],
