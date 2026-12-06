@@ -1,0 +1,183 @@
+import "server-only";
+
+import { createHash } from "node:crypto";
+
+// ============================================================================
+// ASK — daily quotas that survive deploys.
+//
+// The Ask box (POST /api/brief/chat) used to count in memory, so every
+// deploy or second instance reset the limits. These counters live in
+// Postgres (pooter.ask_counters, migration 019), one row per UTC day and key:
+//   ip:<hash>   questions from one visitor (salted SHA-256 of the IP)
+//   global      questions across the site
+//   web_search  web searches the model ran
+// If Postgres cannot answer, questions fall back to in-memory counters (the
+// AI budget meter still caps spend), and web search is switched off: it is
+// the part that costs money per use.
+// ============================================================================
+
+export interface AskCounterStore {
+  /** Add `by` to the counter and return the new value. */
+  increment(day: string, key: string, by: number): Promise<number>;
+  get(day: string, key: string): Promise<number>;
+}
+
+export interface AskLimits {
+  perVisitor: number;
+  global: number;
+  webSearchesPerDay: number;
+  webSearchesPerQuestion: number;
+}
+
+function intEnv(name: string, fallback: number): number {
+  const raw = process.env[name]?.trim();
+  if (!raw) return fallback;
+  const n = Math.floor(Number(raw));
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+
+export function askLimits(): AskLimits {
+  return {
+    perVisitor: intEnv("ASK_DAILY_PER_VISITOR", 20),
+    global: intEnv("BRIEF_CHAT_DAILY_CAP", 3000),
+    webSearchesPerDay: intEnv("ASK_WEB_SEARCH_DAILY_CAP", 150),
+    webSearchesPerQuestion: Math.min(5, intEnv("ASK_WEB_SEARCHES_PER_QUESTION", 2)),
+  };
+}
+
+export function utcDay(now = Date.now()): string {
+  return new Date(now).toISOString().slice(0, 10);
+}
+
+/** The visitor's IP as Cloudflare and Railway pass it on. */
+export function clientIp(request: Request): string {
+  const cf = request.headers.get("cf-connecting-ip")?.trim();
+  if (cf) return cf;
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) return forwarded.split(",")[0].trim();
+  return request.headers.get("x-real-ip")?.trim() || "unknown";
+}
+
+function ipSalt(): string {
+  return (
+    process.env.ASK_IP_SALT?.trim() ||
+    process.env.SESSION_SECRET?.trim() ||
+    process.env.CRON_SECRET?.trim() ||
+    "pooter-ask"
+  );
+}
+
+/** Salted SHA-256 of an IP. The IP itself is never stored. */
+export function hashIp(ip: string, salt = ipSalt()): string {
+  return createHash("sha256").update(`ask:${salt}:${ip}`).digest("hex");
+}
+
+// ── Stores ──────────────────────────────────────────────────────────────
+
+export function memoryAskStore(): AskCounterStore {
+  const counts = new Map<string, number>();
+  return {
+    async increment(day, key, by) {
+      // Keep only today's keys so the map cannot grow without bound.
+      for (const k of counts.keys()) if (!k.startsWith(`${day}|`)) counts.delete(k);
+      const next = (counts.get(`${day}|${key}`) ?? 0) + by;
+      counts.set(`${day}|${key}`, next);
+      return next;
+    },
+    async get(day, key) {
+      return counts.get(`${day}|${key}`) ?? 0;
+    },
+  };
+}
+
+export function postgresAskStore(): AskCounterStore {
+  const db = () => import("./db").then((m) => m.sql);
+  return {
+    async increment(day, key, by) {
+      const sql = await db();
+      const rows = await sql<{ count: number }[]>`
+        INSERT INTO pooter.ask_counters (day, key, count)
+        VALUES (${day}, ${key}, ${by})
+        ON CONFLICT (day, key) DO UPDATE SET count = pooter.ask_counters.count + EXCLUDED.count
+        RETURNING count`;
+      return Number(rows[0]?.count ?? by);
+    },
+    async get(day, key) {
+      const sql = await db();
+      const rows = await sql<{ count: number }[]>`
+        SELECT count FROM pooter.ask_counters WHERE day = ${day} AND key = ${key}`;
+      return Number(rows[0]?.count ?? 0);
+    },
+  };
+}
+
+const fallbackStore = memoryAskStore();
+
+function primaryStore(): AskCounterStore | null {
+  return process.env.DATABASE_URL ? postgresAskStore() : null;
+}
+
+// ── Quotas ──────────────────────────────────────────────────────────────
+
+export type AskQuotaResult = { ok: true } | { ok: false; reason: "visitor" | "global" };
+
+/**
+ * Count one question against the visitor's and the site's daily quota.
+ * A visitor over their quota does not use up the site's.
+ */
+export async function consumeAskQuota(
+  ipHash: string,
+  options: { store?: AskCounterStore; limits?: AskLimits; now?: number } = {},
+): Promise<AskQuotaResult> {
+  const limits = options.limits ?? askLimits();
+  const day = utcDay(options.now);
+  const run = async (store: AskCounterStore): Promise<AskQuotaResult> => {
+    const mine = await store.increment(day, `ip:${ipHash}`, 1);
+    if (mine > limits.perVisitor) return { ok: false, reason: "visitor" };
+    const all = await store.increment(day, "global", 1);
+    if (all > limits.global) return { ok: false, reason: "global" };
+    return { ok: true };
+  };
+  const store = options.store ?? primaryStore();
+  if (!store) return run(fallbackStore);
+  try {
+    return await run(store);
+  } catch (error) {
+    console.warn("[ask-quota] counters unavailable, counting in memory:", error instanceof Error ? error.message : error);
+    return run(fallbackStore);
+  }
+}
+
+/**
+ * How many web searches this question may run: the per-question maximum,
+ * or fewer near the daily cap; 0 when the counters cannot be read.
+ */
+export async function webSearchAllowance(
+  options: { store?: AskCounterStore; limits?: AskLimits; now?: number } = {},
+): Promise<number> {
+  const limits = options.limits ?? askLimits();
+  if (limits.webSearchesPerDay === 0 || limits.webSearchesPerQuestion === 0) return 0;
+  const store = options.store ?? primaryStore();
+  if (!store) return 0;
+  try {
+    const used = await store.get(utcDay(options.now), "web_search");
+    return Math.max(0, Math.min(limits.webSearchesPerQuestion, limits.webSearchesPerDay - used));
+  } catch {
+    return 0;
+  }
+}
+
+/** Add the searches a question actually ran to today's count. Never throws. */
+export async function recordWebSearches(
+  count: number,
+  options: { store?: AskCounterStore; now?: number } = {},
+): Promise<void> {
+  if (count <= 0) return;
+  const store = options.store ?? primaryStore();
+  if (!store) return;
+  try {
+    await store.increment(utcDay(options.now), "web_search", count);
+  } catch (error) {
+    console.warn("[ask-quota] could not record web searches:", error instanceof Error ? error.message : error);
+  }
+}
