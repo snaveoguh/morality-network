@@ -16,6 +16,8 @@ export interface BriefSource {
   source: string;
   link: string;
   pubDate: string;
+  /** Ask box answers: whether the source is ours (feed, record, market data) or a web search result. */
+  origin?: "pooter world" | "web";
 }
 
 export interface DayBrief {
@@ -40,6 +42,8 @@ export interface ChatTurn {
 export interface ChatAnswer {
   answer: string;
   sources: BriefSource[];
-  /** False when no AI provider is configured. */
+  /** False when no AI provider is configured, or the day's questions are used up. */
   available: boolean;
+  /** True when part of the answer came from a web search. */
+  usedWeb?: boolean;
 }

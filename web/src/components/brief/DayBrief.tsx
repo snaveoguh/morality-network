@@ -37,10 +37,9 @@ function timeAgo(iso: string): string {
   return `${hours} hour${hours === 1 ? "" : "s"} ago`;
 }
 
-function Sources({ sources }: { sources: BriefSource[] }) {
-  if (sources.length === 0) return null;
+function SourceLinks({ sources }: { sources: BriefSource[] }) {
   return (
-    <span className="mt-1 block text-[12px] leading-snug text-[var(--ink-faint)]">
+    <>
       {sources.map((s, i) => (
         <span key={s.link}>
           {i > 0 && " · "}
@@ -55,6 +54,36 @@ function Sources({ sources }: { sources: BriefSource[] }) {
           </a>
         </span>
       ))}
+    </>
+  );
+}
+
+// Brief points list their outlets. Ask box answers label where each source
+// came from: pooter world (our feed, record and market data) or the web.
+function Sources({ sources }: { sources: BriefSource[] }) {
+  if (sources.length === 0) return null;
+  const labelled = sources.some((s) => s.origin);
+  if (!labelled) {
+    return (
+      <span className="mt-1 block text-[12px] leading-snug text-[var(--ink-faint)]">
+        <SourceLinks sources={sources} />
+      </span>
+    );
+  }
+  const ours = sources.filter((s) => s.origin !== "web");
+  const web = sources.filter((s) => s.origin === "web");
+  return (
+    <span className="mt-1 block text-[12px] leading-snug text-[var(--ink-faint)]">
+      {ours.length > 0 && (
+        <span className="block">
+          pooter world: <SourceLinks sources={ours} />
+        </span>
+      )}
+      {web.length > 0 && (
+        <span className="block">
+          web: <SourceLinks sources={web} />
+        </span>
+      )}
     </span>
   );
 }
@@ -321,8 +350,10 @@ export function DayBrief({ initial }: { initial: DayBriefData }) {
             </div>
           )}
           <p className="mt-2 text-[11px] text-[var(--ink-faint)]">
-            Answers come from our feed and our own record (Claim Ledger, corrections,
-            pledges). Not advice.
+            Answers come from our feed, our own record (Claim Ledger, corrections,
+            pledges) and the market data on this site, and from a web search when
+            those don&rsquo;t cover it; each source is labelled. Questions are kept,
+            with contact details removed, to improve the service. Not advice.
           </p>
         </div>
       )}

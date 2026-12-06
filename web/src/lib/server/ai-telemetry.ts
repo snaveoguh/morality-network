@@ -4,6 +4,7 @@ import {
   getAIBudgetWindowHours,
   getGlobalBudgetUsd,
   getProviderBudgetUsd,
+  getTaskBudgetUsd,
 } from "../ai-budget";
 import type { AIModelTask, AIProviderId } from "../ai-models";
 import { fetchIndexerJson, getIndexerBackendUrl } from "./indexer-backend";
@@ -63,6 +64,10 @@ export interface AIBudgetState {
   providerRemainingUsd: number | null;
   totalExceeded: boolean;
   providerExceeded: boolean;
+  /** The task's own cap over every provider (AI_BUDGET_<TASK>_USD), if any. */
+  taskUsd?: number | null;
+  taskSpentUsd?: number;
+  taskExceeded?: boolean;
   allowed: boolean;
 }
 
@@ -165,6 +170,11 @@ export async function getAIProviderBudgetState(
     providerBudgetUsd === null ? null : Math.max(0, providerBudgetUsd - providerSpentUsd);
   const totalExceeded = totalBudgetUsd !== null && totalSpentUsd >= totalBudgetUsd;
   const providerExceeded = providerBudgetUsd !== null && providerSpentUsd >= providerBudgetUsd;
+  // The summary is filtered to the task when one is given, so its totals are
+  // the task's spend across every provider.
+  const taskBudgetUsd = task ? getTaskBudgetUsd(task) : null;
+  const taskSpentUsd = task ? totalSpentUsd : 0;
+  const taskExceeded = taskBudgetUsd !== null && taskSpentUsd >= taskBudgetUsd;
 
   return {
     windowHours: summary.window.hours,
@@ -176,6 +186,9 @@ export async function getAIProviderBudgetState(
     providerRemainingUsd,
     totalExceeded,
     providerExceeded,
-    allowed: !totalExceeded && !providerExceeded,
+    taskUsd: taskBudgetUsd,
+    taskSpentUsd,
+    taskExceeded,
+    allowed: !totalExceeded && !providerExceeded && !taskExceeded,
   };
 }

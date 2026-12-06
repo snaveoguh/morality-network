@@ -45,6 +45,15 @@ const SECTIONS: Section[] = [
             the public ledger — by design. That is the point of the product.
           </li>
           <li>
+            <strong>Questions to the Ask box.</strong> Questions you ask
+            under the day&rsquo;s brief are sent to our AI provider (Anthropic)
+            to be answered, which may run a web search. We keep each question,
+            with email addresses, phone numbers, long numbers and wallet
+            addresses removed, to see what readers want and improve the
+            answers. We store a salted hash of your IP address with it, not the
+            address itself, to apply the daily question limit.
+          </li>
+          <li>
             <strong>Server logs.</strong> Standard request logs (IP address,
             user agent, timestamps) kept for security and debugging, on our
             hosting provider (Railway), and rotated on their schedule.
