@@ -180,7 +180,7 @@ function normalizeDecimalString(value: string, maxDecimals: number): string {
   const [whole, fractional = ""] = trimmed.split(".");
   const normalizedFractional = fractional.slice(0, Math.max(0, maxDecimals));
   const withFraction = normalizedFractional.length > 0 ? `${whole}.${normalizedFractional}` : whole;
-  return withFraction.replace(/\.?0+$/, "").replace(/^$/, "0");
+  return stripFractionZeros(withFraction).replace(/^$/, "0");
 }
 
 function rawToDecimal(raw: string, decimals: number): string {
@@ -206,9 +206,17 @@ function decimalToRaw(value: string, decimals: number): string {
   return units;
 }
 
-function formatDecimal(value: number, maxDecimals: number): string {
-  const fixed = value.toFixed(Math.max(0, maxDecimals));
-  return fixed.replace(/\.?0+$/, "");
+/**
+ * Drop trailing zeros after the decimal point only. Whole numbers keep theirs:
+ * stripping /\.?0+$/ from "680" gave "68", so szDecimals-0 coins (DOGE) were
+ * ordered and displayed at a tenth of their size.
+ */
+export function stripFractionZeros(value: string): string {
+  return value.includes(".") ? value.replace(/\.?0+$/, "") : value;
+}
+
+export function formatDecimal(value: number, maxDecimals: number): string {
+  return stripFractionZeros(value.toFixed(Math.max(0, maxDecimals)));
 }
 
 function syntheticHash(seed?: string): Hash {

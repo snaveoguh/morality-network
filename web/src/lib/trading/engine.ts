@@ -145,6 +145,8 @@ class TraderEngine {
   private readonly initPromise: Promise<void>;
   /** Circuit breaker pause timestamp — null = not paused */
   private circuitBreakerPauseUntil: number | null = null;
+  /** End of the last served breaker pause; losses closed before it no longer count. */
+  private circuitBreakerServedAt: number | null = null;
   // Consecutive polls a store-open position has been missing from a successful
   // HL snapshot without a confirming close fill. Guards against transient API
   // gaps fabricating "disappeared" closes.
@@ -195,8 +197,15 @@ class TraderEngine {
     }
 
     // SOUL.md §Trading: Circuit breaker — 3 consecutive losses = pause
+    // A pause that has run its course resets the streak: only losses closed
+    // after it can trip the breaker again.
+    if (this.circuitBreakerPauseUntil !== null && Date.now() >= this.circuitBreakerPauseUntil) {
+      console.log(`[trader] circuit breaker pause served, loss streak reset — resuming trading`);
+      this.circuitBreakerServedAt = this.circuitBreakerPauseUntil;
+      this.circuitBreakerPauseUntil = null;
+    }
     const journal = positionsToJournal(this.store.getAll());
-    const lossStreak = consecutiveLosses(journal);
+    const lossStreak = consecutiveLosses(journal, this.circuitBreakerServedAt);
     const cbCheck = checkCircuitBreaker(
       lossStreak,
       this.config.risk.circuitBreakerLosses,
@@ -213,11 +222,6 @@ class TraderEngine {
       await this.evaluateOpenPositions(report);
       report.finishedAt = Date.now();
       return report;
-    }
-    // Clear pause if we're past it and no longer in loss streak
-    if (this.circuitBreakerPauseUntil !== null && Date.now() >= this.circuitBreakerPauseUntil) {
-      console.log(`[trader] circuit breaker pause expired, resuming trading`);
-      this.circuitBreakerPauseUntil = null;
     }
 
     // Fetch signals BEFORE exits so signal-reversal exit can use them
