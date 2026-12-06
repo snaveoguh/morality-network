@@ -164,6 +164,21 @@ export interface TraderRiskConfig {
    * fractions of a percent at high leverage).
    */
   conviction?: TraderConvictionConfig;
+  /**
+   * Price-space stops for ordinary entries. When enabled, these are PRICE
+   * moves (0.027 = 2.7% of price) at any leverage, and leverage is capped so
+   * the rough liquidation distance stays at least 1.5x the stop. When off, the
+   * leveraged-PnL fields above apply (8% at 3x = 2.7% price, at 50x = 0.16%).
+   */
+  priceStops?: TraderPriceStopsConfig;
+}
+
+export interface TraderPriceStopsConfig {
+  enabled: boolean;
+  stopPct: number;
+  takeProfitPct: number;
+  trailPct: number;
+  activationPct: number;
 }
 
 export interface TraderConvictionConfig {

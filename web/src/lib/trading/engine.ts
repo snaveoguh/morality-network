@@ -25,6 +25,7 @@ import { estimateAmountOutMin, executeSwap, readTokenDecimals, waitForSuccess } 
 import { checkMoralGate, checkCircuitBreaker, logMoralGateDecision } from "./moral-gate";
 import { AGENT_VAULT_ABI, AGENT_VAULT_ADDRESS } from "../contracts";
 import { computeKelly, consecutiveLosses } from "./kelly";
+import { genericOrderLeverage } from "./leverage";
 import { gatedSymbols, positionsToJournal } from "./trade-journal";
 import { fetchTechnicalSignal } from "./technical";
 import { detectPatterns } from "./pattern-detector";
@@ -890,7 +891,9 @@ class TraderEngine {
         const activationPct = this.config.risk.trailingStopActivationPct ?? 0.03;
         // Convert to price-space: divide by leverage so trailing tracks price not leveraged PnL
         const trailingPricePct = lev > 1 ? trailingPct / lev : trailingPct;
-        const activationPricePct = lev > 1 ? activationPct / lev : activationPct;
+        const activationPricePct = this.config.risk.priceStops?.enabled
+          ? this.config.risk.priceStops.activationPct
+          : lev > 1 ? activationPct / lev : activationPct;
         if (trailingPct > 0 && pricePct >= activationPricePct) {
           const hwm = position.highWaterMark ?? position.entryPriceUsd;
           const lwm = position.lowWaterMark ?? position.entryPriceUsd;
@@ -1953,9 +1956,21 @@ class TraderEngine {
     // Conviction leverage is already clamped to the market's HL max and is
     // deliberately NOT subject to TRADER_MAX_LEVERAGE (that cap is for the
     // generic Kelly path).
+    const priceStops = this.config.risk.priceStops?.enabled ? this.config.risk.priceStops : null;
     const orderLeverage = conviction
       ? conviction.leverage
-      : Math.min(rawLeverage, this.config.risk.maxLeverage);
+      : genericOrderLeverage({
+          requested: rawLeverage,
+          configMax: this.config.risk.maxLeverage,
+          marketMax: market.maxLeverage,
+          stopPricePct: priceStops?.stopPct ?? null,
+        });
+    if (!conviction && orderLeverage < Math.min(rawLeverage, this.config.risk.maxLeverage)) {
+      console.log(
+        `[trader] ${market.symbol} leverage ${Math.min(rawLeverage, this.config.risk.maxLeverage)}x -> ${orderLeverage}x ` +
+        `(hl max ${market.maxLeverage ?? "?"}${priceStops ? `, stop ${(priceStops.stopPct * 100).toFixed(2)}% must sit inside liquidation` : ""})`,
+      );
+    }
 
     const quoteTokenAddress = this.config.quoteTokens.USDC ?? candidate.tokenAddress;
     const quoteDecimals = this.config.quoteTokenDecimals.USDC ?? 6;
@@ -2022,12 +2037,19 @@ class TraderEngine {
       entryNotionalUsd: notionalUsd,
       // Conviction stops are price-space × leverage so the exit loop's
       // divide-by-leverage lands back on the intended price distance.
-      stopLossPct: conviction ? conviction.stopLossPct : this.config.risk.stopLossPct,
-      takeProfitPct: conviction ? conviction.takeProfitPct : this.config.risk.takeProfitPct,
+      // Price-space stops are stored × leverage for the same reason.
+      stopLossPct: conviction
+        ? conviction.stopLossPct
+        : priceStops ? priceStops.stopPct * orderLeverage : this.config.risk.stopLossPct,
+      takeProfitPct: conviction
+        ? conviction.takeProfitPct
+        : priceStops ? priceStops.takeProfitPct * orderLeverage : this.config.risk.takeProfitPct,
       openedAt: Date.now(),
       status: "open",
       direction,
-      trailingStopPct: conviction ? conviction.trailingStopPct : this.config.risk.trailingStopPct,
+      trailingStopPct: conviction
+        ? conviction.trailingStopPct
+        : priceStops ? priceStops.trailPct * orderLeverage : this.config.risk.trailingStopPct,
       signalSource: `composite:${composite.direction}`,
       signalConfidence: Math.min(1, composite.confidence),
       kellyFraction: kelly.fraction,
