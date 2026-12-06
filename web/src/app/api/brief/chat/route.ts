@@ -108,6 +108,11 @@ export async function POST(request: Request) {
       latencyMs: Date.now() - startedAt,
       error: error instanceof Error ? error.message : String(error),
     });
+    // Every provider refused on budget: say so, like the daily cap, rather
+    // than inviting a retry that will fail the same way.
+    if (error instanceof Error && /budget (exhausted|meter unavailable)/.test(error.message)) {
+      return NextResponse.json({ answer: OVER_GLOBAL, sources: [], available: false }, { status: 200 });
+    }
     return NextResponse.json({ error: "The assistant could not answer just now. Try again in a moment." }, { status: 502 });
   }
 }
