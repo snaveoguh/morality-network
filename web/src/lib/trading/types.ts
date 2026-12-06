@@ -1,4 +1,5 @@
 import type { Address, Hash } from "viem";
+import type { RunnerCycleReport } from "./runner";
 
 export type DexKind = "uniswap-v3" | "aerodrome";
 export type ExecutionVenue = "base-spot" | "ethereum-spot" | "hyperliquid-perp";
@@ -349,6 +350,8 @@ export interface TraderCycleReport {
   skipped: string[];
   errors: string[];
   readiness?: TraderReadinessReport;
+  /** BTC runner step (docs/TRADER_RUNNER.md); absent when the runner is off */
+  runner?: RunnerCycleReport;
 }
 
 export interface TraderReadinessBalance {
