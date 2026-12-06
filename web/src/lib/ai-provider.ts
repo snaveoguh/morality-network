@@ -28,12 +28,29 @@ export interface AITextRequest {
   timeoutMs?: number;
   /** Max provider attempts before giving up (default: all configured). */
   maxAttempts?: number;
+  /** Anthropic only: let the model run up to `maxUses` web searches. Other providers ignore it. */
+  webSearch?: { maxUses: number };
+  /** Anthropic only, current models only: thinking/effort level. */
+  effort?: "low" | "medium" | "high";
+}
+
+export interface AIWebRef {
+  url: string;
+  title: string;
 }
 
 export interface AITextResult {
   provider: AIProviderId;
   model: string;
   text: string;
+  /** Present when the web search tool was offered (Anthropic). */
+  web?: {
+    searches: number;
+    /** Every result the searches returned. */
+    results: AIWebRef[];
+    /** Results the model cited inline. */
+    citations: AIWebRef[];
+  };
 }
 
 interface AIUsageMetrics {
@@ -97,6 +114,62 @@ function coerceMessageContent(value: unknown): string {
   return "";
 }
 
+/**
+ * Current Claude models (Haiku 5.5, Sonnet 5.x, Opus 4.7+, Fable, Mythos)
+ * reject sampling parameters and take `output_config.effort` and the newer
+ * web search tool; older ones (Haiku 4.5, Sonnet 4.6) are the reverse.
+ */
+export function isCurrentClaudeModel(model: string): boolean {
+  return /haiku-5|sonnet-5|opus-4-[78]|opus-5|fable|mythos/i.test(model);
+}
+
+interface AnthropicBlock {
+  type?: string;
+  text?: string;
+  citations?: Array<{ type?: string; url?: string; title?: string | null }> | null;
+  content?: unknown;
+  [key: string]: unknown;
+}
+
+interface AnthropicPayload {
+  id?: string;
+  content?: AnthropicBlock[];
+  usage?: {
+    input_tokens?: number;
+    output_tokens?: number;
+    cache_creation_input_tokens?: number;
+    cache_read_input_tokens?: number;
+    server_tool_use?: { web_search_requests?: number } | null;
+  };
+  stop_reason?: string | null;
+}
+
+function pushWebRef(list: AIWebRef[], url: unknown, title: unknown): void {
+  if (typeof url !== "string" || !/^https?:\/\//i.test(url)) return;
+  if (list.some((ref) => ref.url === url)) return;
+  list.push({ url, title: typeof title === "string" ? title : "" });
+}
+
+/** Web results and inline citations from a Messages API reply. Exported for tests. */
+export function extractAnthropicWeb(content: AnthropicBlock[]): { results: AIWebRef[]; citations: AIWebRef[] } {
+  const results: AIWebRef[] = [];
+  const citations: AIWebRef[] = [];
+  for (const block of content) {
+    // A failed search returns an error object here, not a list.
+    if (block?.type === "web_search_tool_result" && Array.isArray(block.content)) {
+      for (const r of block.content as Array<{ type?: string; url?: string; title?: string }>) {
+        if (r?.type === "web_search_result") pushWebRef(results, r.url, r.title);
+      }
+    }
+    if (block?.type === "text" && Array.isArray(block.citations)) {
+      for (const c of block.citations) {
+        if (c?.type === "web_search_result_location") pushWebRef(citations, c.url, c.title);
+      }
+    }
+  }
+  return { results, citations };
+}
+
 async function generateAnthropicText(
   task: AIModelTask,
   request: AITextRequest,
@@ -107,58 +180,92 @@ async function generateAnthropicText(
   }
 
   const model = getProviderModel(task, "anthropic");
-  const response = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-api-key": apiKey,
-      "anthropic-version": "2023-06-01",
-    },
-    body: JSON.stringify({
-      model,
-      max_tokens: request.maxTokens,
-      temperature: request.temperature ?? 0,
-      system: request.system,
-      messages: [{ role: "user", content: request.user }],
-    }),
-    signal: AbortSignal.timeout(request.timeoutMs ?? 120_000), // long-form tasks need > 30s non-streaming
-  });
+  const current = isCurrentClaudeModel(model);
+  const webSearch = request.webSearch && request.webSearch.maxUses > 0 ? request.webSearch : null;
+  const deadline = Date.now() + (request.timeoutMs ?? 120_000); // long-form tasks need > 30s non-streaming
 
-  if (!response.ok) {
-    const body = await response.text().catch(() => "");
-    throw new Error(`anthropic ${response.status}${body ? `: ${body.slice(0, 240)}` : ""}`);
+  const messages: Array<{ role: "user" | "assistant"; content: unknown }> = [
+    { role: "user", content: request.user },
+  ];
+  const content: AnthropicBlock[] = [];
+  let inputTokens = 0;
+  let outputTokens = 0;
+  let cacheCreation = 0;
+  let cacheRead = 0;
+  let searches = 0;
+  let payload: AnthropicPayload = {};
+
+  // A server tool turn can come back as `pause_turn`; send it back to let
+  // the model finish. Two continuations at most.
+  for (let round = 0; round < 3; round++) {
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
+      },
+      body: JSON.stringify({
+        model,
+        max_tokens: request.maxTokens,
+        ...(current ? {} : { temperature: request.temperature ?? 0 }),
+        ...(current && request.effort ? { output_config: { effort: request.effort } } : {}),
+        system: request.system,
+        messages,
+        ...(webSearch
+          ? {
+              tools: [
+                {
+                  type: current ? "web_search_20260318" : "web_search_20250305",
+                  name: "web_search",
+                  max_uses: webSearch.maxUses,
+                },
+              ],
+            }
+          : {}),
+      }),
+      signal: AbortSignal.timeout(Math.max(1_000, deadline - Date.now())),
+    });
+
+    if (!response.ok) {
+      const body = await response.text().catch(() => "");
+      throw new Error(`anthropic ${response.status}${body ? `: ${body.slice(0, 240)}` : ""}`);
+    }
+
+    payload = (await response.json()) as AnthropicPayload;
+    const blocks = Array.isArray(payload.content) ? payload.content : [];
+    content.push(...blocks);
+    inputTokens += Math.max(0, Number(payload.usage?.input_tokens ?? 0));
+    outputTokens += Math.max(0, Number(payload.usage?.output_tokens ?? 0));
+    cacheCreation += payload.usage?.cache_creation_input_tokens ?? 0;
+    cacheRead += payload.usage?.cache_read_input_tokens ?? 0;
+    searches += Math.max(0, Number(payload.usage?.server_tool_use?.web_search_requests ?? 0));
+
+    if (payload.stop_reason !== "pause_turn") break;
+    messages.push({ role: "assistant", content: blocks });
   }
 
-  const payload = (await response.json()) as {
-    id?: string;
-    content?: Array<{ type?: string; text?: string }>;
-    usage?: {
-      input_tokens?: number;
-      output_tokens?: number;
-      cache_creation_input_tokens?: number;
-      cache_read_input_tokens?: number;
-    };
-    stop_reason?: string | null;
-  };
-  const text = Array.isArray(payload.content)
-    ? payload.content
-        .filter((block) => block?.type === "text" && typeof block.text === "string")
-        .map((block) => block.text || "")
-        .join("\n\n")
-        .trim()
-    : "";
+  if (payload.stop_reason === "refusal") {
+    throw new Error("anthropic declined the request (refusal)");
+  }
+
+  // With web search the reply is split into text blocks around citations;
+  // join them as written so a JSON reply stays whole.
+  const text = content
+    .filter((block) => block?.type === "text" && typeof block.text === "string")
+    .map((block) => block.text || "")
+    .join(webSearch ? "" : "\n\n")
+    .trim();
 
   if (!text) {
     throw new Error("anthropic returned no text");
   }
 
-  const inputTokens = Math.max(0, Number(payload.usage?.input_tokens ?? 0));
-  const outputTokens = Math.max(0, Number(payload.usage?.output_tokens ?? 0));
-
   return {
     provider: "anthropic",
     model,
     text,
+    ...(webSearch ? { web: { searches, ...extractAnthropicWeb(content) } } : {}),
     usage: {
       inputTokens,
       outputTokens,
@@ -167,8 +274,9 @@ async function generateAnthropicText(
     meta: {
       responseId: payload.id ?? null,
       stopReason: payload.stop_reason ?? null,
-      cacheCreationInputTokens: payload.usage?.cache_creation_input_tokens ?? 0,
-      cacheReadInputTokens: payload.usage?.cache_read_input_tokens ?? 0,
+      cacheCreationInputTokens: cacheCreation,
+      cacheReadInputTokens: cacheRead,
+      webSearchRequests: searches,
     },
   };
 }
@@ -375,8 +483,11 @@ export async function generateTextForTask(request: AITextRequest): Promise<AITex
   // Try Agent Hub first (free Groq tier) — unless one of our own analysts
   // is enabled for this task, in which case the analyst goes first and the
   // hub would only shadow it.
+  // Some tasks (briefChat) put a paid provider first and try the hub only
+  // after it fails.
+  const deferHub = AI_MODEL_POLICY[request.task].deferHub === true;
   let hubTried = false;
-  if (!analystHandlesTask(request.task)) {
+  if (!analystHandlesTask(request.task) && !deferHub) {
     hubTried = true;
     const hubResult = await tryAgentHub(request);
     if (hubResult) return hubResult;
@@ -393,7 +504,7 @@ export async function generateTextForTask(request: AITextRequest): Promise<AITex
     if (index >= maxAttempts) break;
     // The analyst went first and failed: the free hub comes before any paid
     // provider, exactly as it would have without the analyst.
-    if (provider !== "analyst" && !hubTried) {
+    if (provider !== "analyst" && !hubTried && !(deferHub && index === 0)) {
       hubTried = true;
       const hubResult = await tryAgentHub(request);
       if (hubResult) return hubResult;
@@ -421,7 +532,7 @@ export async function generateTextForTask(request: AITextRequest): Promise<AITex
     if (
       budgetState === null &&
       PAID.includes(provider) &&
-      hasBudgetConfigured(provider) &&
+      hasBudgetConfigured(provider, request.task) &&
       !budgetFailsOpen()
     ) {
       lastError = new Error(`${provider} skipped: budget meter unavailable (set AI_BUDGET_FAIL_OPEN=true to override)`);
@@ -433,7 +544,9 @@ export async function generateTextForTask(request: AITextRequest): Promise<AITex
       const model = getProviderModel(request.task, provider);
       const reason = budgetState.providerExceeded
         ? `${provider} budget exhausted for ${budgetState.windowHours}h window`
-        : `global AI budget exhausted for ${budgetState.windowHours}h window`;
+        : budgetState.taskExceeded
+          ? `${request.task} budget exhausted for ${budgetState.windowHours}h window`
+          : `global AI budget exhausted for ${budgetState.windowHours}h window`;
       recordAIUsageSafely({
         task: request.task,
         provider,
@@ -482,6 +595,7 @@ export async function generateTextForTask(request: AITextRequest): Promise<AITex
           model: result.model,
           inputTokens: result.usage.inputTokens,
           outputTokens: result.usage.outputTokens,
+          webSearches: result.web?.searches ?? 0,
         }),
         meta: {
           attempt: index + 1,
@@ -495,7 +609,12 @@ export async function generateTextForTask(request: AITextRequest): Promise<AITex
       });
 
       noteProviderSuccess(provider);
-      return { provider: result.provider, model: result.model, text: result.text };
+      return {
+        provider: result.provider,
+        model: result.model,
+        text: result.text,
+        ...(result.web ? { web: result.web } : {}),
+      };
     } catch (error) {
       lastError = error instanceof Error ? error : new Error(String(error));
       noteProviderFailure(provider);
@@ -523,6 +642,12 @@ export async function generateTextForTask(request: AITextRequest): Promise<AITex
       });
       console.warn(`[ai-provider] ${provider} failed for ${request.task}: ${lastError.message}`);
     }
+  }
+
+  // A deferred hub still gets its turn when every paid provider failed.
+  if (deferHub && !hubTried && !analystHandlesTask(request.task)) {
+    const hubResult = await tryAgentHub(request);
+    if (hubResult) return hubResult;
   }
 
   throw lastError ?? new Error(`All AI providers failed for task "${request.task}"`);

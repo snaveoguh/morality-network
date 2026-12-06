@@ -30,6 +30,8 @@ export type AIModelTask =
 export interface AIProviderTaskPolicy {
   providers: AIProviderId[];
   models: Record<AIProviderId, string>;
+  /** Try the free Agent Hub only after the first provider (not before it). */
+  deferHub?: boolean;
 }
 
 function readEnv(name: string): string | null {
@@ -109,6 +111,22 @@ const PREMIUM_MODELS: Omit<Record<AIProviderId, string>, "analyst"> = {
   ollama: readModelEnv("OLLAMA_PREMIUM_MODEL", "qwen2.5:14b-instruct"),
 };
 
+/* ── Ask box (briefChat) ───────────────────────────────────────────────
+ * Anthropic goes first: it is the only provider that works in prod for
+ * this task, and the only one that can run the web search tool. The cheap
+ * providers stay behind it as fallback, and the free Agent Hub is tried
+ * only after Anthropic fails. BRIEF_CHAT_MODEL overrides the model; the
+ * task has its own daily budget (AI_BUDGET_BRIEF_CHAT_USD, ai-budget.ts). */
+const BRIEF_CHAT_PROVIDER_ORDER: AIProviderId[] = [
+  "anthropic",
+  ...FAST_PROVIDER_ORDER.filter((p) => p !== "anthropic"),
+];
+
+const BRIEF_CHAT_MODELS: Omit<Record<AIProviderId, string>, "analyst"> = {
+  ...FAST_MODELS,
+  anthropic: readModelEnv("BRIEF_CHAT_MODEL", "claude-haiku-5-5"),
+};
+
 /* ── Analysts: our own open-weight models (docs/own-models-plan.md) ──────
  * Each analyst is a model name on an OpenAI-compatible endpoint
  * (ANALYST_BASE_URL, or ANALYST_<ID>_BASE_URL per analyst). OFF by default:
@@ -170,7 +188,10 @@ function withAnalyst(
   };
 }
 
-const BASE_POLICY: Record<AIModelTask, { providers: AIProviderId[]; models: Omit<Record<AIProviderId, string>, "analyst"> }> = {
+const BASE_POLICY: Record<
+  AIModelTask,
+  { providers: AIProviderId[]; models: Omit<Record<AIProviderId, string>, "analyst">; deferHub?: boolean }
+> = {
   editorialWriter: {
     providers: PREMIUM_PROVIDER_ORDER,
     models: PREMIUM_MODELS,
@@ -259,15 +280,19 @@ const BASE_POLICY: Record<AIModelTask, { providers: AIProviderId[]; models: Omit
     models: FAST_MODELS,
   },
   briefChat: {
-    providers: FAST_PROVIDER_ORDER,
-    models: FAST_MODELS,
+    providers: BRIEF_CHAT_PROVIDER_ORDER,
+    models: BRIEF_CHAT_MODELS,
+    deferHub: true,
   },
 };
 
 export const AI_MODEL_POLICY = Object.fromEntries(
   (Object.keys(BASE_POLICY) as AIModelTask[]).map((task) => [
     task,
-    withAnalyst(task, BASE_POLICY[task].providers, BASE_POLICY[task].models),
+    {
+      ...withAnalyst(task, BASE_POLICY[task].providers, BASE_POLICY[task].models),
+      ...(BASE_POLICY[task].deferHub ? { deferHub: true } : {}),
+    },
   ]),
 ) as Record<AIModelTask, AIProviderTaskPolicy>;
 
