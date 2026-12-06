@@ -323,6 +323,16 @@ export function getTraderConfig(): TraderExecutionConfig {
       symbolGateNetLossUsd: numberFromEnv("TRADER_SYMBOL_GATE_NET_LOSS_USD", 2),
       symbolGateLossStreak: numberFromEnv("TRADER_SYMBOL_GATE_LOSS_STREAK", 3),
       symbolGateCooldownMs: numberFromEnv("TRADER_SYMBOL_GATE_COOLDOWN_MS", 172_800_000), // 48h stand-down, then one probe trade
+      // Price-space stops (TRADER_STOPS_MODE=price). Defaults equal today's
+      // leveraged 8% / 20% / 6% / 4% at 3x, so switching modes alone changes
+      // nothing until leverage moves.
+      priceStops: {
+        enabled: stringFromEnv("TRADER_STOPS_MODE", "leveraged").toLowerCase() === "price",
+        stopPct: numberFromEnv("TRADER_STOP_PRICE_PCT", 0.027),
+        takeProfitPct: numberFromEnv("TRADER_TP_PRICE_PCT", 0.067),
+        trailPct: numberFromEnv("TRADER_TRAIL_PRICE_PCT", 0.02),
+        activationPct: numberFromEnv("TRADER_TRAIL_ACTIVATION_PRICE_PCT", 0.013),
+      },
       // Conviction override — OFF until TRADER_CONVICTION_SYMBOLS is set.
       // When a listed symbol's composite confidence clears MIN_CONFIDENCE, the
       // entry ignores Kelly/maxPositionUsd/maxPortfolioUsd and sizes as

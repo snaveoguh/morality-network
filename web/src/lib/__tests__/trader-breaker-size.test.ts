@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { consecutiveLosses } from "@/lib/trading/kelly";
 import { formatDecimal, stripFractionZeros } from "@/lib/trading/hyperliquid";
+import { genericOrderLeverage } from "@/lib/trading/leverage";
 import type { TradeJournalEntry } from "@/lib/trading/types";
 
 function close(pnlUsd: number, exitTimestamp: number): TradeJournalEntry {
@@ -44,5 +45,18 @@ describe("consecutiveLosses", () => {
   it("ignores losses closed before a served pause", () => {
     expect(consecutiveLosses(journal, 4500)).toBe(1);
     expect(consecutiveLosses(journal, 6000)).toBe(0);
+  });
+});
+
+describe("genericOrderLeverage", () => {
+  it("caps at the config and market max", () => {
+    expect(genericOrderLeverage({ requested: 20, configMax: 50, marketMax: 5, stopPricePct: null })).toBe(5);
+    expect(genericOrderLeverage({ requested: 20, configMax: 10, marketMax: 40, stopPricePct: null })).toBe(10);
+  });
+
+  it("keeps a price stop inside the liquidation distance", () => {
+    expect(genericOrderLeverage({ requested: 40, configMax: 50, marketMax: 40, stopPricePct: 0.027 })).toBe(12);
+    expect(genericOrderLeverage({ requested: 40, configMax: 50, marketMax: 40, stopPricePct: 0.01 })).toBe(33);
+    expect(genericOrderLeverage({ requested: 3, configMax: 50, marketMax: 40, stopPricePct: 0.027 })).toBe(3);
   });
 });
