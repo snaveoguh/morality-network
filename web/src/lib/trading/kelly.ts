@@ -235,8 +235,13 @@ export function computeKelly(args: {
 /**
  * Consecutive losses count (for circuit breaker).
  */
-export function consecutiveLosses(journal: TradeJournalEntry[]): number {
-  const closed = journal.filter((t) => t.pnlUsd !== undefined);
+export function consecutiveLosses(journal: TradeJournalEntry[], sinceMs?: number | null): number {
+  // `sinceMs`: only closes after this time count. The circuit breaker passes
+  // the end of its last pause, so a served pause clears the streak instead of
+  // re-arming every hour until an already-open position happens to win.
+  const closed = journal.filter(
+    (t) => t.pnlUsd !== undefined && (sinceMs == null || (t.exitTimestamp ?? 0) > sinceMs),
+  );
   let streak = 0;
   for (let i = closed.length - 1; i >= 0; i--) {
     if ((closed[i].pnlUsd ?? 0) < 0) streak++;
