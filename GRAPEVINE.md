@@ -9,6 +9,13 @@ Each node carries: **when · what · why · where · rollback**.
 
 ---
 
+## ▲ node 108 · project skills: deploy, migrations, MO token, wallet identity, trader ops, grapevine
+- **when** — 2026-12-06
+- **what** — six new Claude skills under `.claude/skills/`: `pooter-deploy`, `pooter-migrations`, `pooter-mo-token`, `pooter-wallet-identity`, `pooter-trader-ops`, `pooter-grapevine`. Each is one `SKILL.md` with a trigger description, distilled from `CLAUDE.md`, this file and the code. `pooter-brand` is unchanged.
+- **why** — so new sessions load the deploy rules, MO token rules, identity contract and trader facts instead of re-deriving them.
+- **where** — `chore/project-skills` (off `dev`); `.claude/skills/*/SKILL.md`. Docs only; every file path the skills cite was checked to exist. No code, env, DB or deploy change.
+- **rollback** — `git revert` the commit, or delete the six skill folders.
+
 ## ▲ node 107 · trader: DOGE sizes no longer lose a zero; circuit breaker stops re-pausing every hour
 - **when** — 2026-12-06
 - **what** — (1) `formatDecimal` and `normalizeDecimalString` in `web/src/lib/trading/hyperliquid.ts` now trim trailing zeros only after a decimal point (new exported `stripFractionZeros`). (2) The circuit breaker in `web/src/lib/trading/engine.ts` treats a pause that has run its course as a reset: it records the pause end in `circuitBreakerServedAt`, and `consecutiveLosses(journal, sinceMs)` in `kelly.ts` counts only losses closed after it. Previously the "pause expired" branch came after the breaker check, so it never ran while the old losses were still in the journal.
