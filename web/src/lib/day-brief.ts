@@ -7,6 +7,7 @@ import { politicsReach } from "./politics-slider";
 import { fetchAllFeeds, type FeedItem } from "./rss";
 import { loadTtlValue, type TtlCacheEntry } from "./ttl-cache";
 import { processGlobal } from "./memory";
+import { isMarketQuestion } from "./ask-markets";
 import {
   BRIEF_TOPICS,
   type BriefTopic,
@@ -204,65 +205,173 @@ export function isBriefTopic(value: unknown): value is BriefTopic {
   return BRIEF_TOPICS.some((t) => t.id === value);
 }
 
+/**
+ * Readers' own questions make the best suggestion chips once enough
+ * different visitors ask them (lib/ask-log.ts). Two or more lead the
+ * chips; the model's suggestions fill the rest.
+ */
+async function withPopularSuggestions(brief: DayBrief): Promise<DayBrief> {
+  const popular = await import("./ask-log")
+    .then((m) => m.getPopularQuestions(brief.topic))
+    .catch(() => [] as string[]);
+  if (popular.length < 2) return brief;
+  const seen = new Set<string>();
+  const suggestions = [...popular, ...brief.suggestions].filter((q) => {
+    const key = q.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  return { ...brief, suggestions: suggestions.slice(0, 3) };
+}
+
 export function getDayBrief(topic: BriefTopic = "all"): Promise<DayBrief> {
-  return loadTtlValue(briefCache, topic, BRIEF_TTL_MS, () => generateBrief(topic));
+  return loadTtlValue(briefCache, topic, BRIEF_TTL_MS, () => generateBrief(topic).then(withPopularSuggestions));
 }
 
 // ── Chat ────────────────────────────────────────────────────────────────────
 
-const CHAT_SYSTEM = `You are the pooter world news assistant. Answer using ONLY the numbered items provided: recent headlines from our feed, and facts from pooter world's own public record (the Claim Ledger of Prime Minister's Questions, the Corrections Register of ministerial corrections, and tracked pledges). Today's date is given; use it to work out "today", "yesterday", "last week".
-Prefer the record for questions about Parliament, PMQs, corrections or pledges. If nothing provided covers the question, say so plainly and suggest what the reader could look up; never guess or use outside knowledge for facts.
-Be brief (under 120 words), plain and neutral. No opinions on parties or candidates, no voting advice, no financial advice. British spelling.
-Reply with ONLY a JSON object: {"answer": "<your answer>", "cite": [<headline numbers you relied on>]}`;
+/** The Ask box system prompt. Exported for tests. */
+export function chatSystem(opts: { web: boolean; market: boolean }): string {
+  const lines = [
+    `You are the pooter world news assistant. You are given numbered items from pooter world: recent headlines from our feed, facts from our own public record (the Claim Ledger of Prime Minister's Questions, the Corrections Register of ministerial corrections, tracked pledges)${
+      opts.market ? ", and market data the site shows (prices, trending coins, the Bearometer, our trader's public positions)" : ""
+    }. Today's date is given; use it to work out "today", "yesterday", "last week".`,
+    "Answer from the numbered items first; they are the primary source. Prefer the record for questions about Parliament, PMQs, corrections or pledges.",
+  ];
+  if (opts.web) {
+    lines.push(
+      "If the numbered items do not cover the question, you may use the web_search tool, at most twice. Do not search when the items already answer it.",
+      'Say where each part of the answer comes from: "pooter world" for numbered items, "the web" for search results. Put the URLs of web results you relied on in "web".',
+      "Never invent facts, numbers, quotes or URLs. If neither the items nor a search answer the question, say so plainly and suggest what the reader could look up.",
+    );
+  } else {
+    lines.push(
+      "Use ONLY the numbered items; never guess or use outside knowledge for facts. If nothing provided covers the question, say so plainly and suggest what the reader could look up.",
+    );
+  }
+  if (opts.market) {
+    lines.push(
+      "For questions about crypto, markets or a ticker: describe what our data shows (price, recent moves, distance from the high, sentiment, the Bearometer, what our trader holds) and what it does and does not tell you. Do not refuse just because it is a market question. Never tell the reader to buy, sell or hold, and never predict prices. End with \"Not advice.\"",
+    );
+  }
+  lines.push(
+    "Be brief (under 120 words), plain and neutral. No opinions on parties or candidates, no voting advice, no financial advice. British spelling.",
+    `Reply with ONLY a JSON object: {"answer": "<your answer>", "cite": [<item numbers you relied on>]${
+      opts.web ? ', "web": ["<URLs of web results you relied on>"]' : ""
+    }, "answered": <true if you answered the question, false if you could not>}`,
+  );
+  return lines.join("\n");
+}
 
 export const CHAT_MAX_QUESTION = 400;
+
+export interface ChatAnswerMeta {
+  provider: string | null;
+  model: string | null;
+  answered: boolean;
+  market: boolean;
+  webSearches: number;
+  feedSources: number;
+  recordSources: number;
+  webSources: number;
+}
+
+export type ChatAnswerResult = ChatAnswer & { meta: ChatAnswerMeta };
 
 export async function answerBriefQuestion(
   question: string,
   topic: BriefTopic,
   history: ChatTurn[],
-): Promise<ChatAnswer> {
+  options: { webSearches?: number } = {},
+): Promise<ChatAnswerResult> {
   if (!hasAIProviderForTask("briefChat")) {
-    return { answer: "The assistant is offline right now. The rundown above is today's news.", sources: [], available: false };
+    return {
+      answer: "The assistant is offline right now. The rundown above is today's news.",
+      sources: [],
+      available: false,
+      meta: emptyMeta(false),
+    };
   }
+  const market = isMarketQuestion(question);
   // Questions can be about anything in the day, so use the wide set, plus
-  // older stories that match the question and the site's own record.
-  const [items, record] = await Promise.all([
+  // older stories that match the question, the site's own record and, for
+  // market questions, the market data the site shows.
+  const [items, record, marketFacts] = await Promise.all([
     fetchAllFeeds(),
     import("./ledger/ask-record").then((m) => m.loadRecordFacts()).catch(() => []),
+    market ? import("./ask-markets").then((m) => m.loadMarketFacts(question)).catch(() => []) : Promise.resolve([]),
   ]);
   const stories = selectBriefStories(items, topic === "all" ? "all" : topic);
   const day = stories.length >= 10 ? stories : selectBriefStories(items, "all");
   const pool = [...day, ...matchingStories(items, question, day)];
+  const facts = [...record, ...marketFacts];
   const recordStart = pool.length + 1;
   const recordText = record.map((f, i) => `${recordStart + i}. [pooter world record] ${f.text}`).join("\n");
+  const marketStart = recordStart + record.length;
+  const marketText = marketFacts.map((f, i) => `${marketStart + i}. [pooter world markets] ${f.text}`).join("\n");
 
   const transcript = history
     .slice(-4)
     .map((t) => `${t.role === "user" ? "Reader" : "Assistant"}: ${clean(t.text, 500)}`)
     .join("\n");
 
+  const webSearches = Math.max(0, Math.floor(options.webSearches ?? 0));
   const result = await generateTextForTask({
     task: "briefChat",
-    system: CHAT_SYSTEM,
+    system: chatSystem({ web: webSearches > 0, market }),
     user: `Today: ${new Date().toUTCString()}\n\nHeadlines:\n${numberedHeadlines(pool)}\n\n${
       recordText ? `Our record:\n${recordText}\n\n` : ""
-    }${
+    }${marketText ? `Market data on pooter world:\n${marketText}\n\n` : ""}${
       transcript ? `Conversation so far:\n${transcript}\n\n` : ""
     }Reader's question: ${question}`,
-    // 1200, not 400: the free hub runs a reasoning model (gpt-oss-120b on
-    // Groq) whose hidden reasoning spends the same budget, so 400 left it
-    // returning "" or a cut-off '{"' on a full day of headlines.
-    maxTokens: 1200,
+    // 1200 at least: the free hub runs a reasoning model (gpt-oss-120b on
+    // Groq) whose hidden reasoning spends the same budget, and Haiku 5.5
+    // thinks before answering too.
+    maxTokens: 1500,
     temperature: 0.2,
-    // Every configured provider gets a turn (no maxAttempts cap): with
-    // Venice capped at $0 and a dead OpenAI key, a cap of 2 stopped the chain
-    // before Anthropic, so every hub miss became an error. 20s each keeps a
-    // hung provider from eating the route's 45s.
-    timeoutMs: 20_000,
+    effort: "low",
+    ...(webSearches > 0 ? { webSearch: { maxUses: webSearches } } : {}),
+    // Every configured provider gets a turn (no maxAttempts cap). A web
+    // search adds a few seconds, so Anthropic gets longer than the rest.
+    timeoutMs: webSearches > 0 ? 30_000 : 20_000,
   });
 
-  return chatAnswerFromReply(result.text, pool, record.map((f) => f.source));
+  const parsed = chatAnswerFromReply(
+    result.text,
+    pool,
+    facts.map((f) => f.source),
+    result.web,
+  );
+  const feedLinks = new Set(pool.map((s) => s.link));
+  const ours = parsed.sources.filter((s) => s.origin !== "web");
+  const { answered, ...answer } = parsed;
+  return {
+    ...answer,
+    meta: {
+      provider: result.provider,
+      model: result.model,
+      answered,
+      market,
+      webSearches: result.web?.searches ?? 0,
+      feedSources: ours.filter((s) => feedLinks.has(s.link)).length,
+      recordSources: ours.filter((s) => !feedLinks.has(s.link)).length,
+      webSources: parsed.sources.length - ours.length,
+    },
+  };
+}
+
+function emptyMeta(answered: boolean): ChatAnswerMeta {
+  return {
+    provider: null,
+    model: null,
+    answered,
+    market: false,
+    webSearches: 0,
+    feedSources: 0,
+    recordSources: 0,
+    webSources: 0,
+  };
 }
 
 const STOP = new Set("the a an and or of to in on for at by with from about what when where who why how is was were are did does do latest last next this that it its uk".split(" "));
@@ -284,15 +393,68 @@ function matchingStories(items: FeedItem[], question: string, exclude: FeedItem[
     .map((x) => x.it);
 }
 
-/** Turn a model reply into an answer. Exported for tests. */
-export function chatAnswerFromReply(text: string, pool: FeedItem[], extra: BriefSource[] = []): ChatAnswer {
+export interface WebRefs {
+  results: Array<{ url: string; title: string }>;
+  citations: Array<{ url: string; title: string }>;
+}
+
+function hostOf(url: string): string {
   try {
-    const parsed = parseJsonObject(text) as { answer?: unknown; cite?: unknown };
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "web";
+  }
+}
+
+/**
+ * Web sources for an answer: URLs the model listed, kept only if a search
+ * really returned them, plus anything it cited inline. Max 3.
+ */
+function webSources(listed: unknown, web: WebRefs | undefined): BriefSource[] {
+  if (!web) return [];
+  const known = new Map<string, string>();
+  for (const r of [...web.results, ...web.citations]) known.set(r.url, r.title);
+  const urls = [
+    ...web.citations.map((c) => c.url),
+    ...(Array.isArray(listed) ? listed.filter((u): u is string => typeof u === "string") : []),
+  ];
+  const out: BriefSource[] = [];
+  for (const url of urls) {
+    if (!known.has(url) || out.some((s) => s.link === url)) continue;
+    out.push({ title: known.get(url) || hostOf(url), source: hostOf(url), link: url, pubDate: "", origin: "web" });
+  }
+  return out.slice(0, 3);
+}
+
+function ourSources(sources: BriefSource[]): BriefSource[] {
+  return sources.map((s) => ({ ...s, origin: "pooter world" as const }));
+}
+
+/** Turn a model reply into an answer. Exported for tests. */
+export function chatAnswerFromReply(
+  text: string,
+  pool: FeedItem[],
+  extra: BriefSource[] = [],
+  web?: WebRefs,
+): ChatAnswer & { answered: boolean } {
+  try {
+    const parsed = parseJsonObject(text) as { answer?: unknown; cite?: unknown; web?: unknown; answered?: unknown };
     const answer = clean(parsed.answer, 1200);
-    if (answer) return { answer, sources: validCitations(parsed.cite, pool, extra), available: true };
+    if (answer) {
+      const fromWeb = webSources(parsed.web, web);
+      return {
+        answer,
+        sources: [...ourSources(validCitations(parsed.cite, pool, extra)), ...fromWeb],
+        available: true,
+        usedWeb: fromWeb.length > 0,
+        answered: parsed.answered !== false,
+      };
+    }
   } catch {
     // Not a whole JSON object: salvage below.
   }
+  // Inline citations survive even when the JSON does not.
+  const cited = webSources([], web);
   // A reply cut off mid-JSON still carries the start of the answer.
   const partial = /"answer"\s*:\s*"((?:[^"\\]|\\.)*)/.exec(text)?.[1];
   if (partial) {
@@ -305,7 +467,7 @@ export function chatAnswerFromReply(text: string, pool: FeedItem[], extra: Brief
     answer = clean(answer, 1200);
     if (answer.length >= 20) {
       if (!/[.!?"')\u201d]$/.test(answer)) answer += "\u2026";
-      return { answer, sources: [], available: true };
+      return { answer, sources: cited, available: true, usedWeb: cited.length > 0, answered: true };
     }
   }
   // Never show JSON debris such as '{"' to a reader: fail so the route says
@@ -314,6 +476,6 @@ export function chatAnswerFromReply(text: string, pool: FeedItem[], extra: Brief
   if (!plain || plain.startsWith("{") || plain.startsWith("```")) {
     throw new Error("model reply was not a usable answer");
   }
-  // Model ignored the format: show its text, without sources.
-  return { answer: plain, sources: [], available: true };
+  // Model ignored the format: show its text, with only its inline web citations.
+  return { answer: plain, sources: cited, available: true, usedWeb: cited.length > 0, answered: true };
 }
