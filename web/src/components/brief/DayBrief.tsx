@@ -69,6 +69,12 @@ export function DayBrief({ initial }: { initial: DayBriefData }) {
   const [error, setError] = useState<string | null>(null);
   const [promptIndex, setPromptIndex] = useState(0);
   const thread = useRef<HTMLDivElement>(null);
+  // Briefs already fetched this visit, so switching back is instant.
+  const briefs = useRef(new Map<BriefTopic, DayBriefData>([[initial.topic, initial]]));
+  // Only the latest chip click may update the rundown; slower, older
+  // responses arriving late must not overwrite it.
+  const latestTopic = useRef<BriefTopic>(initial.topic);
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const prompts =
     brief.suggestions.length > 0 ? brief.suggestions : FALLBACK_PROMPTS;
@@ -113,14 +119,48 @@ export function DayBrief({ initial }: { initial: DayBriefData }) {
         // ignore
       }
     }
-    setLoadingBrief(true);
-    try {
-      const res = await fetch(`/api/brief?topic=${next}`);
-      if (res.ok) setBrief((await res.json()) as DayBriefData);
-    } finally {
+    latestTopic.current = next;
+    if (retryTimer.current) clearTimeout(retryTimer.current);
+
+    const known = briefs.current.get(next);
+    if (known) {
+      setBrief(known);
       setLoadingBrief(false);
+      if (!known.pending) return;
+    } else {
+      setLoadingBrief(true);
+    }
+    await loadBrief(next, 0);
+  }
+
+  async function loadBrief(next: BriefTopic, attempt: number) {
+    try {
+      const res = await fetch(`/api/brief?topic=${next}`, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = (await res.json()) as DayBriefData;
+      if (!data.pending) briefs.current.set(next, data);
+      else if (!briefs.current.has(next)) briefs.current.set(next, data);
+      if (latestTopic.current !== next) return;
+      setBrief(data);
+      // Headlines stand-in: the AI rundown is still being written. Check back.
+      if (data.pending && attempt < 4) {
+        retryTimer.current = setTimeout(() => {
+          if (latestTopic.current === next) void loadBrief(next, attempt + 1);
+        }, 6_000);
+      }
+    } catch {
+      // Network blip: keep what's on screen.
+    } finally {
+      if (latestTopic.current === next) setLoadingBrief(false);
     }
   }
+
+  useEffect(
+    () => () => {
+      if (retryTimer.current) clearTimeout(retryTimer.current);
+    },
+    [],
+  );
 
   async function ask(text: string) {
     const q = text.trim();
@@ -237,7 +277,9 @@ export function DayBrief({ initial }: { initial: DayBriefData }) {
         <p className="mt-2 text-[12px] text-[var(--ink-faint)]">
           {brief.mode === "ai"
             ? `Written by AI from ${brief.storyCount} stories in our feed; every point links its sources. Check them before you share.`
-            : `The most-covered stories from ${brief.storyCount} in our feed over the last 24 hours.`}
+            : `The most-covered stories from ${brief.storyCount} in our feed over the last 24 hours.${
+                brief.pending ? " The written rundown is on its way." : ""
+              }`}
         </p>
       </div>
 

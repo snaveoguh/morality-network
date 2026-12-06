@@ -30,6 +30,8 @@ export interface DayBrief {
   suggestions: string[];
   /** Whether the ask box can answer (an AI provider is configured). */
   chatAvailable: boolean;
+  /** Headlines stand-in while the AI brief is still being written; ask again shortly. */
+  pending?: boolean;
 }
 
 export interface ChatTurn {

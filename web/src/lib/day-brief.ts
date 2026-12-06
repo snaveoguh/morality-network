@@ -208,6 +208,29 @@ export function getDayBrief(topic: BriefTopic = "all"): Promise<DayBrief> {
   return loadTtlValue(briefCache, topic, BRIEF_TTL_MS, () => generateBrief(topic));
 }
 
+const FAST_WAIT_MS = 2_500;
+
+/**
+ * For the topic chips: never make a reader wait on the model. Only "all" is
+ * warmed at boot, so a topic's first request would otherwise block for the
+ * whole generation (10s+). If the AI brief isn't ready within a moment,
+ * answer with the plain headlines (the feed is warm) marked `pending`, and
+ * let the generation finish in the background for the client to pick up.
+ */
+export async function getDayBriefFast(topic: BriefTopic): Promise<DayBrief> {
+  const full = getDayBrief(topic);
+  full.catch(() => {});
+  const timedOut = Symbol("timeout");
+  const first = await Promise.race([
+    full.catch(() => null),
+    new Promise<typeof timedOut>((resolve) => setTimeout(() => resolve(timedOut), FAST_WAIT_MS)),
+  ]);
+  if (first !== timedOut && first) return first;
+  const now = Date.now();
+  const stories = selectBriefStories(await fetchAllFeeds(), topic, now);
+  return { ...headlinesBrief(topic, stories, now), pending: first === timedOut };
+}
+
 // ── Chat ────────────────────────────────────────────────────────────────────
 
 const CHAT_SYSTEM = `You are the pooter world news assistant. Answer using ONLY the numbered items provided: recent headlines from our feed, and facts from pooter world's own public record (the Claim Ledger of Prime Minister's Questions, the Corrections Register of ministerial corrections, and tracked pledges). Today's date is given; use it to work out "today", "yesterday", "last week".

@@ -9,6 +9,13 @@ Each node carries: **when · what · why · where · rollback**.
 
 ---
 
+## ▲ node 109 · home: "Your day" topic chips answer at once instead of hanging on a cold AI brief
+- **when** — 2026-12-06
+- **what** — `/api/brief` now calls `getDayBriefFast`: if a topic's AI brief isn't ready within 2.5s it returns the plain headlines for that topic (marked `pending`, `no-store`) while generation finishes in the background. `DayBrief.tsx` ignores late responses from an earlier chip click, remembers fetched topics for the visit, and re-asks every 6s (up to 4 times) while a stand-in is showing, swapping in the AI rundown when it lands.
+- **why** — only `all` is warmed at boot, so the first click on UK politics / World / etc. per server life blocked on a full LLM generation (measured 11.7s for Environment; longer when providers fall back) while the old Everything brief sat at 50% opacity, so the chips looked dead. Out-of-order responses could also leave the wrong topic's brief under the selected chip. No extra LLM calls: topics still generate only when someone asks.
+- **where** — `fix/day-brief-tabs` off `dev`. `web/src/lib/day-brief.ts`, `web/src/lib/day-brief-types.ts`, `web/src/app/api/brief/route.ts`, `web/src/components/brief/DayBrief.tsx`. tsc/lint not run locally (cloud-only rule); the Railway build is the first typecheck. Not deployed.
+- **rollback** — `git revert` the commit. No data or schema changes.
+
 ## ▲ node 108 · trader: price-space stops (opt-in) with a liquidation-safe, per-market leverage cap
 - **when** — 2026-12-06
 - **what** — new `TRADER_STOPS_MODE=price` (default `leveraged` = no change). With it on, ordinary (non-conviction) entries use stops that are PRICE moves at any leverage: `TRADER_STOP_PRICE_PCT` 0.027, `TRADER_TP_PRICE_PCT` 0.067, `TRADER_TRAIL_PRICE_PCT` 0.02, `TRADER_TRAIL_ACTIVATION_PRICE_PCT` 0.013. They are stored × leverage on the position, so the exit loop's divide-by-leverage lands on the intended price distance. Ordinary-entry leverage now goes through `genericOrderLeverage` (new `web/src/lib/trading/leverage.ts`): capped by `TRADER_MAX_LEVERAGE` and, in both modes, by the market's own HL max leverage. In price mode it is also capped at `1 / (3 × stop)` so the rough isolated liquidation distance is at least 1.5× the stop (2.7% stop → 12x, 1% → 33x). A log line explains any reduction.
