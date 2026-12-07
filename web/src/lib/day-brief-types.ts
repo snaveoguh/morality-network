@@ -46,4 +46,9 @@ export interface ChatAnswer {
   available: boolean;
   /** True when part of the answer came from a web search. */
   usedWeb?: boolean;
+  /** Set when the Ask box is locked: not signed in, or no MO points. */
+  gate?: AskGate;
 }
+
+/** Why the Ask box is locked (lib/ask-access.ts). */
+export type AskGate = "signin" | "no_points";

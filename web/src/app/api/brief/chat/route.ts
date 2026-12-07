@@ -12,8 +12,13 @@ import {
   webSearchAllowance,
 } from "@/lib/ask-quota";
 import { recordAskQuestion } from "@/lib/ask-log";
+import { askVisitorKey, getAskAccess, type AskGate } from "@/lib/ask-access";
 
-// POST /api/brief/chat — questions about the news, answered from our feed,
+// POST /api/brief/chat — for MO holders only (lib/ask-access.ts): a signed-in
+// account with MO points, an operator, or an onchain MO holder. Anyone else
+// gets `available: false` and a `gate` before any quota, retrieval, search or
+// model call. GET returns the same gate so the box can lock up front.
+// Questions about the news, answered from our feed,
 // our record and the site's market data first, and from a web search when
 // those do not cover it (lib/day-brief.ts). Public, so it is limited three
 // ways: a burst limit per instance (8/min), and per-visitor and site-wide
@@ -29,6 +34,23 @@ const OVER_VISITOR =
 const OVER_GLOBAL =
   "The assistant has answered all it can for today. The rundown above still covers the day.";
 
+const LOCKED: Record<AskGate, string> = {
+  signin: "Ask is for MO holders. Sign in to use it.",
+  no_points: "Ask is for MO holders. Your account has no MO points yet.",
+};
+
+function lockedReply(gate: AskGate) {
+  return NextResponse.json({ answer: LOCKED[gate], sources: [], available: false, gate }, { status: 200 });
+}
+
+export async function GET(request: Request) {
+  const access = await getAskAccess(request);
+  return NextResponse.json(
+    access.allowed ? { available: true } : { available: false, gate: access.gate },
+    { headers: { "cache-control": "private, no-store" } },
+  );
+}
+
 function parseHistory(raw: unknown): ChatTurn[] {
   if (!Array.isArray(raw)) return [];
   return raw
@@ -42,6 +64,10 @@ function parseHistory(raw: unknown): ChatTurn[] {
 export async function POST(request: Request) {
   const limited = rateLimit(request, { maxRequests: 8, windowMs: 60_000 });
   if (limited) return limited;
+
+  // The gate comes first: a locked visitor costs no quota and no AI call.
+  const access = await getAskAccess(request);
+  if (!access.allowed) return lockedReply(access.gate);
 
   let body: { question?: unknown; topic?: unknown; history?: unknown };
   try {
@@ -57,8 +83,8 @@ export async function POST(request: Request) {
   }
   const topic = isBriefTopic(body.topic) ? body.topic : "all";
 
-  const ipHash = hashIp(clientIp(request));
-  const quota = await consumeAskQuota(ipHash);
+  const visitor = askVisitorKey(access.accountId, hashIp(clientIp(request)));
+  const quota = await consumeAskQuota(visitor);
   if (!quota.ok) {
     return NextResponse.json(
       { answer: quota.reason === "visitor" ? OVER_VISITOR : OVER_GLOBAL, sources: [], available: false },
@@ -82,7 +108,7 @@ export async function POST(request: Request) {
       void recordAskQuestion({
         question,
         topic,
-        ipHash,
+        visitor,
         answered: meta.answered,
         usedWeb: meta.webSearches > 0 || meta.webSources > 0,
         market: meta.market,
@@ -101,7 +127,7 @@ export async function POST(request: Request) {
     void recordAskQuestion({
       question,
       topic,
-      ipHash,
+      visitor,
       answered: false,
       usedWeb: false,
       market: false,

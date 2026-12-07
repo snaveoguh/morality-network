@@ -7,7 +7,8 @@ import "server-only";
 // the answer and never in its way: a failed write is logged and dropped.
 // Before storage the question loses anything that looks like contact or
 // account details (emails, phone numbers, long digit strings, wallet
-// addresses); the visitor is a salted hash, never an IP.
+// addresses); the visitor is an account id or a salted hash, never an IP
+// or an email.
 //
 // The log feeds two things: a protected insights route
 // (GET /api/brief/chat/insights) and, when enough different visitors ask
@@ -36,7 +37,11 @@ export function redactQuestion(question: string): string {
 export interface AskQuestionRow {
   question: string;
   topic: string;
-  ipHash: string | null;
+  /**
+   * Who asked, as the quota counts them: `acct:<account id>` when signed in,
+   * else `ip:<salted hash>`. Never an email or an IP. Stored in ip_hash.
+   */
+  visitor: string | null;
   answered: boolean;
   usedWeb: boolean;
   market: boolean;
@@ -60,7 +65,7 @@ export async function recordAskQuestion(row: AskQuestionRow): Promise<void> {
         (question, topic, ip_hash, answered, used_web, market, feed_sources, record_sources,
          web_sources, web_searches, provider, model, latency_ms, error)
       VALUES
-        (${redactQuestion(row.question)}, ${row.topic}, ${row.ipHash}, ${row.answered}, ${row.usedWeb},
+        (${redactQuestion(row.question)}, ${row.topic}, ${row.visitor}, ${row.answered}, ${row.usedWeb},
          ${row.market}, ${row.feedSources}, ${row.recordSources}, ${row.webSources}, ${row.webSearches},
          ${row.provider}, ${row.model}, ${Math.round(row.latencyMs)}, ${row.error?.slice(0, 300) ?? null})`;
   } catch (error) {

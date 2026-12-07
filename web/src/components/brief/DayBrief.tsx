@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
+  type AskGate,
   BRIEF_TOPICS,
   type BriefSource,
   type BriefTopic,
@@ -35,6 +37,32 @@ function timeAgo(iso: string): string {
   if (mins < 60) return `${mins} min ago`;
   const hours = Math.round(mins / 60);
   return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+}
+
+// The Ask box is for MO holders. Locked visitors see this note, no input.
+function AskLocked({ gate }: { gate: AskGate }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-l-4 border-[var(--accent-red)] bg-[var(--paper-dark)] px-3 py-2.5">
+      <p className="text-[14px] leading-snug text-[var(--ink)]">
+        Ask is for MO holders.
+        {gate === "no_points" && (
+          <span className="text-[var(--ink-light)]"> Your account has no MO points yet.</span>
+        )}
+      </p>
+      {gate === "signin" ? (
+        <Link
+          href="/account"
+          className="inline-flex min-h-11 shrink-0 items-center bg-[var(--ink)] px-4 text-[14px] font-semibold text-[var(--paper)]"
+        >
+          Sign in
+        </Link>
+      ) : (
+        <Link href="/account" className={`shrink-0 text-[14px] text-[var(--ink)] ${LINK}`}>
+          Your account
+        </Link>
+      )}
+    </div>
+  );
 }
 
 function SourceLinks({ sources }: { sources: BriefSource[] }) {
@@ -97,6 +125,8 @@ export function DayBrief({ initial }: { initial: DayBriefData }) {
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [promptIndex, setPromptIndex] = useState(0);
+  // undefined while checking, null when the reader may ask.
+  const [gate, setGate] = useState<AskGate | null | undefined>(undefined);
   const thread = useRef<HTMLDivElement>(null);
 
   const prompts =
@@ -118,6 +148,23 @@ export function DayBrief({ initial }: { initial: DayBriefData }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Is this reader an MO holder? The server enforces it either way.
+  useEffect(() => {
+    if (!initial.chatAvailable) return;
+    let cancelled = false;
+    fetch("/api/brief/chat", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : { available: true }))
+      .then((data: { available?: boolean; gate?: AskGate }) => {
+        if (!cancelled) setGate(data.available === false && data.gate ? data.gate : null);
+      })
+      .catch(() => {
+        if (!cancelled) setGate(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [initial.chatAvailable]);
 
   // Rotate the placeholder through suggested questions, unless motion is reduced.
   useEffect(() => {
@@ -171,6 +218,12 @@ export function DayBrief({ initial }: { initial: DayBriefData }) {
       const data = (await res
         .json()
         .catch(() => ({}))) as Partial<ChatAnswer> & { error?: string };
+      if (data.gate) {
+        // Locked since the page loaded (signed out elsewhere): show the note.
+        setMessages((m) => m.slice(0, -1));
+        setGate(data.gate);
+        return;
+      }
       if (!res.ok || !data.answer) {
         setError(
           res.status === 429
@@ -270,8 +323,16 @@ export function DayBrief({ initial }: { initial: DayBriefData }) {
         </p>
       </div>
 
-      {/* Ask — only when an AI provider can answer */}
-      {brief.chatAvailable && (
+      {/* Ask — only when an AI provider can answer, and only for MO holders */}
+      {brief.chatAvailable && gate === undefined && (
+        <div className="mt-4 h-11 border border-[var(--rule-light)]" aria-hidden />
+      )}
+      {brief.chatAvailable && gate && (
+        <div className="mt-4">
+          <AskLocked gate={gate} />
+        </div>
+      )}
+      {brief.chatAvailable && gate === null && (
         <div className="mt-4">
           {messages.length > 0 && (
             <div

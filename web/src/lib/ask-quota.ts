@@ -9,7 +9,9 @@ import { getTaskBudgetUsd } from "./ai-budget";
 // The Ask box (POST /api/brief/chat) used to count in memory, so every
 // deploy or second instance reset the limits. These counters live in
 // Postgres (pooter.ask_counters, migration 019), one row per UTC day and key:
-//   ip:<hash>   questions from one visitor (salted SHA-256 of the IP)
+//   acct:<id>   questions from one signed-in platform account
+//   ip:<hash>   questions from one visitor without an account (salted
+//               SHA-256 of the IP)
 //   global      questions across the site
 //   web_search  web searches the model ran
 //   spend_microusd  the Ask box's own AI spend (USD millionths)
@@ -133,13 +135,15 @@ export type AskQuotaResult = { ok: true } | { ok: false; reason: "visitor" | "gl
  * A visitor over their quota does not use up the site's.
  */
 export async function consumeAskQuota(
-  ipHash: string,
+  /** `acct:<id>` or `ip:<hash>` (lib/ask-access.ts askVisitorKey); a bare hash counts as `ip:`. */
+  visitor: string,
   options: { store?: AskCounterStore; limits?: AskLimits; now?: number } = {},
 ): Promise<AskQuotaResult> {
   const limits = options.limits ?? askLimits();
   const day = utcDay(options.now);
   const run = async (store: AskCounterStore): Promise<AskQuotaResult> => {
-    const mine = await store.increment(day, `ip:${ipHash}`, 1);
+    const key = /^(acct|ip):/.test(visitor) ? visitor : `ip:${visitor}`;
+    const mine = await store.increment(day, key, 1);
     if (mine > limits.perVisitor) return { ok: false, reason: "visitor" };
     const all = await store.increment(day, "global", 1);
     if (all > limits.global) return { ok: false, reason: "global" };
