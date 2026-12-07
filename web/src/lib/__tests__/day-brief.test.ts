@@ -295,7 +295,23 @@ describe("chatAnswerFromReply: source labelling and web citations", () => {
   it("asks for the web field only when web search is offered", () => {
     expect(chatSystem({ web: true, market: false })).toContain('"web"');
     expect(chatSystem({ web: false, market: false })).not.toContain('"web"');
-    expect(chatSystem({ web: false, market: true })).toContain("Not advice.");
+    expect(chatSystem({ web: false, market: true })).toContain("Not financial advice.");
+  });
+
+  it("asks market questions for a lean, levels and what would flip it, from given numbers only", () => {
+    const market = chatSystem({ web: true, market: true });
+    expect(market).toContain('open the answer with "Not financial advice."');
+    expect(market).toMatch(/bullish, bearish or mixed/);
+    expect(market).toContain("support and resistance levels");
+    expect(market).toContain("what would flip the view");
+    expect(market).toContain("never invent one");
+    expect(market).toContain("Never tell the reader to buy, sell or hold");
+    expect(market).toContain("under 180 words");
+    expect(market).toContain("analyst views");
+    expect(market).not.toContain("never predict prices");
+    const news = chatSystem({ web: true, market: false });
+    expect(news).not.toContain("Not financial advice.");
+    expect(news).toContain("under 120 words");
   });
 });
 

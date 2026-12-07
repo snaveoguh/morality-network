@@ -3,6 +3,8 @@ import "server-only";
 import { SITE_URL } from "@/lib/brand";
 import type { BriefSource } from "@/lib/day-brief-types";
 import type { RecordFact } from "@/lib/ledger/ask-record";
+import type { Candle } from "@/lib/liquidation-map";
+import { computeTechnicals, marketAssetsInQuestion, technicalsText, type MarketAsset } from "@/lib/ask-technicals";
 
 // ============================================================================
 // ASK — market data the site already shows, as citable facts.
@@ -13,6 +15,11 @@ import type { RecordFact } from "@/lib/ledger/ask-record";
 // added to the Ask box context as numbered facts. The model describes what
 // the data shows and gives no buy or sell advice. Every source has a short
 // time budget, so an answer never waits on a slow upstream.
+//
+// Indices, commodities, stocks and majors named in the question (S&P 500,
+// Nasdaq, gold, oil, the xyz stock perps, BTC…) also get technicals worked
+// out in code from Hyperliquid's public candles (lib/ask-technicals.ts),
+// plus the newest row from our own signals table when it is fresh.
 // ============================================================================
 
 const BUDGET_MS = 3_500;
@@ -26,12 +33,12 @@ function withinBudget<T>(p: Promise<T>): Promise<T | null> {
 }
 
 const MARKET_WORDS =
-  /\b(btc|bitcoin|eth|ether|ethereum|sol|solana|crypto|cryptocurrenc(?:y|ies)|coins?|tokens?|altcoins?|memecoins?|defi|stablecoins?|markets?|stocks?|shares|equities|tickers?|prices?|trading|trader|traders|hyperliquid|bull(?:ish)?|bear(?:ish)?|bearometer|buy|sell|portfolio|invest(?:ing|ment)?|fear (?:and|&) greed|nasdaq|ftse|s&p|dow jones|gold|oil price)\b/i;
+  /\b(btc|bitcoin|eth|ether|ethereum|sol|solana|crypto|cryptocurrenc(?:y|ies)|coins?|tokens?|altcoins?|memecoins?|defi|stablecoins?|markets?|stocks?|shares|equities|tickers?|prices?|trading|trader|traders|hyperliquid|bull(?:ish)?|bear(?:ish)?|bearometer|buy|sell|portfolio|invest(?:ing|ment)?|fear (?:and|&) greed|nasdaq|ftse|s&p|dow jones|gold|oil price|outlook|resistance|support levels?|rsi|moving averages?|indices)\b/i;
 const CASHTAG = /(^|\s)\$[a-z]{2,10}\b/i;
 
 /** True when the question is about crypto, markets or a ticker. */
 export function isMarketQuestion(question: string): boolean {
-  return MARKET_WORDS.test(question) || CASHTAG.test(question);
+  return MARKET_WORDS.test(question) || CASHTAG.test(question) || marketAssetsInQuestion(question).length > 0;
 }
 
 function site(path: string, title: string, date: string): BriefSource {
@@ -169,10 +176,87 @@ async function traderFact(): Promise<RecordFact[]> {
   ];
 }
 
+// ── Technicals from Hyperliquid candles ─────────────────────────────────
+
+const HL_INFO = "https://api.hyperliquid.xyz/info";
+const DAY_MS = 86_400_000;
+
+async function hlCandles(coin: string, interval: "1d" | "4h", lookbackMs: number): Promise<Candle[]> {
+  const now = Date.now();
+  const res = await fetch(HL_INFO, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ type: "candleSnapshot", req: { coin, interval, startTime: now - lookbackMs, endTime: now } }),
+    signal: AbortSignal.timeout(BUDGET_MS),
+  });
+  if (!res.ok) throw new Error(`Hyperliquid candles ${coin} ${res.status}`);
+  const raw = (await res.json()) as Array<Record<string, string | number>> | null;
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((k) => ({ t: Number(k.t), o: Number(k.o), h: Number(k.h), l: Number(k.l), c: Number(k.c), v: Number(k.v) }))
+    .filter((k) => k.c > 0 && k.h > 0 && k.l > 0);
+}
+
+async function technicalsFact(asset: MarketAsset): Promise<RecordFact[]> {
+  for (const coin of asset.hl) {
+    // 220 daily candles cover the 200-day average; 60 days of 4h for swings.
+    // An unknown name (oil's xyz ticker is not confirmed) errors or comes
+    // back empty: try the next one.
+    const [daily, h4] = await Promise.all([
+      hlCandles(coin, "1d", 220 * DAY_MS).catch(() => [] as Candle[]),
+      hlCandles(coin, "4h", 60 * DAY_MS).catch(() => [] as Candle[]),
+    ]);
+    const t = daily.length >= 2 ? computeTechnicals(daily, h4) : null;
+    if (!t) continue;
+    return [
+      {
+        text: technicalsText(asset.label, t),
+        source: site("/markets", `${asset.label} on Hyperliquid (${coin})`, new Date().toISOString()),
+      },
+    ];
+  }
+  return [];
+}
+
+/** The newest fresh row (last 24h) from our signals table with levels or a claim. */
+async function signalFact(asset: MarketAsset): Promise<RecordFact[]> {
+  if (!process.env.DATABASE_URL) return [];
+  const { getRecentSignalsForSymbols } = await import("@/lib/db/signals");
+  const rows = await getRecentSignalsForSymbols(asset.signals, 24);
+  const row = rows.find((r) => r.support_levels?.length || r.resistance_levels?.length) ?? rows[0];
+  if (!row) return [];
+  const levels = (xs: number[] | null | undefined) =>
+    xs && xs.length ? xs.slice(0, 3).map((n) => Number(n).toLocaleString("en-GB", { maximumFractionDigits: 2 })).join(", ") : null;
+  const support = levels(row.support_levels);
+  const resistance = levels(row.resistance_levels);
+  const produced = new Date(row.produced_at).toISOString();
+  return [
+    {
+      text:
+        `pooter world signal desk on ${asset.label} (${row.produced_by}, ${produced.slice(0, 16).replace("T", " ")} UTC): ` +
+        `${row.direction}, strength ${Number(row.strength).toFixed(2)}` +
+        `${support ? `; support ${support}` : ""}${resistance ? `; resistance ${resistance}` : ""}` +
+        `${row.regime ? `; regime ${row.regime}` : ""}${row.claim ? `; "${row.claim.slice(0, 200)}"` : ""}.`,
+      source: site("/signals", "Signals", produced),
+    },
+  ];
+}
+
+async function assetFacts(question: string): Promise<RecordFact[]> {
+  const assets = marketAssetsInQuestion(question);
+  const parts = await Promise.all(
+    assets.flatMap((a) => [
+      withinBudget(technicalsFact(a)).then((f) => f ?? []),
+      withinBudget(signalFact(a)).then((f) => f ?? []),
+    ]),
+  );
+  return parts.flat();
+}
+
 /** Market facts for a market question. Never throws; missing parts are skipped. */
 export async function loadMarketFacts(question: string): Promise<RecordFact[]> {
   const parts = await Promise.all(
-    [coinFacts(question), fearGreedFact(), bearometerFact(), traderFact()].map((p) =>
+    [assetFacts(question), coinFacts(question), fearGreedFact(), bearometerFact(), traderFact()].map((p) =>
       p.catch((error) => {
         console.warn("[ask-markets] skipped a source:", error instanceof Error ? error.message : error);
         return [] as RecordFact[];
