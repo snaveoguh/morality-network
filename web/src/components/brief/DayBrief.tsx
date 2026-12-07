@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
+  type AskGate,
   BRIEF_TOPICS,
   type BriefSource,
   type BriefTopic,
@@ -37,10 +39,35 @@ function timeAgo(iso: string): string {
   return `${hours} hour${hours === 1 ? "" : "s"} ago`;
 }
 
-function Sources({ sources }: { sources: BriefSource[] }) {
-  if (sources.length === 0) return null;
+// The Ask box is for MO holders. Locked visitors see this note, no input.
+function AskLocked({ gate }: { gate: AskGate }) {
   return (
-    <span className="mt-1 block text-[12px] leading-snug text-[var(--ink-faint)]">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-l-4 border-[var(--accent-red)] bg-[var(--paper-dark)] px-3 py-2.5">
+      <p className="text-[14px] leading-snug text-[var(--ink)]">
+        Ask is for MO holders.
+        {gate === "no_points" && (
+          <span className="text-[var(--ink-light)]"> Your account has no MO points yet.</span>
+        )}
+      </p>
+      {gate === "signin" ? (
+        <Link
+          href="/account"
+          className="inline-flex min-h-11 shrink-0 items-center bg-[var(--ink)] px-4 text-[14px] font-semibold text-[var(--paper)]"
+        >
+          Sign in
+        </Link>
+      ) : (
+        <Link href="/account" className={`shrink-0 text-[14px] text-[var(--ink)] ${LINK}`}>
+          Your account
+        </Link>
+      )}
+    </div>
+  );
+}
+
+function SourceLinks({ sources }: { sources: BriefSource[] }) {
+  return (
+    <>
       {sources.map((s, i) => (
         <span key={s.link}>
           {i > 0 && " · "}
@@ -55,6 +82,36 @@ function Sources({ sources }: { sources: BriefSource[] }) {
           </a>
         </span>
       ))}
+    </>
+  );
+}
+
+// Brief points list their outlets. Ask box answers label where each source
+// came from: pooter world (our feed, record and market data) or the web.
+function Sources({ sources }: { sources: BriefSource[] }) {
+  if (sources.length === 0) return null;
+  const labelled = sources.some((s) => s.origin);
+  if (!labelled) {
+    return (
+      <span className="mt-1 block text-[12px] leading-snug text-[var(--ink-faint)]">
+        <SourceLinks sources={sources} />
+      </span>
+    );
+  }
+  const ours = sources.filter((s) => s.origin !== "web");
+  const web = sources.filter((s) => s.origin === "web");
+  return (
+    <span className="mt-1 block text-[12px] leading-snug text-[var(--ink-faint)]">
+      {ours.length > 0 && (
+        <span className="block">
+          pooter world: <SourceLinks sources={ours} />
+        </span>
+      )}
+      {web.length > 0 && (
+        <span className="block">
+          web: <SourceLinks sources={web} />
+        </span>
+      )}
     </span>
   );
 }
@@ -68,6 +125,8 @@ export function DayBrief({ initial }: { initial: DayBriefData }) {
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [promptIndex, setPromptIndex] = useState(0);
+  // undefined while checking, null when the reader may ask.
+  const [gate, setGate] = useState<AskGate | null | undefined>(undefined);
   const thread = useRef<HTMLDivElement>(null);
 
   const prompts =
@@ -89,6 +148,23 @@ export function DayBrief({ initial }: { initial: DayBriefData }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Is this reader an MO holder? The server enforces it either way.
+  useEffect(() => {
+    if (!initial.chatAvailable) return;
+    let cancelled = false;
+    fetch("/api/brief/chat", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : { available: true }))
+      .then((data: { available?: boolean; gate?: AskGate }) => {
+        if (!cancelled) setGate(data.available === false && data.gate ? data.gate : null);
+      })
+      .catch(() => {
+        if (!cancelled) setGate(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [initial.chatAvailable]);
 
   // Rotate the placeholder through suggested questions, unless motion is reduced.
   useEffect(() => {
@@ -142,6 +218,12 @@ export function DayBrief({ initial }: { initial: DayBriefData }) {
       const data = (await res
         .json()
         .catch(() => ({}))) as Partial<ChatAnswer> & { error?: string };
+      if (data.gate) {
+        // Locked since the page loaded (signed out elsewhere): show the note.
+        setMessages((m) => m.slice(0, -1));
+        setGate(data.gate);
+        return;
+      }
       if (!res.ok || !data.answer) {
         setError(
           res.status === 429
@@ -241,8 +323,16 @@ export function DayBrief({ initial }: { initial: DayBriefData }) {
         </p>
       </div>
 
-      {/* Ask — only when an AI provider can answer */}
-      {brief.chatAvailable && (
+      {/* Ask — only when an AI provider can answer, and only for MO holders */}
+      {brief.chatAvailable && gate === undefined && (
+        <div className="mt-4 h-11 border border-[var(--rule-light)]" aria-hidden />
+      )}
+      {brief.chatAvailable && gate && (
+        <div className="mt-4">
+          <AskLocked gate={gate} />
+        </div>
+      )}
+      {brief.chatAvailable && gate === null && (
         <div className="mt-4">
           {messages.length > 0 && (
             <div
@@ -321,8 +411,10 @@ export function DayBrief({ initial }: { initial: DayBriefData }) {
             </div>
           )}
           <p className="mt-2 text-[11px] text-[var(--ink-faint)]">
-            Answers come from our feed and our own record (Claim Ledger, corrections,
-            pledges). Not advice.
+            Answers come from our feed, our own record (Claim Ledger, corrections,
+            pledges) and the market data on this site, and from a web search when
+            those don&rsquo;t cover it; each source is labelled. Questions are kept,
+            with contact details removed, to improve the service. Not advice.
           </p>
         </div>
       )}

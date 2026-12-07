@@ -1,4 +1,4 @@
-import type { AIProviderId } from "./ai-models";
+import type { AIModelTask, AIProviderId } from "./ai-models";
 
 const DEFAULT_WINDOW_HOURS = 24;
 
@@ -37,6 +37,9 @@ const BUILTIN_PRICES: Array<{
   input: number;
   output: number;
 }> = [
+  // Haiku 5.5 list price for prompts up to 100K tokens (Ask box prompts are
+  // well under that). Older Haikus fall through to the next row.
+  { provider: "anthropic", match: /haiku-5/i, input: 0.1, output: 0.5 },
   { provider: "anthropic", match: /haiku/i, input: 1, output: 5 },
   { provider: "anthropic", match: /sonnet/i, input: 3, output: 15 },
   { provider: "anthropic", match: /opus/i, input: 5, output: 25 },
@@ -83,17 +86,25 @@ function getRateUsdPerMillion(
   return getBuiltinRate(provider, model, direction);
 }
 
+/** Anthropic web search list price: $10 per 1,000 searches. */
+export function getWebSearchCostMicrousd(): number {
+  const perThousand = readNumberEnv("AI_PRICE_WEB_SEARCH_USD_PER_1K");
+  return Math.round(Math.max(0, perThousand ?? 10) * 1_000);
+}
+
 export function estimateAIInvocationCostMicrousd(args: {
   provider: AIProviderId;
   model: string;
   inputTokens: number;
   outputTokens: number;
+  webSearches?: number;
 }): number {
   const inputRate = getRateUsdPerMillion(args.provider, args.model, "INPUT");
   const outputRate = getRateUsdPerMillion(args.provider, args.model, "OUTPUT");
   const inputCostMicrousd = args.inputTokens * inputRate;
   const outputCostMicrousd = args.outputTokens * outputRate;
-  return Math.max(0, Math.round(inputCostMicrousd + outputCostMicrousd));
+  const searchCostMicrousd = Math.max(0, args.webSearches ?? 0) * getWebSearchCostMicrousd();
+  return Math.max(0, Math.round(inputCostMicrousd + outputCostMicrousd + searchCostMicrousd));
 }
 
 export function getAIBudgetWindowHours(): number {
@@ -112,9 +123,30 @@ export function getProviderBudgetUsd(provider: AIProviderId): number | null {
   return parsed === null ? null : Math.max(0, parsed);
 }
 
-/** True when any cap applies to this provider (its own or the global one). */
-export function hasBudgetConfigured(provider: AIProviderId): boolean {
-  return getProviderBudgetUsd(provider) !== null || getGlobalBudgetUsd() !== null;
+/* Per-task caps, over every provider, for public features whose volume we
+ * do not control. The Ask box gets its own so it cannot use up the budget
+ * the other web features share. Env name: AI_BUDGET_<TASK_IN_SNAKE>_USD. */
+const TASK_BUDGET_DEFAULTS: Partial<Record<AIModelTask, number>> = {
+  briefChat: 1,
+};
+
+function getTaskEnvSuffix(task: AIModelTask): string {
+  return task.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toUpperCase();
+}
+
+export function getTaskBudgetUsd(task: AIModelTask): number | null {
+  const parsed = readNumberEnv(`AI_BUDGET_${getTaskEnvSuffix(task)}_USD`);
+  if (parsed !== null) return Math.max(0, parsed);
+  return TASK_BUDGET_DEFAULTS[task] ?? null;
+}
+
+/** True when any cap applies to this provider (its own, the global one, or the task's). */
+export function hasBudgetConfigured(provider: AIProviderId, task?: AIModelTask): boolean {
+  return (
+    getProviderBudgetUsd(provider) !== null ||
+    getGlobalBudgetUsd() !== null ||
+    (task !== undefined && getTaskBudgetUsd(task) !== null)
+  );
 }
 
 /** Paid providers fail closed when the meter is unreachable unless this is set. */
