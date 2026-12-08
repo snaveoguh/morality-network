@@ -52,6 +52,15 @@ describe("selectBriefStories", () => {
     ];
     expect(selectBriefStories(items, "uk", NOW).map((s) => s.id)).toEqual(["uk"]);
   });
+
+  it("World leaves UK politics to the UK politics chip", () => {
+    const items = [
+      item("uk", { category: "Politics", title: "Starmer faces Commons vote" }),
+      item("us", { category: "Politics", title: "Senate passes budget" }),
+      item("de", { category: "World", title: "Saxony gets a new premier" }),
+    ];
+    expect(selectBriefStories(items, "world", NOW).map((s) => s.id).sort()).toEqual(["de", "us"]);
+  });
 });
 
 describe("getDayBrief", () => {

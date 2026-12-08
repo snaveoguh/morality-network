@@ -63,6 +63,7 @@ export function DayBrief({ initial }: { initial: DayBriefData }) {
   const [topic, setTopic] = useState<BriefTopic>(initial.topic);
   const [brief, setBrief] = useState<DayBriefData>(initial);
   const [loadingBrief, setLoadingBrief] = useState(false);
+  const [briefError, setBriefError] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [question, setQuestion] = useState("");
   const [asking, setAsking] = useState(false);
@@ -121,6 +122,7 @@ export function DayBrief({ initial }: { initial: DayBriefData }) {
       }
     }
     latestTopic.current = next;
+    setBriefError(false);
     if (retryTimer.current) clearTimeout(retryTimer.current);
 
     const known = briefs.current.get(next);
@@ -137,7 +139,7 @@ export function DayBrief({ initial }: { initial: DayBriefData }) {
   async function loadBrief(next: BriefTopic, attempt: number) {
     try {
       const res = await fetch(`/api/brief?topic=${next}`, { cache: "no-store" });
-      if (!res.ok) return;
+      if (!res.ok) throw new Error(`brief ${res.status}`);
       const data = (await res.json()) as DayBriefData;
       if (!data.pending) briefs.current.set(next, data);
       else if (!briefs.current.has(next)) briefs.current.set(next, data);
@@ -150,7 +152,9 @@ export function DayBrief({ initial }: { initial: DayBriefData }) {
         }, 6_000);
       }
     } catch {
-      // Network blip: keep what's on screen.
+      // Keep what's on screen, but don't pass another topic's stories off
+      // as this one's.
+      if (latestTopic.current === next && !briefs.current.has(next)) setBriefError(true);
     } finally {
       if (latestTopic.current === next) setLoadingBrief(false);
     }
@@ -254,6 +258,15 @@ export function DayBrief({ initial }: { initial: DayBriefData }) {
         className={`mt-3 transition-opacity ${loadingBrief ? "opacity-50" : ""}`}
         aria-busy={loadingBrief}
       >
+        {briefError && (
+          <p className="mb-2 text-[13px] text-[var(--ink-light)]">
+            Couldn&rsquo;t load {BRIEF_TOPICS.find((t) => t.id === topic)?.label} just now. Showing{" "}
+            {BRIEF_TOPICS.find((t) => t.id === brief.topic)?.label} instead.{" "}
+            <button type="button" onClick={() => chooseTopic(topic)} className={LINK}>
+              Try again
+            </button>
+          </p>
+        )}
         {brief.summary && (
           <p className="news-head text-[19px] leading-snug text-[var(--ink)] lg:text-[22px]">
             {brief.summary}

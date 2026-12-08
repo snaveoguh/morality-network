@@ -55,8 +55,14 @@ function matchesTopic(item: FeedItem, topic: BriefTopic): boolean {
       const r = politicsReach(item);
       return r === "uk-actor" || r === "uk";
     }
-    case "world":
-      return (cat === "world" || cat === "politics") && isFrontStory({ title: item.title, category: item.category });
+    case "world": {
+      // "politics" feeds are mostly Westminster (Guardian Politics, Guido);
+      // those stories belong under UK politics, not World.
+      if (cat !== "world" && cat !== "politics") return false;
+      const r = politicsReach(item);
+      if (r === "uk-actor" || r === "uk") return false;
+      return isFrontStory({ title: item.title, category: item.category });
+    }
     case "business":
       return cat === "business" || cat === "crypto";
     case "tech":
