@@ -9,12 +9,20 @@ Each node carries: **when · what · why · where · rollback**.
 
 ---
 
-## ▲ node 109 · home: "Your day" topic chips answer at once instead of hanging on a cold AI brief
+## ▲ node 110 · home: "Your day" topic chips answer at once instead of hanging on a cold AI brief
 - **when** — 2026-12-06
 - **what** — `/api/brief` now calls `getDayBriefFast`: if a topic's AI brief isn't ready within 2.5s it returns the plain headlines for that topic (marked `pending`, `no-store`) while generation finishes in the background. `DayBrief.tsx` ignores late responses from an earlier chip click, remembers fetched topics for the visit, and re-asks every 6s (up to 4 times) while a stand-in is showing, swapping in the AI rundown when it lands.
 - **why** — only `all` is warmed at boot, so the first click on UK politics / World / etc. per server life blocked on a full LLM generation (measured 11.7s for Environment; longer when providers fall back) while the old Everything brief sat at 50% opacity, so the chips looked dead. Out-of-order responses could also leave the wrong topic's brief under the selected chip. No extra LLM calls: topics still generate only when someone asks.
-- **where** — `fix/day-brief-tabs` off `dev`. `web/src/lib/day-brief.ts`, `web/src/lib/day-brief-types.ts`, `web/src/app/api/brief/route.ts`, `web/src/components/brief/DayBrief.tsx`. tsc/lint not run locally (cloud-only rule); the Railway build is the first typecheck. Not deployed.
+- **also** — World chip no longer takes Westminster stories (Guardian Politics, Guido): `politics`-category items that `politicsReach` calls `uk`/`uk-actor` stay under UK politics only; and when a chip's fetch fails with nothing cached, the brief says "Couldn't load X just now. Showing Y instead." with a Try again link instead of silently showing the old topic.
+- **where** — `fix/day-brief-tabs` off `dev`. `web/src/lib/day-brief.ts`, `web/src/lib/day-brief-types.ts`, `web/src/app/api/brief/route.ts`, `web/src/components/brief/DayBrief.tsx`. tsc, eslint and the day-brief vitest suite run green in a cloud session; merged to `dev` for dev.pooter.world, not on `main`.
 - **rollback** — `git revert` the commit. No data or schema changes.
+
+## ▲ node 109 · trader: price stop widened 2% → 4%, trail and TP widened, positions back to $65
+- **when** — 2026-12-08 ~17:26 UTC
+- **what** — env only, on `pooter-indexer / production / pooter-agent-worker` (redeploy `34f9ea56`): `TRADER_STOP_PRICE_PCT` 0.02 → 0.04, `TRADER_TRAIL_ACTIVATION_PRICE_PCT` 0.01 → 0.025, `TRADER_TRAIL_PRICE_PCT` 0.015 → 0.02, `TRADER_TP_PRICE_PCT` unset (0.067) → 0.08, `TRADER_MAX_POSITION_USD` 100 → 65. `TRADER_STOPS_MODE=price` and 5x leverage are unchanged (the 4% stop allows up to 8x under `genericOrderLeverage`). No code change.
+- **why** — every losing trade lost the same ~$2: a 2% price stop on a $100 position, whatever the leverage. Since sizing went to $100 on Dec 6, the record was 7 wins / 15 losses, −$16.08 plus $4.90 fees (HL fills, main wallet `0x6Fe2…1e42`). A replay of all 73 entries since Dec 4 on HL 5m candles reproduced the live result (−$14.54 vs −$16.08 real). On the 22 trades since the move to $100, 4 / 2.5 / 2 / 8% was the best of eight settings at −$9.01, a small edge on a small sample. Wider stops trade 2% losses on ZEC/BTC for recoveries on SOL/XRP/TAO/HYPE; they do not make the entries profitable in this chop, and the entry signals are the real problem. The $65 size keeps the loss per stop near $2.66 (65 × 4.09% incl. fees).
+- **where** — Railway env only. Positions opened before the change keep their stored stop/trail/TP; per node 108 note (b), the new 2.5% trail activation applies to them too. Backtest script was a scratch file (HL `candleSnapshot` 5m, adverse-first within a bar, 36h time stop, 0.09% round-trip fees).
+- **rollback** — `railway variables --service pooter-agent-worker --environment production --set TRADER_STOP_PRICE_PCT=0.02 --set TRADER_TRAIL_ACTIVATION_PRICE_PCT=0.01 --set TRADER_TRAIL_PRICE_PCT=0.015 --set TRADER_MAX_POSITION_USD=100` and `railway variables --remove TRADER_TP_PRICE_PCT` (from a dir whose `railway status` shows that service)
 
 ## ▲ node 108 · trader: price-space stops (opt-in) with a liquidation-safe, per-market leverage cap
 - **when** — 2026-12-06
