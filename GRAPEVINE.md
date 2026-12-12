@@ -9,6 +9,33 @@ Each node carries: **when · what · why · where · rollback**.
 
 ---
 
+## ▲ node 113 · privacy spec revised after review: contract checks, circuit range check, ZEC scanner, spam, UI
+
+**when** — 2026-12-12
+**what** — `docs/PRIVACY_SPEC.md` revised after Venice AI's review of the
+merged file. AnonComments: 1..2000-byte content, parent must exist in the
+same entity, `mode` constant per function, `postIndex` stored as a hint,
+UI always relays proofs. post.circom: `Num2Bits(5)` replaces `LessThan(6)`
+(field wraparound let p-1..p-32 through). The `contentHash` squaring is kept
+and marked security-critical, with a test (the review's "dead weight" call was
+declined: an unconstrained Groth16 public input isn't bound). ZEC: Rust
+scanner vendoring zcash_client_backend, phase 3–4 weeks, totals can go
+down, payouts only from final credits, dust minimum. New §2g UI and §2h
+spam (20-bit PoW, reports, UI-only hiding). Seed fallback: PRF passkey on
+pooter.world before a backup file. Risk recorded: no CI runs tsc on PRs.
+Full table in the spec's §9b.
+**second pass** (same day, same PR) — after Venice's review of the revision:
+unordered nonces (`usedNonce[handle][nonce]`) because batches submit in random
+order; Postgres relay queue + client resubmit; `setRelayer`; ERC-7201 storage;
+`postIndex` made public input `pub[5]` (`uint[6]`); `Post(levels, LOG_MAX_POSTS)`;
+PoW 18 bits, sync hash in a Web Worker, mined on submit, scaled with spend, 5%
+cap share per IP-hash; "your posts" panel reads visited threads instead of
+querying logs by handle; ZEC finality by scanned block height. Logged in §9c.
+**why** — the contract-level gaps would have been built into Phase 1 if left
+in the file.
+**where** — `docs/PRIVACY_SPEC.md`, branch `docs/privacy-spec`, PR into `dev`.
+**rollback** — `git revert` the commit; docs only.
+
 ## ▲ node 112 · privacy spec: anonymous posting, ZEC donations, private Ask (docs only)
 
 **when** — 2026-12-11
