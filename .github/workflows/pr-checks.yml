@@ -1,8 +1,8 @@
 name: PR checks
 
-# Type-check web/ (and lint the web files a PR changes) on every PR into
-# dev or main. Build contracts/ with Foundry only when the PR touches them
-# (or this file).
+# Type-check, unit-test and lint (changed files) web/ on every PR into dev
+# or main that touches web/. Build and test contracts/ with Foundry only when
+# the PR touches them (or this file).
 # Railway's `next build` only type-checks after a merge; this catches it
 # before. See GRAPEVINE node 114.
 
@@ -36,16 +36,25 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          base=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
+          # GitHub does not run pull_request workflows for a PR with merge
+          # conflicts, so both SHAs are always present in the full clone.
+          # If merge-base still fails, fall back to running every job.
+          if ! base=$(git merge-base "$BASE_SHA" "$HEAD_SHA"); then
+            echo "merge-base failed; running all jobs"
+            { echo "contracts=true"; echo "web=true"; echo "web_lint_files="; } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           changed=$(git diff --name-only --diff-filter=d "$base" "$HEAD_SHA")
           echo "Changed files:"; echo "$changed"
           if echo "$changed" | grep -qE '^(contracts/|\.github/workflows/pr-checks\.yml$)'; then echo "contracts=true" >> "$GITHUB_OUTPUT"; else echo "contracts=false" >> "$GITHUB_OUTPUT"; fi
           if echo "$changed" | grep -qE '^(web/|\.github/workflows/pr-checks\.yml$)'; then echo "web=true" >> "$GITHUB_OUTPUT"; else echo "web=false" >> "$GITHUB_OUTPUT"; fi
-          lint=$(echo "$changed" | grep -E '^web/.*\.(ts|tsx|js|jsx|mjs|cjs)$' | sed 's#^web/##' | tr '\n' ' ' || true)
-          echo "web_lint_files=$lint" >> "$GITHUB_OUTPUT"
+          # Newline-separated; the lint step feeds it to eslint in batches
+          # through xargs, so a large PR cannot overflow the command line.
+          lint=$(echo "$changed" | grep -E '^web/.*\.(ts|tsx|js|jsx|mjs|cjs)$' | sed 's#^web/##' || true)
+          { echo "web_lint_files<<EOF_LINT"; echo "$lint"; echo "EOF_LINT"; } >> "$GITHUB_OUTPUT"
 
   web:
-    name: web typecheck + lint
+    name: web typecheck + lint + test
     needs: changes
     if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
@@ -70,16 +79,18 @@ jobs:
       - name: Typecheck (worker)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npx tsc -p tsconfig.worker.json --noEmit --pretty
+      - name: Unit tests (vitest)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npx vitest run
       - name: Lint changed files
         if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.changes.outputs.web_lint_files != '' }}
         env:
           FILES: ${{ needs.changes.outputs.web_lint_files }}
         run: |
-          # shellcheck disable=SC2086
-          npx eslint --no-warn-ignored $FILES
+          printf '%s\n' "$FILES" | grep -v '^$' | xargs -r -n 100 npx eslint --no-warn-ignored
 
   contracts:
-    name: contracts forge build
+    name: contracts forge build + test
     needs: changes
     if: needs.changes.outputs.contracts == 'true'
     runs-on: ubuntu-latest
@@ -95,6 +106,9 @@ jobs:
           submodules: true
       - uses: foundry-rs/foundry-toolchain@v1
         with:
-          version: stable
+          # Pinned so a new Foundry release cannot fail every contracts PR.
+          version: v1.10.1
       - name: forge build
         run: forge build
+      - name: forge test
+        run: forge test
