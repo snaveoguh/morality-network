@@ -1,0 +1,98 @@
+name: PR checks
+
+# Type-check web/ (and lint the web files a PR changes) on every PR into
+# dev or main. Build contracts/ with Foundry only when the PR touches them
+# (or this file).
+# Railway's `next build` only type-checks after a merge; this catches it
+# before. See GRAPEVINE node 114.
+
+on:
+  pull_request:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Detect changed paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      web: ${{ steps.diff.outputs.web }}
+      contracts: ${{ steps.diff.outputs.contracts }}
+      web_lint_files: ${{ steps.diff.outputs.web_lint_files }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          base=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
+          changed=$(git diff --name-only --diff-filter=d "$base" "$HEAD_SHA")
+          echo "Changed files:"; echo "$changed"
+          if echo "$changed" | grep -qE '^(contracts/|\.github/workflows/pr-checks\.yml$)'; then echo "contracts=true" >> "$GITHUB_OUTPUT"; else echo "contracts=false" >> "$GITHUB_OUTPUT"; fi
+          if echo "$changed" | grep -qE '^(web/|\.github/workflows/pr-checks\.yml$)'; then echo "web=true" >> "$GITHUB_OUTPUT"; else echo "web=false" >> "$GITHUB_OUTPUT"; fi
+          lint=$(echo "$changed" | grep -E '^web/.*\.(ts|tsx|js|jsx|mjs|cjs)$' | sed 's#^web/##' | tr '\n' ' ' || true)
+          echo "web_lint_files=$lint" >> "$GITHUB_OUTPUT"
+
+  web:
+    name: web typecheck + lint
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install
+        id: install
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+        env:
+          HUSKY: "0"
+      - name: Typecheck (app)
+        run: npm run typecheck
+      - name: Typecheck (worker)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npx tsc -p tsconfig.worker.json --noEmit --pretty
+      - name: Lint changed files
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.changes.outputs.web_lint_files != '' }}
+        env:
+          FILES: ${{ needs.changes.outputs.web_lint_files }}
+        run: |
+          # shellcheck disable=SC2086
+          npx eslint --no-warn-ignored $FILES
+
+  contracts:
+    name: contracts forge build
+    needs: changes
+    if: needs.changes.outputs.contracts == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+      - name: forge build
+        run: forge build

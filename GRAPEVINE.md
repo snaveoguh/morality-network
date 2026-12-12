@@ -9,6 +9,14 @@ Each node carries: **when · what · why · where · rollback**.
 
 ---
 
+## ▲ node 114 · CI: type-check and lint every PR into dev/main; forge build when contracts change
+
+**when** — 2026-12-12
+**what** — new `.github/workflows/pr-checks.yml`, on `pull_request` to `dev` and `main`. Job `web`: `npm ci --legacy-peer-deps` (npm cache on `web/package-lock.json`, Node 22), `npm run typecheck` (`tsconfig.json`), `tsc -p tsconfig.worker.json --noEmit`, then `eslint` on the web JS/TS files the PR changes. Job `contracts`: only when `contracts/**` changes, checkout with submodules (OpenZeppelin, OZ upgradeable, forge-std are git submodules under `contracts/lib/`), `foundry-rs/foundry-toolchain@v1` stable, `forge build`. A `changes` job diffs the PR against its merge base to decide; edits to the workflow file itself run both jobs. The existing cron workflows (crons, pooter1, pregenerate, prod-smoke, trader-cycle) are untouched.
+**why** — nothing type-checked a PR. The only gate was the husky pre-commit `tsc`, which fails without `node_modules` and is skipped with `--no-verify` (PRs #25, #26); Railway's `next build` only type-checks after a merge to `dev`/`main`. `docs/PRIVACY_SPEC.md` §8 makes a typecheck + `forge build` PR check a precondition for merging Phase 1 (anonymous comments).
+**where** — `.github/workflows/pr-checks.yml`, branch `chore/pr-checks` off `dev`. Required vs advisory: set in GitHub branch protection, not in this file; see the PR for the first run's result.
+**rollback** — `git revert` the commit (or delete the workflow file). CI only; nothing deployed, no env or data changes.
+
 ## ▲ node 112 · privacy spec: anonymous posting, ZEC donations, private Ask (docs only)
 
 **when** — 2026-12-11
