@@ -24,6 +24,13 @@ down, payouts only from final credits, dust minimum. New §2g UI and §2h
 spam (20-bit PoW, reports, UI-only hiding). Seed fallback: PRF passkey on
 pooter.world before a backup file. Risk recorded: no CI runs tsc on PRs.
 Full table in the spec's §9b.
+**second pass** (same day, same PR) — after Venice's review of the revision:
+unordered nonces (`usedNonce[handle][nonce]`) because batches submit in random
+order; Postgres relay queue + client resubmit; `setRelayer`; ERC-7201 storage;
+`postIndex` made public input `pub[5]` (`uint[6]`); `Post(levels, LOG_MAX_POSTS)`;
+PoW 18 bits, sync hash in a Web Worker, mined on submit, scaled with spend, 5%
+cap share per IP-hash; "your posts" panel reads visited threads instead of
+querying logs by handle; ZEC finality by scanned block height. Logged in §9c.
 **why** — the contract-level gaps would have been built into Phase 1 if left
 in the file.
 **where** — `docs/PRIVACY_SPEC.md`, branch `docs/privacy-spec`, PR into `dev`.

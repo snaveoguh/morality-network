@@ -115,9 +115,10 @@ display     = words(handleAddr) e.g. "ember-fox-41", colour = hash(handleAddr)
 `POST /api/relay/comment`
 ```json
 { "entityHash": "0x…", "content": "…", "parentId": "0", "handle": "0x<handleAddr>",
-  "nonce": 3, "deadline": 1765400000, "sig": "0x<EIP-712 sig by threadKey>" }
+  "nonce": "0x<32 random bytes>", "deadline": 1765400000, "sig": "0x<EIP-712 sig by threadKey>",
+  "pow": "0x<powNonce, §2h>" }
 ```
-No wallet signature, no wallet address, no SIWE cookie. The route must **not** read the session even if one is present, so a logged-in reader's post can't be joined to their account server-side.
+The client sets `deadline` to now + 1 hour, and the relayer refuses one that is less than two batch ticks away (§6). No wallet signature, no wallet address, no SIWE cookie. The route must **not** read the session even if one is present, so a logged-in reader's post can't be joined to their account server-side.
 
 ### 2d. Contract: new `AnonComments.sol`, not an upgrade
 
@@ -125,6 +126,7 @@ Do **not** add a field to `MoralityComments`. That proxy is live and upgradeable
 
 ```solidity
 // contracts/src/AnonComments.sol  (UUPS, owner = treasury Safe, not a hot key)
+// Storage is ERC-7201 namespaced, like OZ v5 upgradeable (item 7).
 struct AnonComment {
     bytes32 entityHash;
     bytes32 pseudonym;     // P1: bytes32(uint160(handleAddr)); P2: Poseidon pseudonym
@@ -132,7 +134,7 @@ struct AnonComment {
     string  content;
     uint64  timestamp;
     uint8   mode;          // 1 = signed handle (P1, unverified), 2 = proven member (P2). Set by the function, never by the caller.
-    uint8   postIndex;     // P2: the circuit's postIndex (0..31), so a member with cleared storage can see which indices are used. P1: 0.
+    uint8   postIndex;     // P2: pub[5], bound by the proof (0..MAX_POSTS-1). P1: 0.
     bool    exists;
 }
 
@@ -145,14 +147,18 @@ function postSigned(
     address handle, uint256 nonce, uint256 deadline, bytes calldata sig
 ) external onlyRelayer returns (uint256 id);
 
-mapping(address => uint256) public handleNonce;   // replay guard for P1
+mapping(address => mapping(uint256 => bool)) public usedNonce;   // P1 replay guard, unordered (item 5)
+
+address public relayer;
+event RelayerChanged(address indexed previous, address indexed current);
+function setRelayer(address newRelayer) external onlyOwner;           // item 6
 
 // Phase 2 (§3). Anyone may call: the proof is the authorisation. The UI ALWAYS
 // relays (see below); a self-submitted tx puts the member's wallet in tx.from.
 function postProven(
     bytes32 entityHash, string calldata content, uint256 parentId,
     uint[2] calldata pA, uint[2][2] calldata pB, uint[2] calldata pC,
-    uint[5] calldata pub, uint8 postIndex
+    uint[6] calldata pub        // [root, pseudonym, postNullifier, entityExt, contentHash, postIndex]
 ) external returns (uint256 id);
 
 function getEntityComments(bytes32 entityHash, uint256 offset, uint256 limit) external view returns (uint256[] memory);
@@ -167,8 +173,10 @@ Read functions use the same names and shapes as `MoralityComments`, so `CommentT
 1. `bytes(content).length > 0` and `<= 2000`, the same as `MoralityComments`. The relayer pays gas. The daily cap limits the total spend, not the cost of one post, so without this one post can eat the day's budget.
 2. If `parentId != 0`: `comments[parentId].exists` **and** `comments[parentId].entityHash == entityHash`, the same as `MoralityComments`. Without it, a reply can hang off a comment in another entity. `parentId` refers to `AnonComments` ids only. Replying to a public `MoralityComments` comment is out of scope for Phase 1.
 3. `mode` is a constant in each function: `postSigned` writes 1, `postProven` writes 2. It is never a parameter.
-4. `postSigned` stores `postIndex = 0`. `postProven` stores the `postIndex` argument, which is **display-only**: the circuit binds the nullifier to the real index, but the contract can't check the stored copy against the proof. Clients use it as a hint and confirm a free index with `postNullifierSpent` before proving.
-5. `postSigned` checks `block.timestamp <= deadline`, `nonce == handleNonce[handle]++` and the EIP-712 signature by `handle` over `(entityHash, keccak256(content), parentId, nonce, deadline)`.
+4. `postSigned` stores `postIndex = 0`. `postProven` stores `uint8(pub[5])`. `postIndex` is a public input, so the proof binds it and the stored value can be trusted. A member with cleared storage reads their used indices from their own posts.
+5. `postSigned` checks `block.timestamp <= deadline`, then `!usedNonce[handle][nonce]` (and sets it), then the EIP-712 signature by `handle` over `(entityHash, keccak256(content), parentId, nonce, deadline)`. **Nonces are unordered:** the client picks 32 random bytes per post. A sequential nonce breaks the second of two quick posts in one thread, because the relayer submits each batch in random order (§6). A high-water-mark window has the same problem.
+6. `setRelayer(address) onlyOwner` emits `RelayerChanged`. Rotating the relayer is not behind the upgrade Delay (§8), so a leaked relayer key can be replaced the same day. A leaked key can't forge or replay posts, because the contract checks every signature and nonce. It can only spend its own gas float or refuse to relay.
+7. **Storage:** ERC-7201 namespaced storage, the layout OZ v5 upgradeable already uses in this repo. An upgrade can then add state without colliding with an inherited contract's slots, which a `uint256[50] __gap` would also prevent. Every upgrade PR diffs `forge inspect AnonComments storageLayout` against the deployed version.
 
 **`postProven` is "anyone may call", but the UI always relays.** If a member submits their own proof, their wallet is `tx.from` and the post is linked to it, which is the link this whole spec removes. Direct submission is a fallback for when the relayer is down, and the UI must say exactly that before offering it.
 
@@ -183,28 +191,42 @@ Read functions use the same names and shapes as `MoralityComments`, so `CommentT
 1. Opt in on desktop, post in thread A. Clear site data, sign again on mobile, post in thread A: **same handle**.
 2. Post in thread B: different handle. Nothing onchain links A and B. Check by diffing every field of both records and events.
 3. Submit thread A's signed payload with the `handle` changed to another handle: the relayer rejects it, and `postSigned` reverts if called directly.
-4. Replay a previous payload: reverts on `handleNonce`.
+4. Replay a previous payload: reverts on `usedNonce`.
 5. The relayed transaction's `from` is the relayer, and no field contains the poster's wallet.
 6. With the relayer's daily cap reached (§6), the route returns 429 with a plain message, and no transaction is sent.
 7. A smart-wallet user whose two signatures differ is offered a PRF passkey first, and the backup file only if PRF is unavailable.
 8. A reply whose `parentId` belongs to another entity reverts (`ParentEntityMismatch`). A 2001-byte post reverts (`TooLong`). An empty post reverts.
 9. Every stored record from `postSigned` has `mode == 1`, whatever the calldata says.
+10. Two posts from one handle in one thread, sent within the same batch tick, both land, in whichever order the batch submits them.
+11. Restart the relayer between accepting a post and the next tick: the post still lands (§6, persisted queue). Resubmitting the same signed payload from the client afterwards is a no-op.
+12. `setRelayer` from any address other than the owner reverts. After rotation, the old relayer's `postSigned` calls revert.
 
 ### 2g. UI
 
 - **Opt-in:** one "Post anonymously" switch on the comment form, shown only when `NEXT_PUBLIC_ANON_COMMENTS_ADDRESS` is set. The first time it's switched on, a one-screen explainer (what's hidden, what isn't, linking to the §0 table on `/privacy`), then the signature in §2a. Later the switch remembers the choice per device.
 - **Handle display:** the word handle (`ember-fox-41`) with its colour dot. Phase 1 posts carry a small "unverified handle" label with a tooltip: "This handle can't be impersonated, but it doesn't prove the poster is a member." Phase 2 posts carry "verified member" instead. Never show a wallet, ENS name or avatar next to an anon post.
-- **Your own posts:** the client re-derives the handle for every thread the reader has visited (kept locally) and marks matching posts "you". An "Your anonymous posts" panel on `/account` lists them by scanning `AnonCommentCreated` for the reader's handles **in the browser**. Never ask the server "which posts are mine", because that query is itself the link.
+- **Your own posts:** the client re-derives the handle for every thread the reader has visited (kept locally) and marks matching posts "you". A "Your anonymous posts" panel on `/account` builds its list **in the browser** by reading each visited entity's thread with `getEntityComments`/`getComment`, the same reads as opening the thread, and matching handles locally. Cap it at the last 200 visited entities and load it lazily.
+  - **Never query by handle.** Not our server, an indexer or an RPC. An `eth_getLogs` filter on the `pseudonym` topic hands the RPC provider the list of handles that belong to one IP, which is the link this spec removes. It would also fail anyway: public Base RPCs cap the block range of `eth_getLogs`, so a full-history scan per handle doesn't complete.
+  - So the panel needs no indexer. If one comes back it may serve whole-entity lists, never per-handle queries.
+- **Posting state:** the client keeps each signed payload in IndexedDB until the post shows up onchain. It shows "posting…", resubmits after 3 ticks without it (safe, because the nonce is single-use), and shows an error with a retry button once the deadline passes.
 - **Thread view:** anon and wallet comments are merged in time order in one thread. There are no tip or vote buttons on anon posts (§2e).
 
 ### 2h. Spam
 
 Anonymous posting with free handles invites spam. Rate limits alone aren't enough, so:
 
-- **Proof of work on every relayed post:** the browser finds a nonce with `sha256(entityHash ‖ keccak256(content) ‖ handle ‖ powNonce)` having `RELAYER_POW_BITS` leading zero bits (default 20, about a second on a phone). The relayer checks it before queueing. It costs a real user nothing noticeable and makes bulk spam expensive. Raise it per entity under attack.
+- **Proof of work on every relayed post:** the browser finds a `powNonce` such that `sha256(entityHash ‖ keccak256(content) ‖ handle ‖ powNonce)` has `bits` leading zero bits. The relayer checks it before queueing.
+  - **Hash synchronously, in a Web Worker.** Use the sync `sha256` from `@noble/hashes` (already in `web/package-lock.json` through viem, so no new dependency). WebCrypto's `digest` is async per call, so the loop would spend its time in `await`.
+  - **Mine on submit, not while typing.** The hash covers the content, so every edit would restart it. Show progress on the button.
+  - **Default `RELAYER_POW_BITS = 18`** (about 262k hashes). The target is a median under 1 s on a mid-range phone. Measure it on real devices before fixing the default. The first draft's "20 bits ≈ 1 s" was wrong: that is 1M hashes, more like 5–20 s on a phone.
+  - **Bits scale with spend:** `bits = RELAYER_POW_BITS + floor(4 × spentToday / dailyCap)`, so +1 bit for each quarter of the day's cap used. Per-entity slow mode adds more on top.
+  - **What PoW doesn't do.** Native code mines 18–20 bits in well under a second, so PoW stops casual floods and nothing more. The target worth attacking is the daily gas cap (§6). Free handles plus many IPs plus cheap PoW let one person spend the day's budget and lock everyone else out. The limits below bound that. They don't remove it.
+- **Budget share per IP:** no single IP-hash may spend more than `RELAYER_IP_SHARE_BPS` (default 500 = 5%) of the day's cap. With the per-IP post limit this means draining the cap needs at least 20 addresses.
+- **Per handle per day:** `RELAYER_RATE_PER_HANDLE_PER_DAY` (default 50). It is weak alone, since handles are free, but it stops one handle flooding a thread.
+- **When the cap is hit,** the form says "Anonymous posting is paused until 00:00 UTC" and wallet posting still works. The real fix is Phase 2: proven members, limited per pseudonym. Until then the cap bounds the loss, and the site says so.
 - **Rate limits** as in §6, with a higher per-IP limit because PoW now does the anti-spam work and shared/NAT addresses need room.
 - **Hide, not delete:** a "report" link on each anon post. Reports go to the operator queue, and the operator can hide a post or a whole handle **from the pooter.world UI**. Content stays onchain and is still readable from the contract. Say so on the post ("hidden by moderators") rather than pretending it is gone. Hidden ids are a public list (`/api/anon/hidden`) so moderation is auditable.
-- **Per-entity slow mode:** an operator switch that raises PoW bits and lowers per-handle limits on one entity.
+- **Per-entity slow mode:** an operator switch that adds PoW bits and lowers per-handle limits on one entity.
 
 ---
 
@@ -229,33 +251,35 @@ The same commitment is used for `PrivateBallot` votes and posts, so one registra
 **Do not edit `circuits/vote/vote.circom` in place.** `PrivateBallot.sol` depends on its four-signal layout. Copy `MerkleInclusion` into `circuits/lib/merkle.circom` and include it from both circuits. That moves code, not constraints, and the vote circuit's R1CS must stay byte-identical (check it in CI).
 
 ```
-template Post(levels, MAX_POSTS) {
+template Post(levels, LOG_MAX_POSTS) {          // MAX_POSTS = 2^LOG_MAX_POSTS
   // private
   signal input identityNullifier, identityTrapdoor;
   signal input pathElements[levels], pathIndices[levels];
-  signal input postIndex;                         // 0..MAX_POSTS-1
 
-  // public  (order = AnonComments.postProven pub[0..4])
+  // public  (order = AnonComments.postProven pub[0..5])
   signal input root;                              // [0]
   signal input pseudonym;                         // [1] = Poseidon(DOMAIN_PSEUDONYM, idNullifier, entityExt)
   signal input postNullifier;                     // [2] = Poseidon(DOMAIN_POST, idNullifier, entityExt, postIndex)
   signal input entityExt;                         // [3] = keccak256(entityHash) % p
   signal input contentHash;                       // [4] = keccak256(abi.encode(entityHash, parentId, content)) % p
+  signal input postIndex;                         // [5]   0..MAX_POSTS-1
 
   // 1. commitment = Poseidon(idNullifier, idTrapdoor); Merkle-include it under root
   // 2. pseudonym and postNullifier recomputed and constrained equal
-  // 3. Num2Bits(5)(postIndex)  -> postIndex in 0..31. MAX_POSTS must be a power of two.
+  // 3. Num2Bits(LOG_MAX_POSTS)(postIndex) -> postIndex in 0..MAX_POSTS-1. The bit width comes
+  //    from the parameter, so changing the cap can't leave a stale hardcoded width behind.
   //    NOT LessThan(6): LessThan(n) assumes inputs < 2^n, and with no range check the 32
   //    field elements p-1 .. p-32 also pass, which doubles the cap.
   // 4. contentHashSq <== contentHash * contentHash   SECURITY-CRITICAL, see "Content binding" below.
 }
-component main {public [root, pseudonym, postNullifier, entityExt, contentHash]} = Post(20, 32);
+component main {public [root, pseudonym, postNullifier, entityExt, contentHash, postIndex]} = Post(20, 5);
 ```
 
 Rules that matter:
 - **Two separate values.** The pseudonym is stable within a thread, so replies link and the conversation reads naturally. The post nullifier is single-use. **Never collapse them into one**, or you get one handle site-wide.
 - **Domain separation.** `vote.circom`'s nullifier is `Poseidon(identityNullifier, externalNullifier)`. If the pseudonym were `Poseidon(identityNullifier, entityExt)` and an entity's `entityExt` ever equalled a ballot's external nullifier, a member's pseudonym would equal their vote nullifier, which links their post to their ballot. Use 3- and 4-input Poseidon with constants `DOMAIN_PSEUDONYM = 1` and `DOMAIN_POST = 2`. The vote circuit is left unchanged.
-- **`MAX_POSTS` is the rate limit.** The draft said "a third attempt on the same index is rejected". That is true, but on its own it caps nothing, because the member picks the index. The `Num2Bits(5)` range check caps posts per member per thread at 32.
+- **`MAX_POSTS` is the rate limit.** The draft said "a third attempt on the same index is rejected". That is true, but on its own it caps nothing, because the member picks the index. The `Num2Bits(LOG_MAX_POSTS)` range check caps posts per member per thread at 32. The contract's `MAX_POSTS` constant must equal `2^LOG_MAX_POSTS` of the deployed circuit.
+- **`postIndex` is public.** The proof binds it (it is already in the nullifier and the range check), so the contract stores a trusted value. That reveals nothing new: the pseudonym already shows how many posts a member made in a thread.
 - **Content binding is two pieces, and both are security-critical. Do not "clean up" either.**
   1. *Circuit, constraint 4.* A Groth16 public input that appears in no constraint is not bound by the proof: its verifier coefficient is zero, so the same proof verifies with **any** value in that slot. Without the squaring line, anyone holding a valid proof could change `pub[4]` to the hash of different text and resubmit with that text. The squaring is the only thing that puts `contentHash` into the constraint system. This is the same reason Semaphore squares its public `signalHash` (Venice's review called it dead weight; that is wrong, see §9b).
   2. *Contract, §3c check 3.* The circuit only binds the proof to *some* number. The contract is what ties that number to the `content`, `parentId` and `entityHash` actually stored.
@@ -269,10 +293,10 @@ Rules that matter:
 2. `pub[3] == uint256(keccak256(entityHash)) % SNARK_SCALAR_FIELD`
 3. `pub[4] == uint256(keccak256(abi.encode(entityHash, parentId, content))) % SNARK_SCALAR_FIELD`. **Security-critical** (see §3b, content binding).
 4. Content length and parent checks from §2d (1 and 2).
-5. `postIndex < 32` (the stored display copy; see §2d item 4).
+5. `pub[5] < MAX_POSTS`. The circuit enforces this too; the check costs almost nothing and catches a mismatched verifier.
 6. `!postNullifierSpent[entityHash][pub[2]]`
 7. `postVerifier.verifyProof(pA, pB, pC, pub)`
-8. Mark the nullifier spent, store with `pseudonym = bytes32(pub[1])`, `mode = 2`, `postIndex`.
+8. Mark the nullifier spent, store with `pseudonym = bytes32(pub[1])`, `mode = 2`, `postIndex = uint8(pub[5])`.
 
 ### 3d. Membership v1
 
@@ -294,7 +318,7 @@ Rules that matter:
 
 1. A member posts twice in one thread: same pseudonym, two comments.
 2. Re-submitting the same proof reverts with `NullifierUsed`.
-3. Post 33 in one thread can't be proven (`postIndex` 32 fails `Num2Bits(5)`). Nor can `postIndex = p - 1` (a witness test for the field-wraparound case).
+3. Post 33 in one thread can't be proven (`postIndex` 32 fails the range check). Nor can `postIndex = p - 1` (a witness test for the field-wraparound case). Changing only `pub[5]` on a valid proof reverts with `InvalidProof`.
 4. The same member in another thread gets a different pseudonym, and no onchain field links the two.
 5. A proof built for content X submitted with content Y reverts with `ContentMismatch`.
 6. A non-member can't build a proof that verifies. A proof against a root older than `ROOT_MAX_AGE` reverts.
@@ -320,7 +344,7 @@ Rules that matter:
 - Runs with the **unified full viewing key only** (`ZEC_UFVK`). The spending key never touches Railway. Payouts are signed offline (§4c).
 - **The scanner is the biggest unknown in this spec.** Finding Orchard notes with a viewing key is not a lightwalletd poll. It means trial-decrypting compact blocks against a wallet database, which is what `zcash_client_backend` + `zcash_client_sqlite` do. So the worker is a **small Rust binary that vendors those crates** and syncs from a lightwalletd endpoint (`ZEC_LIGHTWALLETD_URL`), and our own code is only the reconciliation around it (memo parsing, Postgres credits, reorg handling). Zallet is a full wallet and still early, so don't build on it. zcashd is deprecated. Budget 2–3 weeks for this piece alone. Spike it first (one testnet note found and decoded end to end) before committing to the phase.
 - **Confirmation and reorg window:** show "pending" from 1 confirmation and credit at `ZEC_CONFIRMATIONS` (default 10, about 12 min). Rescan the last `ZEC_REORG_WINDOW` blocks (default 100, the node's maximum reorg depth) on every run. A credited note whose transaction vanishes from the chain within the window is reversed and logged.
-- **Totals can go down.** A reversal subtracts from a campaign total, and the page must cope with that (no "raised so far" counter that only goes up). **No payout is ever made from credits younger than `ZEC_REORG_WINDOW` blocks**, so a reversal can never hit money already paid out.
+- **Totals can go down.** A reversal subtracts from a campaign total, and the page must cope with that (no "raised so far" counter that only goes up). **No payout is ever made from a credit until `height <= scannedTip - ZEC_REORG_WINDOW`**, so a reversal can never hit money already paid out. Measure this in block height from the scanner's own synced tip, never in wall-clock time. If the scanner's tip is more than 1 hour behind lightwalletd's latest block, or lightwalletd can't be reached, payouts refuse and alert. A stalled scanner fails closed.
 - **Replay guard:** the credit key is `(txid, orchard_action_index)`, unique in Postgres. A memo is only a routing hint and is never the uniqueness key, so the same memo used twice is two donations and the same note seen twice is one.
 - Unknown or empty memo → credited to the general fund, never dropped.
 - **Minimum amount:** notes below `ZEC_MIN_ZAT` (default 10,000 zat = 0.0001 ZEC) are recorded with status `dust` and count toward no total. This stops 1-zat notes with valid memos from filling the table and the page.
@@ -331,7 +355,7 @@ Rules that matter:
 
 - Swapped at payout to whatever the creator wants. No ZEC address ever touches their Base identity.
 - Spending key held offline. Payouts are signed by hand and batched weekly. Record each payout in the same table.
-- A payout only draws on credits with status `final` (older than `ZEC_REORG_WINDOW` blocks).
+- A payout only draws on credits with status `final` (`height <= scannedTip - ZEC_REORG_WINDOW`, §4b).
 
 ### 4d. Cut from Phase 3
 
@@ -345,7 +369,7 @@ A ZEC bridge or wZEC on Base, and any automated spending. Do separately: add ZEC
 4. Simulate a reorg (regtest) that drops a credited transaction: the credit is reversed and the campaign total goes down.
 5. Grep the database, logs and page for any payer-identifying field: none.
 6. A 1-zat note with a valid memo is stored as `dust` and changes no total.
-7. A payout run straight after a credit refuses to spend it until it is `final`.
+7. A payout run straight after a credit refuses to spend it until it is `final`. With the scanner stopped, a payout run refuses everything.
 
 ---
 
@@ -378,9 +402,10 @@ The relayer is the endpoint behind Phase 1 and Phase 2 posting (`/api/relay/comm
 
 ### Rules
 - **No request logging** on relay routes: no IP, no body, no user agent. Errors log the error class only.
-- **Batching and a delay floor:** queue accepted posts and submit on a fixed tick (e.g. every 30 s), with random order inside a batch. That breaks the one-to-one link between request time and transaction time. The UI shows "posting…" until the next tick.
+- **Batching and a delay floor:** queue accepted posts and submit on a fixed tick (e.g. every 30 s), with random order inside a batch. That breaks the one-to-one link between request time and transaction time. The UI shows "posting…" until the post is onchain (§2g).
+- **The queue is persisted.** It lives in Postgres (`pooter.relay_queue(id, payload, status)`), not in memory, so a deploy or restart between accepting a post and the next tick loses nothing. A row holds only the signed payload, which is public once posted: no IP, no headers, no accept time beyond the row's existence. Delete it once the receipt lands. The client's resubmit (§2g) covers the rest.
 - **Rate limits:**
-  - Phase 1: proof of work on every post (§2h), plus per handle (10/min) **and** per IP-hash (daily salt, in-memory or Postgres counters, never raw IPs). Handles are free to make, so a per-handle limit alone stops nothing. The per-IP limit is generous (100/day) because shared and NAT addresses are common and PoW does the anti-spam work.
+  - Phase 1: proof of work on every post (§2h), plus per handle (10/min, 50/day) **and** per IP-hash (daily salt, Postgres counters, never raw IPs). Handles are free to make, so a per-handle limit alone stops nothing. The per-IP limit is generous (100/day) because shared and NAT addresses are common. Each IP-hash may also spend at most 5% of the daily cap (§2h).
   - Phase 2: per pseudonym. The circuit already caps posts at 32 per thread.
 - **Daily spend cap, enforced in code:** before signing, add the estimated `gas × maxFeePerGas` to a Postgres counter keyed by UTC day. If that would exceed `RELAYER_DAILY_SPEND_CAP_WEI`, refuse with 429. Reconcile to the real cost after the receipt. A dashboard alert is not a cap.
 - **Simulate before sending** (`eth_call`). Never pay for a revert.
@@ -402,8 +427,10 @@ The relayer is the endpoint behind Phase 1 and Phase 2 posting (`/api/relay/comm
 | `RELAYER_DAILY_SPEND_CAP_WEI` | web | `5000000000000000` (0.005 ETH) | hard cap |
 | `RELAYER_BATCH_INTERVAL_MS` | web | `30000` | delay floor |
 | `RELAYER_RATE_PER_HANDLE_PER_MIN` | web | `10` | Phase 1 |
+| `RELAYER_RATE_PER_HANDLE_PER_DAY` | web | `50` | Phase 1 |
 | `RELAYER_RATE_PER_IP_PER_DAY` | web | `100` | Phase 1 |
-| `RELAYER_POW_BITS` | web | `20` | §2h, raise per entity under attack |
+| `RELAYER_IP_SHARE_BPS` | web | `500` | max share of the daily cap per IP-hash (§2h) |
+| `RELAYER_POW_BITS` | web | `18` | §2h base; +1 per quarter of the cap spent, plus slow mode |
 | `RELAYER_IP_SALT` | web | random, rotated daily | hashes IPs for limits |
 | `ANON_OPERATOR_PRIVATE_KEY` | web (server) | — | registry operator |
 | `ANON_ROOT_MAX_AGE_SECONDS` | contract init | `2592000` | §3c |
@@ -434,7 +461,8 @@ Order: Phase 0 → 1 → 2 → (3 and 4 in either order, independent of each oth
 - **Relayer timing.** Batching helps, but a relayer that logs in secret breaks Phase 1 entirely. Open-source the relay route and say what it keeps.
 - **Smart-wallet seeds.** See §2a. PRF passkeys are recoverable only if they sync. A user on the backup-file path who loses it loses their handles. That is by design, but say it before they opt in.
 - **Moderation is UI-only.** Hidden posts stay onchain (§2h). Say so.
-- **Typecheck gate.** There is no CI workflow running `tsc`. The pre-commit hook is the only check before merge, and Railway's `next build` type-checks only after merge. Docs-only commits made with `--no-verify` (PR #25 was one) skip it. Phase 1 adds TypeScript and Solidity, so add a `typecheck` + `forge build` workflow on pull requests to `dev` before Phase 1 merges.
+- **Typecheck gate.** Until PR #27 merges, no CI workflow runs `tsc`. The pre-commit hook is the only check before merge, and Railway's `next build` type-checks only after merge. Docs-only commits made with `--no-verify` (PR #25 was one) skip it. PR #27 adds typecheck, vitest, lint, `forge build` and `forge test` on pull requests. Phase 1 needs it merged **and** its checks marked required on `dev` in branch protection.
+- **Relayer budget exhaustion.** In Phase 1 one person with many IPs can spend the day's relayer cap and pause anonymous posting for everyone until 00:00 UTC (§2h). The cap bounds the cost. Phase 2's per-pseudonym limits are the real fix.
 - **`MoralityTipping` is not touched by this spec.** The draft worried that `rescueETH` would drift if `tipper = 0`. That change is dropped (§2e), so the existing `totalEscrowed` accounting is unaffected.
 
 ---
@@ -473,3 +501,20 @@ Order: Phase 0 → 1 → 2 → (3 and 4 in either order, independent of each oth
 | No UI section | Agreed | §2g |
 | No anti-spam beyond rate limits | Agreed | §2h: PoW, reports, UI-only hiding, slow mode |
 | CI never ran `tsc` on PR #25 | True. No workflow runs it. Hook only. | Recorded as a risk with a fix before Phase 1 merges (§8) |
+
+## §9c Review of the revision (Venice AI, 2026-12-12, second pass)
+
+| Review said | Checked | Now |
+|---|---|---|
+| `contentHashSq` decline is right; `Num2Bits(5)` analysis right | Agreed with our §9b | No change |
+| Sequential `handleNonce` breaks two quick posts | True, made worse by random order inside a batch. The suggested high-water window has the same bug. | Unordered nonces: `usedNonce[handle][nonce]`, random 32 bytes (§2d item 5). Deadline now + 1 h. |
+| In-memory queue drops posts on deploy | True | Postgres queue + client resubmits until onchain (§6, §2g) |
+| No storage gap | Partly. A leaf UUPS contract can append safely; a gap matters once something inherits it. | ERC-7201 namespaced storage + layout diff per upgrade (§2d item 7) |
+| No `setRelayer` | True | `setRelayer onlyOwner` + event, not behind the upgrade Delay (§2d item 6) |
+| Make `postIndex` public | Agreed, and it leaks nothing the pseudonym doesn't | `pub[5]`, `uint[6]`, trusted stored value (§2d, §3b, §3c) |
+| 20-bit PoW is 5–20 s on a phone via WebCrypto | Agreed | Sync `@noble/hashes` in a Web Worker, 18 bits, measure first (§2h) |
+| PoW doesn't protect the gas cap | Agreed | Bits scale with spend, 5% cap share per IP-hash, 50/day per handle, stated as a residual risk (§2h, §8) |
+| Mine after typing stops | Agreed | Mine on submit (§2h) |
+| "Your posts" scan hits `eth_getLogs` range caps | True, and a topic filter on your own handles leaks them to the RPC provider | Read visited threads, match locally, never query by handle. No indexer needed (§2g). |
+| ZEC finality by wall clock | The spec said blocks, but not from which tip | `height <= scannedTip - ZEC_REORG_WINDOW`, stalled scanner fails closed (§4b) |
+| `MAX_POSTS` param vs hardcoded `Num2Bits(5)` | True | `Post(levels, LOG_MAX_POSTS)`, `Num2Bits(LOG_MAX_POSTS)` (§3b) |
