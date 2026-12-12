@@ -9,6 +9,27 @@ Each node carries: **when · what · why · where · rollback**.
 
 ---
 
+## ▲ node 112 · privacy spec: anonymous posting, ZEC donations, private Ask (docs only)
+
+**when** — 2026-12-11
+**what** — new `docs/PRIVACY_SPEC.md`: threat model, Phase 0 gates, Phase 1
+pseudonymous handles (EIP-712 seed, per-thread signing key, new
+`AnonComments` contract, relayer), Phase 2 ZK member posting
+(`circuits/post/post.circom`, pseudonym + post nullifier, domain-separated
+from `vote.circom`), Phase 3 shielded ZEC donations (viewing-key daemon,
+memo join key, reorg window), Phase 4 private Ask (browser-direct Venice
+key), relayer spend cap, env vars, acceptance tests, open risks. README:
+stale "dev is broken" line replaced (dev auto-deploys from GitHub `dev`,
+last good build 2026-12-08 at 1e1700e); spec linked from the docs index.
+**why** — every comment, vote, rating and tip is `msg.sender` on Base, so
+posts link to wallets. First draft by Venice AI; facts checked against code
+and Railway, and corrections listed in the spec's §9 (comments read from the
+contract not the indexer, so Phase 1 is not indexer-gated; indexer down
+since 2026-11-10, not July; unsigned pseudonyms replaced with a per-thread
+key; tip `anonymous` flag dropped because tx.from is public).
+**where** — `docs/PRIVACY_SPEC.md`, `README.md`, branch `docs/privacy-spec` off `dev`.
+**rollback** — `git revert` the commit; docs only, nothing deployed.
+
 ## ▲ node 110 · home: "Your day" topic chips answer at once instead of hanging on a cold AI brief
 - **when** — 2026-12-06
 - **what** — `/api/brief` now calls `getDayBriefFast`: if a topic's AI brief isn't ready within 2.5s it returns the plain headlines for that topic (marked `pending`, `no-store`) while generation finishes in the background. `DayBrief.tsx` ignores late responses from an earlier chip click, remembers fetched topics for the visit, and re-asks every 6s (up to 4 times) while a stand-in is showing, swapping in the AI rundown when it lands.

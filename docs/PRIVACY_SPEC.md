@@ -1,0 +1,401 @@
+# Privacy spec: anonymous discussion, shielded support, private Ask
+
+> Status: **spec, nothing built**. Written 2026-12-11 on `docs/privacy-spec` (off `dev`).
+> First draft by Venice AI from a read of the repo. Facts checked against the code and Railway on 2026-12-11; changes from that draft are listed in §9.
+> Build against this file, not a chat message. If the code and this file disagree, fix this file in the same PR.
+
+## What this is for
+
+Today every comment, comment vote, rating and tip on pooter.world is written by `msg.sender` on Base:
+
+- `MoralityComments._createComment` stores `author: msg.sender` (`contracts/src/MoralityComments.sol:132`), and `vote()` keys on the voter's address.
+- `MoralityTipping.TipRecord` stores `tipper`, and the `TipSent` / `CommentTipped` events index it.
+- Login is SIWE, so the session cookie is tied to a wallet.
+
+So anyone who comments once has permanently published their reading list against an address, and that address is often funded from a KYC'd exchange. This spec makes the link between a **person** and their **posts, payments and questions** unprovable. **It does not make Base private.** Nothing can.
+
+Three leaks, three fixes, in order of value:
+
+| Leak | Fix | Phase |
+|---|---|---|
+| post → wallet | pseudonymous handles, then ZK membership proofs | 1, 2 |
+| payment → payer | shielded ZEC for donations | 3 |
+| question → reader | browser-direct inference with the reader's own key | 4 |
+
+The fourth component, which none of these work without, is the **relayer** (§6). It submits transactions on the poster's behalf, so it sees their IP and timing. It is the bottleneck for the size of the anonymity set.
+
+---
+
+## §0 Threat model (publish this on the site as is)
+
+| Leak | Covered by | Not covered |
+|---|---|---|
+| Post → wallet | Phase 1 (handle signed by a per-thread key, relayed) | Relayer sees IP + timing. Phase 1 handles are not proof of membership. |
+| Post → wallet, trustless | Phase 2 (ZK proof of membership, relayed) | Relayer timing correlation. Small anonymity set early on. |
+| Same person across threads | Different handle per thread (Phase 1 and 2) | Writing style. Posting times. |
+| Tip → payer | Phase 3, ZEC donations only | Base tips stay public. Unusual amounts fingerprint the payer. |
+| Question → reader | Phase 4 Tier B (browser → Venice directly) | Venice itself. Tier A trusts our proxy not to log. |
+| Membership registration | Operator submits the commitment, not the member | The operator sees which wallet asked to join and in what order. |
+| MO-gated membership | — | An MO balance is a fingerprint. With ~2 real onchain holders today the set is tiny (see §8). |
+| Site visit | — | Cloudflare, image CDNs (BBC, Guardian, CoinGecko), WalletConnect relay, RPC provider, Spotify embeds on `/music`. |
+
+The last row is why a site-wide **anon mode** (no third-party images or embeds, wallet connect off) is worth a day of work alongside Phase 1. Today one page load sends about a dozen third-party requests.
+
+---
+
+## §1 Phase 0: gates before any build
+
+### 1a. `dev` as a working staging target: DONE, confirmed 2026-12-11
+
+Railway `earnest-love`, environment `dev`, service `morality-network` built `1e1700e` (current `origin/dev`) from GitHub branch `dev` on 2026-12-08 21:04 UTC, status SUCCESS. Auto-deploy from `dev` (first confirmed 2026-08-31) still works.
+
+Two cleanups found on the way:
+- README said "Dev (earnest-love) is currently broken". That was stale, and it contradicted CLAUDE.md. **Fixed in this PR.**
+- `earnest-love` also has a `production` environment that builds the same `dev` commits. Its last build failed (2026-12-08, BUILD_IMAGE). It serves nothing we use. Disable or delete it so failed-build noise stops masking real failures. *Owner's call. Not done here.*
+
+### 1b. Indexer: required, but not for Phase 1 rendering
+
+`pooter-indexer` (Ponder, project `pooter-indexer`) has had **no running deployment since 2026-11-10 15:19 UTC**, when the Railway spend limit stopped it. Since then nothing has replaced it.
+
+What reads through it, checked 2026-12-11:
+- **Does not:** the comment thread. `web/src/components/entity/CommentThread.tsx` reads `getEntityCommentCount`, `getEntityComments` and `getComment` straight from the contract with `useReadContract`. `/api/discuss/stream` backfills with `getEntityComments` over RPC as well. A new `AnonComments` contract can be rendered the same way with no indexer.
+- **Does:** the Ponder handlers for `MoralityComments:CommentCreated`, `MoralityRatings:Rated*`, `MoralityTipping:TipSent` and `Registry` feed the leaderboard, deliberation graph and the shared AI spend meter (the Ask box has been failing closed on the meter since 10 Nov, see PR #21).
+
+So the gates are:
+- **Phase 1 can start without the indexer.** Anon comments render from contract reads, the same way comments do today.
+- **Phase 1 cannot ship to prod without it** if anon comments are to appear in the leaderboard, deliberation or any cross-entity view. Either add a Ponder handler for `AnonComments` and bring the indexer back, or ship Phase 1 thread-only and say so.
+- **Phase 2 is gated on it.** The operator's Merkle tree builder and the "is this root current" check should read `MemberRegistered` history from an indexed source, not loop over `commitments(i)` over public RPC.
+
+Bringing it back means a **paid archive RPC** (`PONDER_RPC_URL_1..3` in `indexer/ponder.config.ts`; free RPCs 403'd it in July) and the Postgres cap set on 2026-11-10 (4 GB). This is ops work, not part of this spec's build.
+
+### 1c. ZK proving setup has never been run
+
+`circuits/vote/vote.circom`, `MembershipRegistry.sol`, `PrivateBallot.sol` and `Groth16Verifier.sol` exist. The current `Groth16Verifier.sol` is the **password-recovery** verifier, not a vote verifier. No vote or post `.zkey`, and no vote or post verifier, has ever been generated. Phase 2 starts by doing that properly (§3e).
+
+---
+
+## §2 Phase 1: pseudonymous handles (no ZK, ~3–4 days)
+
+Goal: take the wallet off the record. **A Phase 1 handle is a claim, not proof of membership.** Phase 1 stops a post linking to a wallet. It does **not** stop someone making unlimited handles, and it does not prove the poster is a member. Anything that needs "one person, one voice" waits for Phase 2. The UI must say "unverified handle" next to Phase 1 posts.
+
+### 2a. Seed (one signature at opt-in)
+
+```
+domain  = EIP712Domain{ name: "pooter.world anonymous identity", version: "1", chainId: 8453 }
+message = AnonIdentity{ purpose: "Create my anonymous pooter.world identity. Only sign this on pooter.world.", version: 1 }
+sig     = wallet.signTypedData(domain, message)
+seed    = keccak256(sig)            // 32 bytes, stored in IndexedDB, never sent anywhere
+```
+
+- **Recoverable:** the same wallet signs the same message again on any device, including mobile, and gets the same seed. Clearing storage loses nothing.
+- **Not derivable from the address:** it needs the private key.
+- **Check determinism at opt-in.** Ask for the signature twice and compare. EOAs with RFC 6979 give identical signatures. **Smart wallets (Coinbase Smart Wallet passkeys, ERC-1271/6492) can return a different signature each time.** If the two differ, fall back to a random seed and make the user download a backup file. Never silently use a seed the user can't regenerate.
+- **Phishing:** anyone who gets a user to sign this exact typed message gets their seed. Hence the fixed domain name and the warning text in the message itself. Do not reuse this message for anything else.
+
+### 2b. Per-thread handle key
+
+```
+threadKey   = keccak256(abi.encode(seed, "pooter.handle.v1", entityHash))   // secp256k1 private key
+handleAddr  = address(threadKey)                                            // the pseudonym onchain
+display     = words(handleAddr) e.g. "ember-fox-41", colour = hash(handleAddr)
+```
+
+**This changes Venice's draft on purpose.** The draft stored `pseudonym = keccak(seed, entityHash)` and sent it with no signature. That lets anyone post under anyone's handle. Here the client signs each post with the **thread key**, a throwaway key that is not the wallet. So:
+- handles can't be impersonated, even in Phase 1;
+- the relayer still gets no wallet signature and no address;
+- one handle per thread. Handles in different threads are unlinkable without the seed.
+
+### 2c. What the client sends
+
+`POST /api/relay/comment`
+```json
+{ "entityHash": "0x…", "content": "…", "parentId": "0", "handle": "0x<handleAddr>",
+  "nonce": 3, "deadline": 1765400000, "sig": "0x<EIP-712 sig by threadKey>" }
+```
+No wallet signature, no wallet address, no SIWE cookie. The route must **not** read the session even if one is present, so a logged-in reader's post can't be joined to their account server-side.
+
+### 2d. Contract: new `AnonComments.sol`, not an upgrade
+
+Do **not** add a field to `MoralityComments`. That proxy is live and upgradeable, and a storage-layout mistake on a live proxy can't be undone. A new contract avoids the risk entirely, and Phase 2 extends it.
+
+```solidity
+// contracts/src/AnonComments.sol  (UUPS, owner = treasury Safe, not a hot key)
+struct AnonComment {
+    bytes32 entityHash;
+    bytes32 pseudonym;     // P1: bytes32(uint160(handleAddr)); P2: Poseidon pseudonym
+    uint256 parentId;      // 0 = top level; must be an AnonComments id
+    string  content;
+    uint64  timestamp;
+    uint8   mode;          // 1 = signed handle (P1, unverified), 2 = proven member (P2)
+}
+
+event AnonCommentCreated(uint256 indexed id, bytes32 indexed entityHash, bytes32 indexed pseudonym, uint256 parentId, uint8 mode);
+
+// Phase 1. Only the relayer may call (it pays gas). The contract re-checks the
+// thread-key signature, so the relayer cannot forge or alter a post either.
+function postSigned(
+    bytes32 entityHash, string calldata content, uint256 parentId,
+    address handle, uint256 nonce, uint256 deadline, bytes calldata sig
+) external onlyRelayer returns (uint256 id);
+
+mapping(address => uint256) public handleNonce;   // replay guard for P1
+
+// Phase 2 (§3). Anyone may call: the proof is the authorisation.
+function postProven(
+    bytes32 entityHash, string calldata content, uint256 parentId,
+    uint[2] calldata pA, uint[2][2] calldata pB, uint[2] calldata pC,
+    uint[5] calldata pub
+) external returns (uint256 id);
+
+function getEntityComments(bytes32 entityHash, uint256 offset, uint256 limit) external view returns (uint256[] memory);
+function getEntityCommentCount(bytes32 entityHash) external view returns (uint256);
+function getComment(uint256 id) external view returns (AnonComment memory);
+```
+
+Read functions use the same names and shapes as `MoralityComments`, so `CommentThread.tsx` can merge both lists with little new code.
+
+### 2e. Tips and votes on anon posts: off in Phase 1
+
+- **Tips:** `MoralityTipping.tipComment` reads the author from `MoralityComments` and credits `balances[c.author]`. For a relayed post that author would be the relayer, which would collect every tip. Anon posts are **not tippable** in Phase 1. Tipping a handle needs a claim path (a Phase 2 proof that you own the pseudonym), and that is out of scope here.
+- **The draft's `anonymous` flag on `tipEntity` is dropped.** Writing `tipper = 0` to storage hides nothing: the tip transaction's `from` is public on Base, and so is the value. Real payer privacy is Phase 3.
+- **Comment votes:** `MoralityComments.vote` keys on `msg.sender`, so relayed votes would all count as the relayer. There is no voting on anon posts in Phase 1. In Phase 2, a vote is a proof with nullifier `Poseidon(DOMAIN_VOTE, identityNullifier, commentId)`. That is specced only once Phase 2 ships.
+
+### 2f. Acceptance (Phase 1)
+
+1. Opt in on desktop, post in thread A. Clear site data, sign again on mobile, post in thread A: **same handle**.
+2. Post in thread B: different handle. Nothing onchain links A and B. Check by diffing every field of both records and events.
+3. Submit thread A's signed payload with the `handle` changed to another handle: the relayer rejects it, and `postSigned` reverts if called directly.
+4. Replay a previous payload: reverts on `handleNonce`.
+5. The relayed transaction's `from` is the relayer, and no field contains the poster's wallet.
+6. With the relayer's daily cap reached (§6), the route returns 429 with a plain message, and no transaction is sent.
+7. A smart-wallet user whose two signatures differ is shown the backup-file flow.
+
+---
+
+## §3 Phase 2: proven anonymous members (~2 weeks)
+
+Goal: a post proves "a member wrote this" and nothing else. Reuse the Semaphore-shaped pieces already in the repo.
+
+### 3a. Identity
+
+From the same opt-in seed (§2a), so a member signs once for both phases:
+```
+identityNullifier = uint256(keccak256(seed, "pooter.id.nullifier.v1")) % p
+identityTrapdoor  = uint256(keccak256(seed, "pooter.id.trapdoor.v1"))  % p
+commitment        = Poseidon(identityNullifier, identityTrapdoor)        // same as vote.circom
+```
+The same commitment is used for `PrivateBallot` votes and posts, so one registration covers both.
+
+**Handles change between phases.** A thread's Phase 1 handle (an address) and its Phase 2 pseudonym (a field element) are different values. Show Phase 2 posts with a "verified member" mark and don't try to merge the two.
+
+### 3b. Circuit: `circuits/post/post.circom`, a new file
+
+**Do not edit `circuits/vote/vote.circom` in place.** `PrivateBallot.sol` depends on its four-signal layout. Copy `MerkleInclusion` into `circuits/lib/merkle.circom` and include it from both circuits. That moves code, not constraints, and the vote circuit's R1CS must stay byte-identical (check it in CI).
+
+```
+template Post(levels, MAX_POSTS) {
+  // private
+  signal input identityNullifier, identityTrapdoor;
+  signal input pathElements[levels], pathIndices[levels];
+  signal input postIndex;                         // 0..MAX_POSTS-1
+
+  // public  (order = AnonComments.postProven pub[0..4])
+  signal input root;                              // [0]
+  signal input pseudonym;                         // [1] = Poseidon(DOMAIN_PSEUDONYM, idNullifier, entityExt)
+  signal input postNullifier;                     // [2] = Poseidon(DOMAIN_POST, idNullifier, entityExt, postIndex)
+  signal input entityExt;                         // [3] = keccak256(entityHash) % p
+  signal input contentHash;                       // [4] = keccak256(abi.encode(entityHash, parentId, content)) % p
+
+  // 1. commitment = Poseidon(idNullifier, idTrapdoor); Merkle-include it under root
+  // 2. pseudonym and postNullifier recomputed and constrained equal
+  // 3. postIndex < MAX_POSTS   (LessThan(6) with MAX_POSTS = 32)
+  // 4. contentHashSq <== contentHash * contentHash  (dummy constraint, as Semaphore does for its signal hash,
+  //    so the public signal can't be malleated; the contract checks it matches the content)
+}
+component main {public [root, pseudonym, postNullifier, entityExt, contentHash]} = Post(20, 32);
+```
+
+Rules that matter:
+- **Two separate values.** The pseudonym is stable within a thread, so replies link and the conversation reads naturally. The post nullifier is single-use. **Never collapse them into one**, or you get one handle site-wide.
+- **Domain separation.** `vote.circom`'s nullifier is `Poseidon(identityNullifier, externalNullifier)`. If the pseudonym were `Poseidon(identityNullifier, entityExt)` and an entity's `entityExt` ever equalled a ballot's external nullifier, a member's pseudonym would equal their vote nullifier, which links their post to their ballot. Use 3- and 4-input Poseidon with constants `DOMAIN_PSEUDONYM = 1` and `DOMAIN_POST = 2`. The vote circuit is left unchanged.
+- **`MAX_POSTS` is the rate limit.** The draft said "a third attempt on the same index is rejected". That is true, but on its own it caps nothing, because the member picks the index. The `postIndex < MAX_POSTS` constraint caps posts per member per thread at 32.
+- **Content binding.** Without `contentHash` as a public signal, the relayer (or anyone in the mempool) could attach a valid proof to different text.
+
+**Constraint count, an estimate to replace with real numbers:** circomlib Poseidon(2) is about 240 constraints, and Poseidon(3)/(4) about 300–350. The Merkle path at depth 20 is about 20 × 245 ≈ 4.9k. Total ≈ **5.8k–6k**, which fits a 2^13 ptau and comfortably a 2^14 one. Paste the output of `snarkjs r1cs info post.r1cs` here before merging the circuit PR. Do the same for `vote.r1cs`, which has never been compiled.
+
+### 3c. `postProven` checks, in order
+
+1. `registry.knownRoot(pub[0])`, and the root is no older than `ROOT_MAX_AGE` (e.g. 30 days), so members removed from a recent root can't post forever against an old one.
+2. `pub[3] == uint256(keccak256(entityHash)) % SNARK_SCALAR_FIELD`
+3. `pub[4] == uint256(keccak256(abi.encode(entityHash, parentId, content))) % SNARK_SCALAR_FIELD`
+4. `!postNullifierSpent[entityHash][pub[2]]`
+5. `postVerifier.verifyProof(pA, pB, pC, pub)`
+6. Mark the nullifier spent, store with `pseudonym = bytes32(pub[1])`, `mode = 2`.
+
+### 3d. Membership v1
+
+- Eligibility: an allowlisted Merkle set (MO holders, account holders, or a manual list) per the existing `GOVERNANCE_PRIVATE_VOTING_PLAN.md` "eligibility v1".
+- Registration goes through the operator. The member proves eligibility to the server (SIWE or account), the server calls `MembershipRegistry.register(commitment)` from the operator key, then posts a new root. The member's wallet never touches the registry.
+- Batch registrations (e.g. hourly, at least 5 at a time) so registration order and timing don't map one-to-one onto join requests.
+- **The operator can link a wallet to a commitment at join time.** That is the v1 trust assumption. State it in the UI and in §8. ZK-KYC or a public onchain eligibility proof removes it later without changing the registry interface.
+
+### 3e. Proving setup
+
+1. `circom post.circom --r1cs --wasm --sym -l ../node_modules` (and the same for `vote.circom`).
+2. Powers of tau: use the public Hermez/PSE `powersOfTau28_hez_final_14.ptau`. Check its published hash.
+3. Circuit-specific zkey: `snarkjs groth16 setup`, then **at least 3 contributions from independent people** (e.g. Hugo, one co-op member, one outside reviewer), then a random beacon. Publish the transcript and every contribution hash.
+4. `snarkjs zkey export solidityverifier` → `contracts/src/PostVerifier.sol` (and `VoteVerifier.sol`). Do not overwrite `Groth16Verifier.sol`, which is the recovery verifier.
+5. Deploy `MembershipRegistry`, `PostVerifier`, `AnonComments` (with the proven path on) and `PrivateBallot` to **Base Sepolia** first. Record them in `docs/DEPLOYMENTS.md` **with the chain id**: the same deployer and nonce gives the same address on Base and Sepolia holding different contracts.
+6. Browser proving: snarkjs in a Web Worker. Target under 4 s on a mid-range phone at about 6k constraints. Measure before promising it.
+
+### 3f. Acceptance (Phase 2)
+
+1. A member posts twice in one thread: same pseudonym, two comments.
+2. Re-submitting the same proof reverts with `NullifierUsed`.
+3. Post 33 in one thread can't be proven (`postIndex < 32`).
+4. The same member in another thread gets a different pseudonym, and no onchain field links the two.
+5. A proof built for content X submitted with content Y reverts with `ContentMismatch`.
+6. A non-member can't build a proof that verifies. A proof against a root older than `ROOT_MAX_AGE` reverts.
+7. `vote.r1cs` is byte-identical before and after `MerkleInclusion` moves into `circuits/lib/`.
+8. A member's vote nullifier on any ballot never equals their pseudonym on any entity. Add a property test over random IDs.
+
+---
+
+## §4 Phase 3: ZEC for donations (~1 week)
+
+**Where ZEC fits:** donations and patronage, e.g. funding the Claim Ledger without tying a wallet to it.
+**Where it doesn't:** per-comment micro-tips. Blocks are about 75 s apart, fees are real, and there is no cheap programmability. Tips stay on Base.
+
+### 4a. Receiving
+
+- One **Orchard-only unified address** per campaign (`/support`, and optionally one per entity). **Never publish a transparent (t-) address.**
+- The sender puts a join key in the **ZIP-302 memo**: `pw1:<campaign or entity code>`. Codes are short, made up for the purpose, and printed on the page and in a QR code (a ZIP-321 payment URI with `memo=`).
+
+### 4b. Reconciliation daemon (`workers/zec-reconcile`)
+
+- Runs with the **unified full viewing key only** (`ZEC_UFVK`). The spending key never touches Railway. Payouts are signed offline (§4c).
+- Data source: a lightwalletd endpoint (`ZEC_LIGHTWALLETD_URL`), scanned with the viewing key (e.g. via `zcash_client_backend`/Zallet). zcashd is deprecated, so don't build on it.
+- **Confirmation and reorg window:** show "pending" from 1 confirmation and credit at `ZEC_CONFIRMATIONS` (default 10, about 12 min). Rescan the last `ZEC_REORG_WINDOW` blocks (default 100, the node's maximum reorg depth) on every run. A credited note whose transaction vanishes from the chain within the window is reversed and logged.
+- **Replay guard:** the credit key is `(txid, orchard_action_index)`, unique in Postgres. A memo is only a routing hint and is never the uniqueness key, so the same memo used twice is two donations and the same note seen twice is one.
+- Unknown or empty memo → credited to the general fund, never dropped.
+- **Off-chain credit:** `pooter.zec_credits(txid, action_index, amount_zat, memo_code, height, status)`. The campaign total shown on the page is computed from this table. Optional: anchor a daily Merkle root of credits **in a separate tree from the Claim Ledger root**. Don't mix the two into `LedgerAnchor`.
+- No payer field exists anywhere, because the daemon never learns one.
+
+### 4c. Payouts
+
+- Swapped at payout to whatever the creator wants. No ZEC address ever touches their Base identity.
+- Spending key held offline. Payouts are signed by hand and batched weekly. Record each payout in the same table.
+
+### 4d. Cut from Phase 3
+
+A ZEC bridge or wZEC on Base, and any automated spending. Do separately: add ZEC to `/coins` and to the signals feed (cheap, and it makes the rail visible).
+
+### 4e. Acceptance (Phase 3)
+
+1. Send shielded ZEC with memo `pw1:ledger`: "pending" appears within one block and the ledger fund is credited at 10 confirmations.
+2. Re-run the daemon over the same range: no double credit.
+3. A memo with an unknown code lands in the general fund.
+4. Simulate a reorg (regtest) that drops a credited transaction: the credit is reversed.
+5. Grep the database, logs and page for any payer-identifying field: none.
+
+---
+
+## §5 Phase 4: private Ask (~4 days)
+
+**The trap:** if prompts go through our server on a shared Venice key, *we* see every prompt, and a prompt shows what the reader is reading. Venice keeping no logs doesn't help if our proxy does. **And today it would:** with PR #21 (open, not yet merged), every Ask question is written to `pooter.ask_questions`, and the Ask route checks MO-holder access, which links questions to accounts.
+
+| Tier | Path | Who can see the prompt | For |
+|---|---|---|---|
+| A | browser → our proxy → provider | us (by policy, not by design) | anonymous visitors without a key |
+| B | browser → `api.venice.ai` directly, reader's own key | Venice only | **default once a key is present** |
+| C | B, plus citation context fetched by the browser and sent only inside the prompt | Venice only, and the prompt carries no session state | readers who want the most privacy |
+
+- **Tier A rules:** a separate route (`/api/ask/private`) that **skips `ask-log`**, keeps no question text, and strips `referer`/`origin` before forwarding. Logs hold only `{ts, status, provider, latency}`. Per-IP limits use a daily salted hash, the same as `ask_counters`. It is not MO-gated, because gating would require identifying the visitor.
+- **Tier B:** the key is kept in IndexedDB and never sent to us. The toggle reads "Private Ask (your Venice key)" and is **on by default when a key exists**.
+- **CORS check first.** Before building Tier B, check from a real browser that `api.venice.ai/api/v1/chat/completions` answers a cross-origin preflight with our origin allowed. If it doesn't, Tier B as specced isn't possible, so say so and ship A only. Don't promise it on the page until it passes.
+- **Newsroom stays as it is.** Editorial keeps the current provider chain. Venice stays a fallback there, as it is in `ai-provider.ts` today.
+
+### Acceptance (Phase 4)
+
+1. Tier B: the browser network log shows the request going to `api.venice.ai`, and no request to pooter.world carries the question.
+2. Tier A: ask a question, then grep the DB and logs for its text: no match.
+3. Toggle defaults: on with a key, off and explained without one.
+
+---
+
+## §6 Relayer, keys and spend caps
+
+The relayer is the endpoint behind Phase 1 and Phase 2 posting (`/api/relay/comment`, `/api/relay/post`). Unauthenticated by design, so **without hard caps it is a gas faucet**.
+
+### Rules
+- **No request logging** on relay routes: no IP, no body, no user agent. Errors log the error class only.
+- **Batching and a delay floor:** queue accepted posts and submit on a fixed tick (e.g. every 30 s), with random order inside a batch. That breaks the one-to-one link between request time and transaction time. The UI shows "posting…" until the next tick.
+- **Rate limits:**
+  - Phase 1: per handle (10/min) **and** per IP-hash (daily salt, in-memory or Postgres counters, never raw IPs). Handles are free to make, so a per-handle limit alone stops nothing.
+  - Phase 2: per pseudonym. The circuit already caps posts at 32 per thread.
+- **Daily spend cap, enforced in code:** before signing, add the estimated `gas × maxFeePerGas` to a Postgres counter keyed by UTC day. If that would exceed `RELAYER_DAILY_SPEND_CAP_WEI`, refuse with 429. Reconcile to the real cost after the receipt. A dashboard alert is not a cap.
+- **Simulate before sending** (`eth_call`). Never pay for a revert.
+
+### Keys
+- `RELAYER_PRIVATE_KEY`: a **new, dedicated** key. Not the trader key, not the operator key, not the LedgerAnchor key. Generate it offline and store it only as a Railway variable on the web service. Hold a small float (e.g. 0.02 ETH) and top it up by hand.
+- `ANON_OPERATOR_PRIVATE_KEY`: the `MembershipRegistry` operator (`register`, `setRoot`). Separate from the relayer key.
+- Contract owners (`AnonComments`, `MembershipRegistry`, `PrivateBallot`, verifiers) are the treasury Safe, **not** any hot key.
+
+### Environment variables
+
+| Var | Where | Default | Purpose |
+|---|---|---|---|
+| `NEXT_PUBLIC_ANON_COMMENTS_ADDRESS` | web | unset = feature off | AnonComments proxy |
+| `NEXT_PUBLIC_MEMBERSHIP_REGISTRY_ADDRESS` | web | unset | Phase 2 |
+| `NEXT_PUBLIC_POST_CIRCUIT_URL` | web | unset | URL of the `.wasm` + `.zkey` (content-hashed) |
+| `RELAYER_PRIVATE_KEY` | web (server) | — | relayer signer |
+| `RELAYER_DAILY_SPEND_CAP_WEI` | web | `5000000000000000` (0.005 ETH) | hard cap |
+| `RELAYER_BATCH_INTERVAL_MS` | web | `30000` | delay floor |
+| `RELAYER_RATE_PER_HANDLE_PER_MIN` | web | `10` | Phase 1 |
+| `RELAYER_RATE_PER_IP_PER_DAY` | web | `30` | Phase 1 |
+| `RELAYER_IP_SALT` | web | random, rotated daily | hashes IPs for limits |
+| `ANON_OPERATOR_PRIVATE_KEY` | web (server) | — | registry operator |
+| `ANON_ROOT_MAX_AGE_SECONDS` | contract init | `2592000` | §3c |
+| `ZEC_UFVK` | zec worker | — | viewing key only |
+| `ZEC_LIGHTWALLETD_URL` | zec worker | — | |
+| `ZEC_CONFIRMATIONS` | zec worker | `10` | |
+| `ZEC_REORG_WINDOW` | zec worker | `100` | |
+| `PRIVATE_ASK_ENABLED` | web | `false` | Phase 4 toggle |
+
+---
+
+## §7 Acceptance tests (summary)
+
+Each phase's tests are in its section (§2f, §3f, §4e, §5). A phase is done when every numbered check passes **on `dev.pooter.world` against Base Sepolia**, with the results written in that phase's GRAPEVINE node. Then it is promoted to `main`.
+
+Order: Phase 0 → 1 → 2 → (3 and 4 in either order, independent of each other and of 1–2).
+
+---
+
+## §8 Open risks (say these on the site)
+
+- **Upgradeable owner powers.** `AnonComments`, `MembershipRegistry` and `PrivateBallot` are UUPS. The owner can swap the verifier or the implementation, which means accepting fake proofs or rewriting storage. Mitigate by putting the Safe owner behind a Zodiac Delay module (e.g. 7 days) so every upgrade is public before it lands. Freeze the verifier once the setup is final.
+- **The operator can double-register.** `MembershipRegistry.register` is operator-only, so the operator can add commitments it controls and then post or vote as many "members". Mitigate by publishing the commitment list and the eligibility source so anyone can recount. Remove the risk later with onchain eligibility proofs.
+- **The operator sees joins.** See §3d.
+- **An MO balance fingerprints you.** A 2026 count of the legacy holder list found about 2 real onchain MO holders. An MO-gated anonymity set of 2 is not anonymous. Don't gate Phase 2 on onchain MO alone until the holder count is in the hundreds. Use account holders plus legacy claimants.
+- **Small anonymity set at launch.** With few members, timing and writing style identify people. Show the current member count next to "verified member".
+- **Relayer timing.** Batching helps, but a relayer that logs in secret breaks Phase 1 entirely. Open-source the relay route and say what it keeps.
+- **Smart-wallet seeds.** See §2a. A user who loses a random-seed backup loses their handles. That is by design, but say it before they opt in.
+- **`MoralityTipping` is not touched by this spec.** The draft worried that `rescueETH` would drift if `tipper = 0`. That change is dropped (§2e), so the existing `totalEscrowed` accounting is unaffected.
+
+---
+
+## §9 Changes from the first draft (Venice AI, 2026-12-11)
+
+| Draft said | Checked | Now |
+|---|---|---|
+| Delete `feat/agent-arena` as stale | Active work (node 71, Dec 2026 commits) | Kept. Branch cleanup is out of scope here. |
+| Indexer down "since 2026-07-27" | Down since 2026-11-10 15:19 UTC (Railway) | Corrected in §1b |
+| Phase 1 gated on the indexer because comments read through it | Comments read straight from the contract | Phase 1 build not gated. Prod rollout of cross-entity views and Phase 2 are (§1b). |
+| `dev` broken | Builds from GitHub `dev` and deploys, last on 2026-12-08 | README fixed (§1a) |
+| Seed in localStorage | Lost on clear, missing on mobile | EIP-712 derived, with a determinism check (§2a) |
+| Phase 1 `pseudonym` sent unsigned | Anyone could post as anyone | Per-thread key signs every post (§2b) |
+| Add `pseudonym` to `MoralityComments` | Live upgradeable proxy, storage-layout risk | New `AnonComments` contract (§2d) |
+| `anonymous` flag on tips | `tx.from` is public, so it hides nothing | Dropped. Payer privacy = Phase 3 (§2e). |
+| Two nullifiers | Correct | Kept, plus domain separation, `MAX_POSTS` and content binding (§3b) |
+| Venice key via our proxy for Ask | `ask-log` stores every question | Private route bypasses it, Tier B default (§5) |

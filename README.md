@@ -128,6 +128,7 @@ compositeScore = (onchainRating x 0.4) + (aiScore x 0.3) + (tipVolume x 0.2) + (
 - [Deployments](docs/DEPLOYMENTS.md) — Deployment procedures
 - [Launch Hardening](docs/LAUNCH_HARDENING.md) — Production checklist
 - [Design System](docs/DESIGN_SYSTEM.md) — UI/UX visual language
+- [Privacy Spec](docs/PRIVACY_SPEC.md) — anonymous posting, shielded donations, private Ask (spec, not built)
 - [House Style](docs/STYLE_GUIDE.md) — how pooter writes: headlines, ledger copy, banned AI phrasing
 - [Contributing](docs/CONTRIBUTING.md) — Contribution guidelines
 
@@ -140,8 +141,8 @@ Production auto-deploys from `main` via GitHub integration on `faithful-purpose`
 # To manually deploy to production:
 railway link -p faithful-purpose -e production -s morality-network && railway up --detach
 
-# Dev (earnest-love) is currently broken — CLI deploys fail at initialization.
-# railway link -p earnest-love -e dev -s morality-network && railway up --detach
+# Dev (earnest-love / dev) auto-deploys from the GitHub `dev` branch -> dev.pooter.world.
+# Test there before promoting dev -> main.
 ```
 
 Cloudflare owns the public DNS. Railway (`faithful-purpose`) hosts the production web service.
