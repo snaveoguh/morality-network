@@ -151,10 +151,18 @@ contract MoralityPredictionMarketTest is Test {
     // STAKING
     // ========================================================================
 
-    function test_stakeRequiresMarketExists() public {
+    // stake() auto-creates the market on the first wager (53ba38ca, March 2026);
+    // it used to revert with "No market".
+    function test_stakeAutoCreatesMarket() public {
+        (,,,,,,, bool existsBefore) = market.getMarket(DAO, PROPOSAL_ID);
+        assertFalse(existsBefore);
+
         vm.prank(alice);
-        vm.expectRevert("No market");
         market.stake{value: 0.1 ether}(DAO, PROPOSAL_ID, true);
+
+        (uint256 forPool,,,,,,, bool existsAfter) = market.getMarket(DAO, PROPOSAL_ID);
+        assertTrue(existsAfter);
+        assertEq(forPool, 0.1 ether);
     }
 
     function test_stakeOnOwnerManagedMarket() public {
