@@ -208,7 +208,9 @@ Read functions use the same names and shapes as `MoralityComments`, so `CommentT
 - **Your own posts:** the client re-derives the handle for every thread the reader has visited (kept locally) and marks matching posts "you". A "Your anonymous posts" panel on `/account` builds its list **in the browser** by reading each visited entity's thread with `getEntityComments`/`getComment`, the same reads as opening the thread, and matching handles locally. Cap it at the last 200 visited entities and load it lazily.
   - **Never query by handle.** Not our server, an indexer or an RPC. An `eth_getLogs` filter on the `pseudonym` topic hands the RPC provider the list of handles that belong to one IP, which is the link this spec removes. It would also fail anyway: public Base RPCs cap the block range of `eth_getLogs`, so a full-history scan per handle doesn't complete.
   - So the panel needs no indexer. If one comes back it may serve whole-entity lists, never per-handle queries.
-- **Posting state:** the client keeps each signed payload in IndexedDB until the post shows up onchain. It shows "posting…", resubmits after 3 ticks without it (safe, because the nonce is single-use), and shows an error with a retry button once the deadline passes.
+- **Posting state:** the client keeps each signed payload in IndexedDB until the post shows up onchain. It shows "posting…", resubmits after 3 ticks without it, and shows an error with a retry button once the deadline passes.
+  - **The payload is generated and signed once, and every retry sends it byte for byte.** Resubmitting is safe only because the nonce is single-use: a second copy reverts on `usedNonce`. A retry that picks a new nonce or re-signs posts the comment twice. The retry button after the deadline is the one exception: it asks the user, then signs a new payload, with a fresh nonce and deadline, for the same text.
+  - The 1-hour `deadline` covers the retry window: 3 ticks (90 s at the default interval) per resubmission leaves room for many tries and a relayer restart.
 - **Thread view:** anon and wallet comments are merged in time order in one thread. There are no tip or vote buttons on anon posts (§2e).
 
 ### 2h. Spam
@@ -507,6 +509,7 @@ Order: Phase 0 → 1 → 2 → (3 and 4 in either order, independent of each oth
 | Review said | Checked | Now |
 |---|---|---|
 | `contentHashSq` decline is right; `Num2Bits(5)` analysis right | Agreed with our §9b | No change |
+| (third pass) Resubmit + random nonce duplicates posts if the retry re-signs | True | Payload signed once, retried verbatim; only the post-deadline retry button re-signs, after asking (§2g) |
 | Sequential `handleNonce` breaks two quick posts | True, made worse by random order inside a batch. The suggested high-water window has the same bug. | Unordered nonces: `usedNonce[handle][nonce]`, random 32 bytes (§2d item 5). Deadline now + 1 h. |
 | In-memory queue drops posts on deploy | True | Postgres queue + client resubmits until onchain (§6, §2g) |
 | No storage gap | Partly. A leaf UUPS contract can append safely; a gap matters once something inherits it. | ERC-7201 namespaced storage + layout diff per upgrade (§2d item 7) |
