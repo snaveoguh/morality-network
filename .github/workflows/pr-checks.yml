@@ -90,7 +90,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: recursive
+          # contracts/lib/* are git submodules (OZ, OZ upgradeable, forge-std);
+          # their own nested test submodules are not needed to compile.
+          submodules: true
       - uses: foundry-rs/foundry-toolchain@v1
         with:
           version: stable
