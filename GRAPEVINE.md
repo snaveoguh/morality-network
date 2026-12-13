@@ -9,6 +9,13 @@ Each node carries: **when · what · why · where · rollback**.
 
 ---
 
+## ▲ node 115 · one account, many wallets; payout-wallet changes wait 72h and are emailed
+- **when** — 2026-12-06
+- **what** — (1) Migration `021_wallet_primary_delay.sql` adds `promote_after` to `pooter.account_wallets` (one pending change per account). The first linked wallet still becomes primary at once; after that a new primary is scheduled 72h out, the account email gets a notice (`web/src/lib/account-mail.ts`, Resend), and it can be cancelled from /account. Promotion is lazy (`promoteDueWallets`) and `scripts/build-claim-snapshot.mjs --write` applies every due change before building an epoch. New route `POST /api/account/wallet/primary {walletId, action: request|cancel}`. (2) /account can link a wallet the user already has (RainbowKit connect + sign, `origin: connected`), linked for sign-in only unless they make it the payout wallet. A wallet-only (SIWE) visitor is told to sign in with email and link the wallet so both logins open one account. (3) The link message builder moved to `web/src/lib/wallet-link-message.ts`, shared by server and browser.
+- **why** — "Create another wallet" used to make the new wallet primary immediately, so anyone who got into a user's email could silently redirect their MO claim. And Hugo wants one unified account across email and wallet sign-in.
+- **where** — `feat/account-unify` (off `dev`); `web/src/lib/account-wallets.ts`, `web/src/components/account/WalletSetup.tsx`, `web/src/app/account/page.tsx`, `web/src/app/api/account/wallet/{link,primary}/route.ts`, `web/scripts/build-claim-snapshot.mjs`. Migration 021 NOT applied anywhere yet; it must run before this code deploys (the code reads `promote_after`). Not checked locally (no builds on the Mac); typecheck/lint/tests run in the `pr-checks` workflow on the PR into `dev`. Numbered 021 because `feat/coop-admin` and `feat/ask-upgrade` each already hold a 019.
+- **rollback** — `git revert` the commit. The column and index are additive; leave them or `ALTER TABLE pooter.account_wallets DROP COLUMN promote_after`.
+
 ## ▲ node 114 · CI: type-check, test and lint every PR into dev/main; forge build + test when contracts change
 
 **when** — 2026-12-12

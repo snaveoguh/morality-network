@@ -2,6 +2,10 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { deriveEvmAccount, generateMnemonic } from "@pooter/wallet";
+import { ConnectButton } from "@rainbow-me/rainbowkit";
+import { useAccount, useSignMessage } from "wagmi";
+
+import { buildLinkMessage } from "@/lib/wallet-link-message";
 
 /**
  * In-browser, non-custodial wallet generation (via @pooter/wallet — the shared
@@ -19,13 +23,62 @@ import { deriveEvmAccount, generateMnemonic } from "@pooter/wallet";
  * with the phrase hidden. That check is the only defence against someone
  * clicking through and discovering months later that they never wrote it down —
  * at which point nobody, including us, can help them.
+ *
+ * One account, many wallets: the user can also link a wallet they already
+ * have (MetaMask etc.), after which signing in with it opens this same
+ * account. The first wallet becomes the payout (primary) wallet at once; any
+ * later change waits PRIMARY_DELAY_HOURS and is emailed, and can be cancelled
+ * here (see lib/account-wallets.ts).
  */
 
 interface LinkedWallet {
+  id: string;
   address: string;
   isPrimary: boolean;
   origin: string;
   linkedAt: string;
+  promoteAfter: string | null;
+}
+
+const PRIMARY_DELAY_HOURS = 72;
+
+function formatWhen(iso: string): string {
+  return new Date(iso).toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short" });
+}
+
+/** Nonce + exact message for the signed-in account. */
+async function startLink(address: string): Promise<{ nonce: string; message: string }> {
+  const nonceRes = await fetch("/api/account/wallet/nonce", { method: "POST" });
+  if (!nonceRes.ok) throw new Error("Could not start the link. Are you still signed in?");
+  const { nonce, email } = await nonceRes.json();
+  return { nonce, message: buildLinkMessage({ email, address, nonce }) };
+}
+
+async function submitLink(payload: {
+  address: string;
+  signature: string;
+  nonce: string;
+  origin: "generated" | "connected";
+  makePrimary: boolean;
+}): Promise<LinkedWallet> {
+  const res = await fetch("/api/account/wallet/link", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const body = await res.json();
+  if (!res.ok) throw new Error(body?.error ?? "Could not link the wallet");
+  return body.wallet as LinkedWallet;
+}
+
+function mergeLinked(prev: LinkedWallet[], wallet: LinkedWallet): LinkedWallet[] {
+  const rest = prev.map((w) => ({
+    ...w,
+    isPrimary: wallet.isPrimary ? false : w.isPrimary,
+    // Only one pending change per account; a new one replaces the old.
+    promoteAfter: wallet.promoteAfter ? null : w.promoteAfter,
+  }));
+  return wallet.isPrimary ? [wallet, ...rest] : [...rest, wallet];
 }
 
 type Step = "idle" | "showing" | "confirming" | "linking" | "done";
@@ -49,7 +102,18 @@ export function WalletSetup({ existing }: { existing: LinkedWallet[] }) {
   const [error, setError] = useState("");
   const [acknowledged, setAcknowledged] = useState(false);
   const [linked, setLinked] = useState<LinkedWallet[]>(existing);
+  const [lastLinked, setLastLinked] = useState<LinkedWallet | null>(null);
   const [copied, setCopied] = useState(false);
+  const [rowBusy, setRowBusy] = useState<string | null>(null);
+  const [rowError, setRowError] = useState("");
+
+  const connected = useAccount();
+  const { signMessageAsync } = useSignMessage();
+  const [connectBusy, setConnectBusy] = useState(false);
+  const [connectError, setConnectError] = useState("");
+  const connectedLinked =
+    !!connected.address &&
+    linked.some((w) => w.address.toLowerCase() === connected.address!.toLowerCase());
 
   const [challenge, setChallenge] = useState<number[]>([]);
   const [answers, setAnswers] = useState<string[]>([]);
@@ -116,33 +180,18 @@ export function WalletSetup({ existing }: { existing: LinkedWallet[] }) {
     setStep("linking");
     setError("");
     try {
-      const nonceRes = await fetch("/api/account/wallet/nonce", { method: "POST" });
-      if (!nonceRes.ok) throw new Error("Could not start the link. Are you still signed in?");
-      const { nonce, email } = await nonceRes.json();
-
-      // Must match buildLinkMessage() on the server byte-for-byte.
-      const message = [
-        "pooter.world — link this wallet to your account",
-        "",
-        `Account: ${email}`,
-        `Wallet: ${account.address}`,
-        `Nonce: ${nonce}`,
-        "",
-        "Signing this proves you control the wallet. It costs nothing and grants",
-        "pooter.world no ability to move your funds.",
-      ].join("\n");
-
+      const { nonce, message } = await startLink(account.address);
       const signature = await account.signMessage({ message });
-
-      const res = await fetch("/api/account/wallet/link", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ address: account.address, signature, nonce, origin: "generated" }),
+      const wallet = await submitLink({
+        address: account.address,
+        signature,
+        nonce,
+        origin: "generated",
+        makePrimary: true,
       });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body?.error ?? "Could not link the wallet");
 
-      setLinked((prev) => [body.wallet, ...prev.map((w) => ({ ...w, isPrimary: false }))]);
+      setLinked((prev) => mergeLinked(prev, wallet));
+      setLastLinked(wallet);
       // Drop the key material now that the address is recorded.
       accountRef.current = null;
       setMnemonic([]);
@@ -151,6 +200,48 @@ export function WalletSetup({ existing }: { existing: LinkedWallet[] }) {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
       setStep("confirming");
+    }
+  }, []);
+
+  const linkConnected = useCallback(async () => {
+    const address = connected.address;
+    if (!address) return;
+    setConnectBusy(true);
+    setConnectError("");
+    try {
+      const { nonce, message } = await startLink(address);
+      const signature = await signMessageAsync({ message });
+      const wallet = await submitLink({
+        address,
+        signature,
+        nonce,
+        origin: "connected",
+        makePrimary: false,
+      });
+      setLinked((prev) => mergeLinked(prev, wallet));
+    } catch (err) {
+      setConnectError(err instanceof Error ? err.message : "Could not link the wallet");
+    } finally {
+      setConnectBusy(false);
+    }
+  }, [connected.address, signMessageAsync]);
+
+  const changePrimary = useCallback(async (walletId: string, action: "request" | "cancel") => {
+    setRowBusy(walletId);
+    setRowError("");
+    try {
+      const res = await fetch("/api/account/wallet/primary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ walletId, action }),
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body?.error ?? "Could not update the wallet");
+      setLinked(body.wallets as LinkedWallet[]);
+    } catch (err) {
+      setRowError(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      setRowBusy(null);
     }
   }, []);
 
@@ -167,13 +258,35 @@ export function WalletSetup({ existing }: { existing: LinkedWallet[] }) {
               <div>
                 <p className="font-mono text-xs break-all">{w.address}</p>
                 <p className="mt-0.5 text-xs text-[var(--ink-faint)]">
-                  {w.isPrimary ? "Primary — MO will be claimable here" : "Linked"}
+                  {w.isPrimary
+                    ? "Payout wallet — MO will be claimable here"
+                    : w.promoteAfter
+                      ? `Becomes your payout wallet on ${formatWhen(w.promoteAfter)}`
+                      : "Linked — signs in to this account"}
                   {w.origin === "generated" ? " · created in your browser" : " · existing wallet"}
                 </p>
               </div>
+              {!w.isPrimary && (
+                <button
+                  type="button"
+                  disabled={rowBusy !== null}
+                  onClick={() => changePrimary(w.id, w.promoteAfter ? "cancel" : "request")}
+                  className="text-[11px] uppercase tracking-[0.14em] text-[var(--ink-faint)] underline underline-offset-4 hover:text-[var(--accent-red)] disabled:opacity-40"
+                >
+                  {rowBusy === w.id ? "…" : w.promoteAfter ? "Cancel change" : "Make payout wallet"}
+                </button>
+              )}
             </li>
           ))}
         </ul>
+      )}
+      {rowError && <p className="mt-2 text-sm text-[var(--accent-red)]">{rowError}</p>}
+      {linked.some((w) => w.promoteAfter) && (
+        <p className="mt-2 max-w-xl text-xs leading-relaxed text-[var(--ink-faint)]">
+          Payout wallet changes wait {PRIMARY_DELAY_HOURS} hours and we email you, so nobody who
+          gets into your email can quietly redirect your MO. If you didn&apos;t ask for this,
+          cancel it and secure your email.
+        </p>
       )}
 
       {step === "idle" && (
@@ -190,6 +303,34 @@ export function WalletSetup({ existing }: { existing: LinkedWallet[] }) {
           >
             {linked.length > 0 ? "Create another wallet" : "Create my wallet"}
           </button>
+        </div>
+      )}
+
+      {step === "idle" && !connectedLinked && (
+        <div className="mt-6 border-t border-[var(--rule-light)] pt-4">
+          <p className="max-w-xl text-sm leading-relaxed text-[var(--ink-light)]">
+            Already have a wallet? Link it and signing in with it opens this same account.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            {connected.address ? (
+              <>
+                <span className="font-mono text-xs break-all text-[var(--ink-faint)]">
+                  {connected.address}
+                </span>
+                <button
+                  type="button"
+                  disabled={connectBusy}
+                  onClick={linkConnected}
+                  className="border-2 border-[var(--ink)] px-4 py-2 text-xs uppercase tracking-[0.14em] transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)] disabled:opacity-40"
+                >
+                  {connectBusy ? "Check your wallet…" : "Link this wallet"}
+                </button>
+              </>
+            ) : (
+              <ConnectButton label="Connect a wallet" showBalance={false} />
+            )}
+          </div>
+          {connectError && <p className="mt-2 text-sm text-[var(--accent-red)]">{connectError}</p>}
         </div>
       )}
 
@@ -345,8 +486,12 @@ export function WalletSetup({ existing }: { existing: LinkedWallet[] }) {
         <div className="card mt-4 p-6">
           <p className="font-headline text-lg leading-tight">Wallet linked</p>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--ink-light)]">
-            Your MO will be claimable to this address when the token launches. Keep your
-            12 words somewhere safe and offline.
+            {lastLinked?.isPrimary
+              ? "Your MO will be claimable to this address when the token launches."
+              : lastLinked?.promoteAfter
+                ? `This becomes your payout wallet on ${formatWhen(lastLinked.promoteAfter)}. We've emailed you; until then MO stays claimable to your current wallet.`
+                : "Linked to your account."}{" "}
+            Keep your 12 words somewhere safe and offline.
           </p>
         </div>
       )}

@@ -60,6 +60,15 @@ export default async function AccountPage({
             MO on morality.network, use that address and your balance has
             carried over.
           </p>
+          {session.address && (
+            <p className="mb-6 max-w-xl border-l-4 border-[var(--ink)] bg-[var(--paper-tint)] py-3 pl-4 text-sm leading-relaxed">
+              You&apos;re signed in with wallet{" "}
+              <span className="font-mono text-xs break-all">{session.address}</span>, which
+              isn&apos;t linked to an account yet. Sign in with your email, then link this
+              wallet under &ldquo;Your wallet&rdquo; — after that either sign-in opens the
+              same account.
+            </p>
+          )}
           <SignInForm />
         </section>
       ) : (

@@ -61,6 +61,37 @@ try {
     process.exit(1);
   }
 
+  // Payout-wallet changes are delayed (migration 021) and applied lazily. Apply
+  // every one whose delay has run out, so the snapshot pays the wallet the
+  // user was told would take over — and never a still-pending one.
+  if (WRITE) {
+    await sql.begin(async (tx) => {
+      const due = await tx`
+        SELECT id, account_id FROM pooter.account_wallets
+        WHERE NOT is_primary AND promote_after IS NOT NULL AND promote_after <= NOW()
+        FOR UPDATE`;
+      for (const d of due) {
+        await tx`UPDATE pooter.account_wallets SET is_primary = FALSE
+                 WHERE account_id = ${d.account_id} AND is_primary`;
+        await tx`UPDATE pooter.account_wallets SET is_primary = TRUE, promote_after = NULL
+                 WHERE id = ${d.id}`;
+      }
+      if (due.length > 0) console.log(`applied ${due.length} due payout-wallet change(s)`);
+    });
+  } else {
+    const [{ n: due }] = await sql`
+      SELECT count(*)::int AS n FROM pooter.account_wallets
+      WHERE NOT is_primary AND promote_after IS NOT NULL AND promote_after <= NOW()`;
+    if (due > 0) console.warn(`${due} due payout-wallet change(s) will be applied on --write`);
+  }
+
+  const [{ n: pending }] = await sql`
+    SELECT count(*)::int AS n FROM pooter.account_wallets
+    WHERE promote_after IS NOT NULL AND promote_after > NOW()`;
+  if (pending > 0) {
+    console.warn(`${pending} payout-wallet change(s) still pending — those accounts pay their CURRENT primary`);
+  }
+
   const rows = await sql`
     SELECT a.id AS account_id, a.email, w.address,
            COALESCE(SUM(l.delta), 0)::text AS balance_mo

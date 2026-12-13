@@ -26,7 +26,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   }
 
-  let body: { address?: string; signature?: string; nonce?: string; origin?: string };
+  let body: {
+    address?: string;
+    signature?: string;
+    nonce?: string;
+    origin?: string;
+    makePrimary?: boolean;
+  };
   try {
     body = await request.json();
   } catch {
@@ -35,6 +41,11 @@ export async function POST(request: NextRequest) {
 
   const { address, signature, nonce } = body;
   const origin = body.origin === "connected" ? "connected" : "generated";
+  // A wallet made here exists to receive MO, so it asks to become primary by
+  // default. A connected wallet is usually linked so it can sign in; it only
+  // asks to be the payout address when the user says so. Either way, once a
+  // primary exists the change is delayed and emailed (lib/account-wallets).
+  const makePrimary = origin === "generated" ? body.makePrimary !== false : body.makePrimary === true;
   if (!address || !signature || !nonce) {
     return NextResponse.json({ error: "Missing address, signature or nonce" }, { status: 400 });
   }
@@ -46,6 +57,7 @@ export async function POST(request: NextRequest) {
     signature,
     nonce,
     origin,
+    makePrimary,
   });
 
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 });
