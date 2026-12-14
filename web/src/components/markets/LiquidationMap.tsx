@@ -11,6 +11,7 @@ import {
   type VariantKey,
 } from "@/lib/liquidation-map";
 import type { LiquidationMapEntry, LiquidationMapSnapshot } from "@/lib/liquidation-map-data";
+import { weightedMedian } from "@/lib/liq-position-sample";
 import type { PriceLevel } from "@/lib/price-levels";
 
 // One ink, theme-aware. Shorts are hatched, longs solid: no colour coding.
@@ -84,6 +85,80 @@ function Bar({
         />
       )}
     </span>
+  );
+}
+
+function pct(x: number): string {
+  return x > 0 && x < 0.01 ? "<1%" : `${Math.round(x * 100)}%`;
+}
+
+function lev(x: number | null): string {
+  return x === null ? "—" : `${x < 10 ? x.toFixed(1).replace(/\.0$/, "") : Math.round(x)}×`;
+}
+
+/** Real positions from the account sample, beside the model's assumptions. */
+function ObservedCard({
+  entry,
+  sample,
+  fetchedAt,
+}: {
+  entry: LiquidationMapEntry;
+  sample: NonNullable<LiquidationMapSnapshot["sample"]>;
+  /** The map's own fetch time, so the age is measured without a clock in render. */
+  fetchedAt: number;
+}) {
+  const o = entry.observed;
+  const step = entry.map.bucketSize;
+  const modelMedian = weightedMedian(entry.map.mix.map((m) => [m.leverage, m.weight]));
+  const modelInRange =
+    entry.map.oiUsd * 2 - entry.map.beyondRange.longUsd - entry.map.beyondRange.shortUsd;
+  const hoursOld = Math.round((fetchedAt - sample.sampledAt) / 3_600_000);
+  return (
+    <div className="card card-pad">
+      <h3 className="text-[13px] font-semibold text-[var(--ink)]">What real positions show</h3>
+      {!o ? (
+        <p className="mt-2 text-[12px] leading-snug text-[var(--ink-light)]">
+          None of the {sample.accountsWithPositions} sampled accounts holds {entry.label}.
+        </p>
+      ) : (
+        <div className="mt-2 flex flex-col gap-2 text-[12px] leading-snug text-[var(--ink-light)]">
+          <p>
+            <strong>Sample:</strong> {o.accounts} accounts holding about {pct(o.coverage)} of{" "}
+            {entry.label} open interest.
+          </p>
+          <p>
+            <strong>{pct(o.crossShare)} on cross margin.</strong> The map treats every position as
+            isolated.
+          </p>
+          <p>
+            <strong>Leverage:</strong> median setting {lev(o.medianSetting)}, median account leverage{" "}
+            {lev(o.medianAccountLeverage)}. Account leverage (total positions ÷ account value) is what
+            decides when a cross position liquidates. The map&rsquo;s central mix has a median of{" "}
+            {lev(modelMedian)}.
+          </p>
+          <p>
+            <strong>Liquidation prices within ±12%:</strong> {formatUsdCompact(o.inRange.longUsd)} of
+            longs and {formatUsdCompact(o.inRange.shortUsd)} of shorts in the sample. If the rest of the
+            book looked like the sample, that would be about{" "}
+            {formatUsdCompact(o.inRangeScaled.longUsd + o.inRangeScaled.shortUsd)} in all, against{" "}
+            {formatUsdCompact(modelInRange)} in the map.
+            {o.topClusters.length > 0 &&
+              ` Biggest sampled clusters: ${o.topClusters
+                .map((c) => `${c.side === "short" ? "shorts" : "longs"} ${formatPrice(c.lo, step)}–${formatPrice(c.hi, step)}`)
+                .join(", ")}.`}
+          </p>
+          <p>
+            {pct(o.noLiqPriceShare)} of sampled notional has no liquidation price: no move in{" "}
+            {entry.label} alone would liquidate those accounts.
+          </p>
+        </div>
+      )}
+      <p className="mt-2 text-[12px] leading-snug text-[var(--ink-faint)]">
+        Hyperliquid&rsquo;s own figures for {sample.method.charAt(0).toLowerCase() + sample.method.slice(1)},
+        sampled {hoursOld <= 0 ? "within the hour before" : `${hoursOld}h before`} the map. Biased toward large, active
+        accounts. Cross liquidation prices assume the rest of each account stays put.
+      </p>
+    </div>
   );
 }
 
@@ -335,6 +410,8 @@ export function LiquidationMap({ snapshot }: { snapshot: LiquidationMapSnapshot 
               </div>
             </div>
           )}
+
+          {snapshot.sample && <ObservedCard entry={entry} sample={snapshot.sample} fetchedAt={snapshot.fetchedAt} />}
 
           {entry.levels.length > 0 && (
             <div className="card card-pad">
