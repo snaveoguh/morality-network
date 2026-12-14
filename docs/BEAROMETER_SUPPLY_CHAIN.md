@@ -182,8 +182,32 @@ The China layer above is unchanged and is shown inside East Asia. Code:
   decay, divided by 2, then tanh. Regex direction (`classifyDisruption`):
   disrupting, easing or neutral. A call to reopen does not count as a reopening.
 - Labels: |pressure| ≥ 0.25 → Strained / Easing, otherwise Steady. Data older
-  than `maxAgeDays` → Out of date. Out-of-date data is shown but not scored.
-- Region: the unweighted mean of its scored readings.
+  than `maxAgeDays` → Out of date. A PortWatch year-on-year comparison with
+  fewer than 12 of 14 days reported on either side → Too few days reported
+  (`MIN_WINDOW_FILL` = 0.8). Both are shown but not scored. The ±0.25
+  cut-offs are unvalidated: not calibrated against forward returns, and the
+  series are not z-scored against their own history.
+- Region (changed 2026-12-14): the label is the unweighted mean of its scored
+  **data** series only. News is shown beside it as a separate annotation and
+  never moves it. A region is scored only with ≥ 3 scored readings (data +
+  news), at least one of them data; otherwise "Insufficient data". Coverage is
+  shown as scored / listed.
+- Cape of Good Hope is labelled **Red Sea avoidance**: a rise is strain, a
+  fall is traffic returning to Suez (easing). It keeps the year-earlier base;
+  a 3-month base would sit inside the rerouting regime and make a genuine
+  reopening look like strain. The page notes the 2025 peak-rerouting base
+  effect, and that the Red Sea moves Middle East and Africa in opposite
+  directions.
+
+### Fetch failures
+
+Each series is fetched and cached on its own (`fetchAllSeries`). A success is
+kept for 30 minutes; a failure is retried after 90 seconds and never blanks a
+series that has worked before: the last good points stay, and the panel says
+"Source failed this cycle · showing the last good reading, fetched N ago".
+Any host that answers HTTP 429 gets no request until its Retry-After.
+Asset read-across is hidden under series that are unscored or served from
+cache.
 
 ### Asset read-across
 
@@ -197,9 +221,9 @@ and the panel says so.
 
 | Source | Used for | Note |
 |---|---|---|
-| IMF PortWatch `Daily_Chokepoints_Data` (ArcGIS) | transits at 9 chokepoints | Only statistics queries work; about half its server instances reject queries, so each call retries up to 5 times |
+| IMF PortWatch `Daily_Chokepoints_Data` (ArcGIS) | transits at 9 chokepoints | Only statistics queries work. One port per query (count + mean of `n_total`), up to 4 attempts with jittered exponential backoff. The per-minute quota is shared with all PortWatch users: on a 429 no request is made until its "retry after" has passed |
 | Yahoo Finance chart API | BDRY, BWET, BZ=F, TTF=F, NG=F, HG=F, ZW=F, LIT | Unofficial but keyless |
-| OECD SDMX `DSD_STES@DF_CLI` BCICP | manufacturing confidence: EA20, DEU, USA, MEX, CHN, JPN, KOR, IND | Free stand-in for PMIs. India last updated Feb 2026; Vietnam not covered |
+| OECD SDMX `DSD_STES@DF_CLI` BCICP | manufacturing confidence: EA20, DEU, USA, MEX, CHN, JPN, KOR, IND | Free stand-in for PMIs. One area per request. Needs a concrete `Accept-Language`: Node's default `*` gets HTTP 500. India last updated Feb 2026; Vietnam not covered |
 | UN FAO Food Price Index CSV | world food prices | Monthly |
 | US EIA WCSSTUS1 history page | SPR stocks | HTML table, parsed |
 | Google News RSS, one query per region | news sweeps | Through `fetchFeed()` |
