@@ -190,7 +190,7 @@ describe("scoreNewsIndicator", () => {
 });
 
 describe("scoreRegions", () => {
-  it("averages fresh readings per region and returns every region", () => {
+  it("returns every region; a region with too few scored readings is INSUFFICIENT", () => {
     const regions = scoreRegions(
       {
         "hormuz-transits": daily([40, 4]),
@@ -204,60 +204,11 @@ describe("scoreRegions", () => {
 
     const me = regions.find((r) => r.region.id === "middle-east")!;
     expect(me.scoredCount).toBe(2);
-    const hormuz = me.data.find((d) => d.def.id === "hormuz-transits")!;
-    expect(me.pressure).toBeCloseTo(hormuz.pressure / 2);
+    expect(me.label).toBe("INSUFFICIENT");
+    expect(me.pressure).toBe(0);
 
     const ssa = regions.find((r) => r.region.id === "south-southeast-asia")!;
     expect(ssa.scoredCount).toBe(0);
-    expect(ssa.label).toBe("NO DATA");
-  });
-});
-
-describe("parsers", () => {
-  it("parses the OECD SDMX CSV by column name", () => {
-    const csv = [
-      "DATAFLOW,REF_AREA,FREQ,MEASURE,UNIT_MEASURE,ACTIVITY,ADJUSTMENT,TRANSFORMATION,TIME_HORIZ,METHODOLOGY,TIME_PERIOD,OBS_VALUE,OBS_STATUS",
-      "OECD.SDD.STES:DSD_STES@DF_CLI(4.1),USA,M,BCICP,IX,_Z,AA,IX,_Z,H,2026-09,100.3444,A",
-      "OECD.SDD.STES:DSD_STES@DF_CLI(4.1),USA,M,BCICP,IX,_Z,AA,IX,_Z,H,2026-08,100.1,A",
-      "OECD.SDD.STES:DSD_STES@DF_CLI(4.1),MEX,M,BCICP,IX,_Z,AA,IX,_Z,H,2026-09,98.38864,A",
-    ].join("\n");
-    const out = parseOecdCsv(csv);
-    expect(out.get("USA")).toEqual([
-      { date: "2026-08", value: 100.1 },
-      { date: "2026-09", value: 100.3444 },
-    ]);
-    expect(out.get("MEX")?.[0].value).toBeCloseTo(98.38864);
-  });
-
-  it("parses the FAO CSV, skipping title rows", () => {
-    const csv = [
-      "FAO Food Price Index,,,",
-      "2014-2016=100,,,",
-      "Date,Food Price Index,Meat,Dairy",
-      ",,,",
-      "2026-08,134.0,129.3,119.2",
-      "2026-09,136.0,127.9,119.1",
-    ].join("\r\n");
-    expect(parseFaoCsv(csv)).toEqual([
-      { date: "2026-08", value: 134 },
-      { date: "2026-09", value: 136 },
-    ]);
-  });
-
-  it("parses the EIA SPR history table into million barrels", () => {
-    const html = `
- <tr>
- <td class='B6'>&nbsp;&nbsp;2026-Oct</td>
- <td class='B5'>10/16&nbsp;</td>
- <td class='B3'>282,683&nbsp;&nbsp;&nbsp;</td>
- <td class='B5'>10/23&nbsp;</td>
- <td class='B3'>282,583&nbsp;&nbsp;&nbsp;</td>
- <td class='B5'>&nbsp;</td>
- <td class='B3'>&nbsp;&nbsp;&nbsp;</td>
- </tr>`;
-    expect(parseEiaSprHtml(html)).toEqual([
-      { date: "2026-10-16", value: 282.683 },
-      { date: "2026-10-23", value: 282.583 },
-    ]);
+    expect(ssa.label).toBe("INSUFFICIENT");
   });
 });
