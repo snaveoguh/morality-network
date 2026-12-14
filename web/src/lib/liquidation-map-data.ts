@@ -16,6 +16,8 @@ import {
   type VariantKey,
 } from "@/lib/liquidation-map";
 import { findPriceLevels, type PriceLevel } from "@/lib/price-levels";
+import { compareWithModel, type ObservedVsModel } from "@/lib/liq-position-sample";
+import { getLatestPositionSample } from "@/lib/liq-position-sample-data";
 
 /**
  * Live inputs for the liquidation map, from Hyperliquid's public info API
@@ -80,12 +82,21 @@ export interface LiquidationMapEntry {
   /** Each variant's mix after clamping to this asset's max leverage. */
   variantMixes: Record<VariantKey, LeverageWeight[]>;
   marginTiers: MarginTier[];
+  /** Real positions from the account sample, lined up with this map; null if none. */
+  observed: ObservedVsModel | null;
   /** Support and resistance from swing highs and lows in the same candles. */
   levels: PriceLevel[];
 }
 
 export interface LiquidationMapSnapshot {
   fetchedAt: number;
+  /** About the real-position sample, when one is stored. */
+  sample: {
+    sampledAt: number;
+    method: string;
+    accountsQueried: number;
+    accountsWithPositions: number;
+  } | null;
   entries: LiquidationMapEntry[];
 }
 
@@ -180,9 +191,10 @@ async function fetchFunding(coin: string, now: number): Promise<FundingPoint[]> 
 
 async function load(): Promise<LiquidationMapSnapshot> {
   const now = Date.now();
-  const [main, xyz] = await Promise.all([
+  const [main, xyz, sample] = await Promise.all([
     fetchContexts(),
     fetchContexts("xyz").catch(() => new Map<string, AssetCtx>()),
+    getLatestPositionSample(),
   ]);
   const settled = await Promise.allSettled(
     LIQ_MAP_ASSETS.map(async (a): Promise<LiquidationMapEntry | null> => {
@@ -219,12 +231,24 @@ async function load(): Promise<LiquidationMapSnapshot> {
           tierLargest: set.variants.tierLargest.mix,
         },
         marginTiers: ctx.marginTiers,
+        observed: compareWithModel(sample?.coins[a.coin], map),
         levels: findPriceLevels(candles, ctx.price),
       };
     }),
   );
   const entries = settled.flatMap((r) => (r.status === "fulfilled" && r.value ? [r.value] : []));
-  return { fetchedAt: now, entries };
+  return {
+    fetchedAt: now,
+    sample: sample
+      ? {
+          sampledAt: sample.sampledAt,
+          method: sample.method,
+          accountsQueried: sample.accountsQueried,
+          accountsWithPositions: sample.accountsWithPositions,
+        }
+      : null,
+    entries,
+  };
 }
 
 let cache: { at: number; promise: Promise<LiquidationMapSnapshot> } | null = null;
