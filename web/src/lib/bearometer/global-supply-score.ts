@@ -37,6 +37,15 @@ export interface SeriesPoint {
   /** ISO date (YYYY-MM-DD) or month (YYYY-MM). */
   date: string;
   value: number;
+  /** Share of the window's days that were reported (PortWatch averages); 1 = complete. */
+  fill?: number;
+}
+
+/** Fetch state for one series, from the fetchers' per-series cache. */
+export interface SeriesFetchState {
+  ok: boolean;
+  fetchedAt: string | null;
+  error: string | null;
 }
 
 export interface DataReading {
@@ -49,6 +58,11 @@ export interface DataReading {
   change: number | null;
   asOf: string | null;
   stale: boolean;
+  /**
+   * Set when the latest fetch failed and the points shown are the last good
+   * ones: when they were fetched (ISO). Null when the data is current.
+   */
+  servedFromCacheAt: string | null;
 }
 
 export interface NewsHeadline {
@@ -149,6 +163,7 @@ export function scoreDataIndicator(
     change: null,
     asOf: null,
     stale: false,
+    servedFromCacheAt: null,
   };
   if (!points || points.length === 0) return empty;
 
@@ -167,6 +182,7 @@ export function scoreDataIndicator(
     change: result.change,
     asOf,
     stale,
+    servedFromCacheAt: null,
   };
 }
 
@@ -246,8 +262,14 @@ export function scoreRegions(
   seriesById: Record<string, SeriesPoint[] | null>,
   newsItems: RawGlobalNewsItem[],
   now: number,
+  fetchState: Record<string, SeriesFetchState> = {},
 ): RegionReading[] {
-  const data = DATA_INDICATORS.map((def) => scoreDataIndicator(def, seriesById[def.id] ?? null, now));
+  const data = DATA_INDICATORS.map((def) => {
+    const reading = scoreDataIndicator(def, seriesById[def.id] ?? null, now);
+    const state = fetchState[def.id];
+    const fallback = state && !state.ok && reading.latest !== null ? state.fetchedAt : null;
+    return { ...reading, servedFromCacheAt: fallback };
+  });
   const news = NEWS_INDICATORS.map((def) => scoreNewsIndicator(def, newsItems, now));
 
   return REGIONS.map((region) => {

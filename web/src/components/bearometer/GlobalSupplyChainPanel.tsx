@@ -36,6 +36,15 @@ function ago(pubDate: string): string {
   return `${Math.round(hours / 24)}d`;
 }
 
+/** "38 min" / "3h" / "2d" since an ISO time. */
+function age(iso: string): string {
+  const minutes = Math.max(0, (Date.now() - Date.parse(iso)) / 60_000);
+  if (!Number.isFinite(minutes)) return "";
+  if (minutes < 90) return `${Math.max(1, Math.round(minutes))} min`;
+  if (minutes < 48 * 60) return `${Math.round(minutes / 60)}h`;
+  return `${Math.round(minutes / 1440)}d`;
+}
+
 function signed(n: number, digits = 2): string {
   return `${n >= 0 ? "+" : "−"}${Math.abs(n).toFixed(digits)}`;
 }
@@ -118,6 +127,11 @@ function DataRow({ reading }: { reading: DataReading }) {
       <div className="mt-1.5">
         <PressureBar pressure={reading.pressure} muted={reading.label === "STALE" || reading.label === "NO DATA"} />
       </div>
+      {reading.servedFromCacheAt && (
+        <p className="mt-1 font-mono text-[10px] text-[var(--ink)]">
+          Source failed this cycle · showing the last good reading, fetched {age(reading.servedFromCacheAt)} ago
+        </p>
+      )}
       <p className="mt-1 font-mono text-[10px] text-[var(--ink-light)]">
         {reading.latest === null ? (
           "Source did not return data this cycle"
@@ -196,7 +210,8 @@ function RegionOverviewRow({ region }: { region: RegionReading }) {
 export async function GlobalSupplyChainPanel() {
   const snapshot = await getGlobalSupplySnapshot();
   const { regions, china } = snapshot;
-  const failed = [...snapshot.dataSourcesFailed, ...snapshot.newsSourcesEmpty];
+  const dataLabel = new Map(regions.flatMap((r) => r.data.map((d) => [d.def.id, d.def.label] as const)));
+  const failed = [...snapshot.dataSourcesFailed.map((id) => dataLabel.get(id) ?? id), ...snapshot.newsSourcesEmpty];
   const chinaLive = china.itemsScanned > 0;
 
   // Nothing came back from any source: hide the panel rather than show an
@@ -231,7 +246,7 @@ export async function GlobalSupplyChainPanel() {
           ))}
         </div>
         {failed.length > 0 && (
-          <p className="mt-3 font-mono text-[10px] text-[var(--ink-faint)]">No data this cycle from: {failed.join(", ")}</p>
+          <p className="mt-3 font-mono text-[10px] text-[var(--ink-faint)]">Fetch failed this cycle (last good value kept where there is one): {failed.join(", ")}</p>
         )}
       </div>
 
