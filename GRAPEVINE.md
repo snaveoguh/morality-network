@@ -9,6 +9,17 @@ Each node carries: **when · what · why · where · rollback**.
 
 ---
 
+## ▲ node 115 · AnonComments contract: signed-handle posts (Phase 1) and proven-member posts (Phase 2, off until a verifier is set)
+
+**when** — 2026-12-14
+**what** — new `contracts/src/AnonComments.sol` (UUPS: Initializable, UUPSUpgradeable, OwnableUpgradeable, EIP712Upgradeable; OZ v5.6.1), per `docs/PRIVACY_SPEC.md` §2d and §3c. All state is in one ERC-7201 namespace `pooter.storage.AnonComments` (slot `0x3ad43f6c…68ae00`, asserted in a test). `postSigned` (relayer only): deadline, unordered `usedNonce[handle][nonce]`, EIP-712 signature by the handle (domain `AnonComments`/`1`, type `AnonPost(bytes32 entityHash,bytes32 contentHash,uint256 parentId,uint256 nonce,uint256 deadline)`), stores mode 1, postIndex 0. `postProven` (anyone): reverts `ProvenPostingDisabled` while `postVerifier` is unset; otherwise runs the §3c checks in order: root, entityExt = `keccak256(abi.encode(entityHash)) % p`, the security-critical content binding `keccak256(abi.encode(entityHash, parentId, content)) % p`, content/parent, `pub[5] < 32`, per-entity nullifier, proof. Both write through one `_store` (1..2000 bytes, parent in the same entity). `setRelayer`/`setPostVerifier`/`setMembership`/`setRootMaxAge` are owner-only and emit events. Reads match `MoralityComments` (`getComment`, `getEntityComments`, `getEntityCommentCount`). Also `contracts/test/AnonComments.t.sol` (42 tests behind an ERC1967Proxy: every contract-level item in §2f and the §3c checks with a mock verifier and registry) and `contracts/script/DeployAnonComments.s.sol` (implementation + proxy, owner/relayer from env; not run).
+**gap** — `MembershipRegistry` keeps `knownRoot` but no time per root, so `ROOT_MAX_AGE` can't be checked against it directly. AnonComments stamps a root the first time it sees it as the registry's current root (permissionless `syncRoot()`, or any `postProven` against it). The current root is always accepted. An older root is accepted for `rootMaxAge` after its stamp. A root that was replaced before anyone stamped it is rejected. The operator should call `syncRoot()` after each `setRoot`. The registry is unchanged; a per-root timestamp there would remove this.
+**why** — Phase 1 of the privacy spec: anonymous comments with no wallet onchain. Phase 2's entry point ships now so the web relay and circuit can target a fixed ABI.
+**where** — branch `feat/anon-comments-contract` off `dev`. `contracts/` only. Nothing deployed.
+**rollback** — `git revert` the commit. No deployment, env or data changes.
+
+---
+
 ## ▲ node 114 · CI: type-check, test and lint every PR into dev/main; forge build + test when contracts change
 
 **when** — 2026-12-12
