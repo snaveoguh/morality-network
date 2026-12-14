@@ -66,7 +66,7 @@ export function Masthead({
     if (!archivedAt) return null;
     const d = new Date(archivedAt);
     if (!Number.isFinite(d.getTime())) return null;
-    return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   }, [archivedAt]);
 
   const href = dailyHash ? `/article/${dailyHash}` : "/daily";
