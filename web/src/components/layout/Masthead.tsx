@@ -22,6 +22,8 @@ interface MastheadProps {
   dailyHash?: string | null;
   imageUrl?: string | null;
   imageCaption?: string | null;
+  /** Set for an archive fallback: the byline shows this date, not today's. */
+  archivedAt?: string | null;
 }
 
 export function Masthead({
@@ -31,6 +33,7 @@ export function Masthead({
   dailyHash,
   imageUrl,
   imageCaption,
+  archivedAt,
 }: MastheadProps) {
   // Fallback titles arrive in caps ("FROM THE ARCHIVE"); C sets them in
   // sentence case.
@@ -58,6 +61,13 @@ export function Masthead({
     });
     return { dateStr: ds, editionNumber: num };
   }, []);
+
+  const archivedDate = useMemo(() => {
+    if (!archivedAt) return null;
+    const d = new Date(archivedAt);
+    if (!Number.isFinite(d.getTime())) return null;
+    return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  }, [archivedAt]);
 
   const href = dailyHash ? `/article/${dailyHash}` : "/daily";
   const hasStory = Boolean(dailyHeadline && dailyHash);
@@ -123,7 +133,7 @@ export function Masthead({
               </p>
             )}
             <p className="text-[13px] text-[var(--ink-faint)]">
-              By pooter world &middot; {dateStr} &middot;{" "}
+              By pooter world &middot; {archivedDate ? `First published ${archivedDate}` : dateStr} &middot;{" "}
               <button
                 type="button"
                 onClick={() => setShowEditions(true)}

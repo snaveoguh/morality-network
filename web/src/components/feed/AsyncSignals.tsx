@@ -48,6 +48,104 @@ export function SignalsSkeleton() {
   );
 }
 
+// ── The meter ──────────────────────────────────────────────────────────────
+// One reading for the whole board: the mean score of every scored asset,
+// weighted by how many reports back it. −1 = all bearish, +1 = all bullish.
+// A semicircle in one ink colour with a needle; no red/green (pooter-brand).
+
+function overallReading(signals: AggregatedMarketSignal[]): number {
+  let num = 0;
+  let den = 0;
+  for (const s of signals) {
+    const w = Math.max(1, s.observations);
+    num += Math.max(-1, Math.min(1, s.score)) * w;
+    den += w;
+  }
+  return den > 0 ? num / den : 0;
+}
+
+function readingLabel(r: number): string {
+  const a = Math.abs(r);
+  if (a < 0.1) return "Neutral";
+  const side = r < 0 ? "bearish" : "bullish";
+  return a < 0.35 ? `Leaning ${side}` : side.charAt(0).toUpperCase() + side.slice(1);
+}
+
+const CX = 100;
+const CY = 100;
+const R = 84;
+
+function polar(value: number, radius: number) {
+  // value −1 → left (180°), 0 → top (90°), +1 → right (0°)
+  const t = Math.PI * (1 - (value + 1) / 2);
+  return { x: CX + radius * Math.cos(t), y: CY - radius * Math.sin(t) };
+}
+
+function Gauge({ reading }: { reading: number | null }) {
+  const needle = reading === null ? null : polar(Math.max(-1, Math.min(1, reading)), R - 16);
+  return (
+    <svg viewBox="0 0 200 112" className="h-auto w-[180px] shrink-0" role="img" aria-label={
+      reading === null ? "Bearometer: no reading yet" : `Bearometer reading: ${readingLabel(reading)}`
+    }>
+      <path
+        d={`M ${CX - R} ${CY} A ${R} ${R} 0 0 1 ${CX + R} ${CY}`}
+        fill="none"
+        style={{ stroke: "var(--rule)" }}
+        strokeWidth={10}
+        strokeLinecap="butt"
+      />
+      {[-1, -0.5, 0, 0.5, 1].map((v) => {
+        const a = polar(v, R + 7);
+        const b = polar(v, R - 7);
+        return (
+          <line key={v} x1={a.x} y1={a.y} x2={b.x} y2={b.y} style={{ stroke: "var(--ink-faint)" }} strokeWidth={v === 0 ? 2 : 1} />
+        );
+      })}
+      {needle ? (
+        <>
+          <line x1={CX} y1={CY} x2={needle.x} y2={needle.y} style={{ stroke: "var(--ink)" }} strokeWidth={3} strokeLinecap="round" />
+          <circle cx={CX} cy={CY} r={6} style={{ fill: "var(--ink)" }} />
+        </>
+      ) : (
+        <circle cx={CX} cy={CY} r={6} fill="none" style={{ stroke: "var(--ink-faint)" }} strokeWidth={2} />
+      )}
+    </svg>
+  );
+}
+
+function Meter({ signals }: { signals: AggregatedMarketSignal[] }) {
+  const has = signals.length > 0;
+  const reading = has ? overallReading(signals) : null;
+  const bearish = signals.filter((s) => s.direction === "bearish").length;
+  const bullish = signals.length - bearish;
+  return (
+    <div className="mb-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className="flex flex-col items-center">
+        <Gauge reading={reading} />
+        <div className="flex w-[180px] justify-between text-[11px] text-[var(--ink-faint)]">
+          <span>Bearish</span>
+          <span>Bullish</span>
+        </div>
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="news-head text-[26px] leading-tight text-[var(--ink)]">
+          {reading === null ? "No reading yet" : `${readingLabel(reading)}*`}
+        </p>
+        <p className="mt-1 text-[13px] text-[var(--ink-light)]">
+          {has
+            ? `${bearish} ${bearish === 1 ? "asset" : "assets"} bearish, ${bullish} bullish, across the news we score.`
+            : "The meter moves once the news we crawl has been scored for buy and sell signals."}
+        </p>
+        {has && (
+          <p className="mt-2 text-[11px] text-[var(--ink-faint)]">
+            *A reading of news coverage, not financial advice.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function SignalRow({ s }: { s: AggregatedMarketSignal }) {
   const strength = Math.max(0.04, Math.min(1, Math.abs(s.score)));
   const bull = s.direction === "bullish";
@@ -80,7 +178,15 @@ export async function AsyncSignals() {
 
   if (signals.length === 0) {
     return (
-      <SignalsFrame meta="Long-run buy and sell signals, read from the news we crawl. No signals are scored right now." />
+      <SignalsFrame meta="Long-run buy and sell signals, read from the news we crawl.">
+        <Meter signals={[]} />
+        <Link
+          href="/signals"
+          className="ctl inline-flex min-h-11 items-center px-4 text-[13px] font-semibold"
+        >
+          Open the Bearometer ›
+        </Link>
+      </SignalsFrame>
     );
   }
 
@@ -91,6 +197,7 @@ export async function AsyncSignals() {
     <SignalsFrame
       meta={`Strongest of ${signals.length} assets, from ${reports.toLocaleString("en-GB")} scored news reports, weighted by recency and agreement. Number = reports.`}
     >
+      <Meter signals={signals} />
       <div className="grid gap-x-8 gap-y-2 @2xl:grid-cols-2">
         {top.map((s) => (
           <SignalRow key={s.symbol} s={s} />

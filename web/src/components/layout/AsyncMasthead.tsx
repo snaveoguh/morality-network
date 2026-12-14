@@ -22,6 +22,8 @@ type MastheadEdition = {
   generatedAt: string;
   imageUrl: string | null;
   imageCaption: string | null;
+  /** Older piece shown because nothing current is available. */
+  fromArchive?: boolean;
 };
 
 /** Edition illustration if there is one, else the source story's photo. */
@@ -63,6 +65,11 @@ function originalToEdition(o: PooterOriginal, dailyTitle: string): MastheadEditi
       o.source,
     ),
   };
+}
+
+function archivePick(o: PooterOriginal): MastheadEdition {
+  // Always "From the archive", whatever daily title it first ran under.
+  return { ...originalToEdition(o, "FROM THE ARCHIVE"), dailyTitle: "FROM THE ARCHIVE", fromArchive: true };
 }
 
 async function resolveMasthead(): Promise<MastheadEdition | null> {
@@ -108,12 +115,16 @@ async function resolveMasthead(): Promise<MastheadEdition | null> {
   // market lead is used only if the archive has nothing else.
   // Give 3s — inner indexer fetch has its own 2s cap, so local JSON always
   // has headroom to complete.
+  // The archive is fixed when the indexer is unreachable (it falls back to
+  // the bundled JSON), so "newest" is the same story forever. Rotate through
+  // the front-eligible pieces by day instead, and keep the story's own date.
   try {
     const anyAge = await withTimeout(getRecentPooterOriginals(false, 30, true), 3000);
-    const front = anyAge?.find(isFrontStory);
-    if (front) return originalToEdition(front, "FROM THE ARCHIVE");
+    const fronts = anyAge?.filter(isFrontStory) ?? [];
+    const day = Math.floor(Date.now() / 86400000);
+    if (fronts.length > 0) return archivePick(fronts[day % fronts.length]);
     if (marketLead) return marketLead;
-    if (anyAge?.[0]) return originalToEdition(anyAge[0], "FROM THE ARCHIVE");
+    if (anyAge?.length) return archivePick(anyAge[day % anyAge.length]);
   } catch {
     // Archive unavailable — Masthead will show brand fallback
   }
@@ -133,6 +144,7 @@ export async function AsyncMasthead() {
       dailyHash={dailyEdition?.hash}
       imageUrl={dailyEdition?.imageUrl}
       imageCaption={dailyEdition?.imageCaption}
+      archivedAt={dailyEdition?.fromArchive ? dailyEdition.generatedAt : null}
     />
   );
 }
