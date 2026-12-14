@@ -287,7 +287,16 @@ Rules that matter:
   2. *Contract, §3c check 3.* The circuit only binds the proof to *some* number. The contract is what ties that number to the `content`, `parentId` and `entityHash` actually stored.
   Remove either and a relayer or mempool watcher can post different text under a member's valid proof. Keep a test for each (§3f, items 5 and 9).
 
-**Constraint count, an estimate to replace with real numbers:** circomlib Poseidon(2) is about 240 constraints, and Poseidon(3)/(4) about 300–350. The Merkle path at depth 20 is about 20 × 245 ≈ 4.9k. Total ≈ **5.8k–6k**, which fits a 2^13 ptau and comfortably a 2^14 one. Paste the output of `snarkjs r1cs info post.r1cs` here before merging the circuit PR. Do the same for `vote.r1cs`, which has never been compiled.
+**Constraint count (measured 2026-12-14, circom 2.2.2 + circomlib 2.0.5, default `--O1`; full output in `circuits/post/README.md`):**
+
+| circuit | `snarkjs r1cs info` constraints | non-linear | linear | public inputs | wires | with `--O2` |
+|---|---|---|---|---|---|---|
+| `post.circom` `Post(20, 5)` | **12,265** | 5,733 | 6,532 | 6 | 12,290 | 5,658 |
+| `vote.circom` `Vote(20)` | **11,441** | 5,410 | 6,031 | 4 | 11,464 | 5,343 |
+
+The earlier ~6k estimate matched the non-linear count; circom's default `--O1` keeps linear constraints, so the default build needs the 2^14 ptau (16,384). `--O2` fits 2^13 and should roughly halve proving time, but changes the r1cs, zkey and verifier: choose before the ceremony. `vote.r1cs` is byte-identical before and after `MerkleInclusion` moved to `circuits/lib/merkle.circom` (sha256 `c6457608…ef451b7b`).
+
+**Content binding, tested:** under snarkjs, a tampered `pub[4]` fails verification even with the squaring removed, because `snarkjs groth16 setup` appends one constraint per public input. So the squaring is defence in depth under snarkjs, not the only binding (the "any value verifies" claim in item 1 above holds for a bare Groth16 setup, not for snarkjs's). It stays, still marked security-critical, and `circuits/post/test/run.js` pins both behaviours.
 
 ### 3c. `postProven` checks, in order
 
