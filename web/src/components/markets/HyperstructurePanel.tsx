@@ -19,7 +19,10 @@ interface HyperstructureData {
   trading: {
     window: { closedTrades: number; realizedPnlUsd: number; unpricedCloses?: number } | null;
     book: { closedTrades: number; realizedPnlUsd: number; unpricedCloses?: number } | null;
+    /** From Hyperliquid, not Postgres. Null when the exchange could not be read. */
     openPositions: number | null;
+    /** Postgres rows still marked open that the exchange does not show. */
+    staleOpenRows?: number | null;
   } | null;
   flywheel: {
     windowNetUsd: number;
@@ -125,9 +128,12 @@ export function HyperstructurePanel() {
           </p>
           <p className="font-mono text-[9px] text-[var(--ink-faint)]">
             {data?.trading?.window
-              ? `${data.trading.window.closedTrades} closes · ${data.trading.openPositions ?? "—"} open` +
+              ? `${data.trading.window.closedTrades} closes · ${data.trading.openPositions ?? "—"} open on exchange` +
                 (data.trading.window.unpricedCloses
-                  ? ` · ${data.trading.window.unpricedCloses} unpriced`
+                  ? ` · ${data.trading.window.unpricedCloses} with no PnL recorded`
+                  : "") +
+                (data.trading.staleOpenRows
+                  ? ` · ${data.trading.staleOpenRows} stale open ${data.trading.staleOpenRows === 1 ? "record" : "records"}`
                   : "")
               : "no closes in window"}
           </p>
@@ -154,7 +160,10 @@ export function HyperstructurePanel() {
           </p>
           <p className="font-mono text-[9px] text-[var(--ink-faint)]">
             book: {data?.trading?.book ? usd(data.trading.book.realizedPnlUsd) : "—"} over{" "}
-            {data?.trading?.book?.closedTrades ?? "—"} trades
+            {data?.trading?.book?.closedTrades ?? "—"} closes with PnL recorded
+            {data?.trading?.book?.unpricedCloses
+              ? ` · ${data.trading.book.unpricedCloses} more closes have none, so this total is incomplete`
+              : ""}
           </p>
         </div>
       </div>
