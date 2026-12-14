@@ -31,6 +31,9 @@ on:
     # Corrections Register — daily 7:40am UTC, incremental from the newest
     # stored correction (written answers, statements, points of order)
     - cron: '40 7 * * *'
+    # Liquidation map position sample — every 2 hours at :20, ~400 paced
+    # Hyperliquid info calls (takes ~2 min)
+    - cron: '20 */2 * * *'
   workflow_dispatch: # allow manual trigger
 
 jobs:
@@ -55,6 +58,7 @@ jobs:
             "10 6 * * *")  ROUTE="/api/cron/ledger-anchor" ;;
             "30 17 * * *") ROUTE="/api/cron/ledger-manifesto" ;;
             "40 7 * * *")  ROUTE="/api/cron/ledger-corrections" ;;
+            "20 */2 * * *") ROUTE="/api/cron/liq-sample" ;;
             *)             ROUTE="/api/cron/daily-edition" ;;
           esac
           echo "route=$ROUTE" >> "$GITHUB_OUTPUT"
