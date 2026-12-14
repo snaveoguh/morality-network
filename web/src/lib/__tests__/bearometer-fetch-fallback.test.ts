@@ -172,3 +172,18 @@ describe("host cool-down after HTTP 429", () => {
     }
   });
 });
+
+describe("request headers", () => {
+  it("sends a concrete Accept-Language (OECD answers '*' with HTTP 500)", async () => {
+    const { fetchFaoFoodPriceIndex } = await import("../bearometer/global-supply-fetchers");
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response("2026-10,130.1\n", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      await fetchFaoFoodPriceIndex();
+      const headers = fetchMock.mock.calls[0][1]?.headers as Record<string, string>;
+      expect(headers["Accept-Language"]).toBe("en");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

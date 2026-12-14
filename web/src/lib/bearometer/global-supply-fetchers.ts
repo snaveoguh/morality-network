@@ -68,7 +68,9 @@ async function fetchText(url: string, attempts = 1): Promise<string> {
     if (i > 0) await sleep(backoffDelayMs(i - 1));
     try {
       const res = await fetch(url, {
-        headers: { "User-Agent": USER_AGENT },
+        // Node's fetch sends "Accept-Language: *", which OECD's SDMX API answers
+        // with HTTP 500 every time (checked 2026-12-14); a plain language works.
+        headers: { "User-Agent": USER_AGENT, "Accept-Language": "en" },
         signal: AbortSignal.timeout(TIMEOUT_MS),
         cache: "no-store",
       });
