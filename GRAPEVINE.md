@@ -9,7 +9,7 @@ Each node carries: **when · what · why · where · rollback**.
 
 ---
 
-## ▲ node 115 · anonymous comments, web side (Phase 1): seed, handles, PoW, relay route, queue, batch submitter, thread UI
+## ▲ node 118 · anonymous comments, web side (Phase 1): seed, handles, PoW, relay route, queue, batch submitter, thread UI
 
 **when** — 2026-12-14
 **what** — the web half of `docs/PRIVACY_SPEC.md` Phase 1, all OFF unless `NEXT_PUBLIC_ANON_COMMENTS_ADDRESS` is set (no switch, no reads, no routes, no tick without it).
@@ -24,6 +24,37 @@ Each node carries: **when · what · why · where · rollback**.
 **why** — Phase 1 of the privacy spec: take the wallet off the record of who said what. The contract is being built in parallel; this side ships dark until it's deployed.
 **where** — branch `feat/anon-comments-web` off `dev`; touches only `web/` and this file. Out of scope: Phase 2 proofs, the /account "Your anonymous posts" panel (TODO at §2g in `useAnon.ts`; visited threads are already recorded locally), moderation UI (`/api/anon/hidden`, report link).
 **rollback** — `git revert` the merge. Nothing is live until `NEXT_PUBLIC_ANON_COMMENTS_ADDRESS` is set; unsetting it turns everything off again. If migration 019 was applied, `DROP TABLE pooter.relay_queue, pooter.relay_daily_spend, pooter.relay_rate_counters, pooter.relay_slow_mode;`.
+
+## ▲ node 117 · Ask works with the indexer down: AI spend meter moves to the web Postgres; private Ask (Tier A) behind a flag
+
+**when** — 2026-12-14
+**what** — The AI spend meter (the source for every `AI_BUDGET_*` cap) now reads and writes `pooter.ai_spend_events` in the web app's own Postgres (new migration `web/migrations/020_ai_spend_meter.sql`, code in `web/src/lib/server/ai-meter.ts`, wired in `ai-telemetry.ts` `fetchAIUsageSummary` / `recordAIUsage`). A service without `DATABASE_URL` still uses the indexer meter, and the indexer still gets a best-effort copy of every row. When the meter can't be read, the last good reading plus this instance's own calls since then are used for up to `AI_BUDGET_METER_MAX_STALE_MS` (default 5 min, max 30). After that, or when there has been no good reading since boot, paid providers fail closed exactly as before. Caps, `AI_BUDGET_FAIL_OPEN` and `AI_DISABLED_PROVIDERS` are unchanged.
+New `POST /api/ask/private` (privacy spec §5 Tier A), off unless `PRIVATE_ASK_ENABLED=true` (404 otherwise). It gives the same answers as the Ask box but stores and logs no question text: the route logs one `{ts,status,provider,latencyMs}` line, `ai-provider.ts` writes no log lines inside a private call (`server/ai-private.ts`), and the meter row carries no error text. Nothing from the visitor's request is forwarded. Limits are per IP via a daily-salted hash (`lib/private-ask.ts`, `pooter.private_ask_counters`; env `PRIVATE_ASK_DAILY_PER_IP`=20, `PRIVATE_ASK_DAILY_CAP`=1000, `PRIVATE_ASK_IP_SALT`). Not MO-gated. Spend goes on the same meter. Tier B (browser-direct Venice key) is not built.
+**why** — From 2026-11-10 `pooter-indexer` had no deployment, so every meter read returned `Indexer 404: Application not found` (`ai-telemetry.ts:102` via `indexer-backend.ts:59`). `ai-provider.ts:407-430` turned that into "budget meter unavailable" for anthropic and openai, both capped. The free routes were failing too: the hub got Groq 429s and Venice was overloaded (429). So `/api/brief/chat` returned 502 on every question. Prod log 2026-12-14 17:38Z: `anthropic skipped: budget meter unavailable` … `[brief-chat] failed: Error: openai skipped: budget meter unavailable`. Postgres was online the whole time.
+**where** — branch `fix/ask-meter` off `dev`, PR into `dev`. Tests: `web/src/lib/__tests__/ai-meter.test.ts`, `ask-private-route.test.ts`.
+**ops** — run migration 020 (`node web/scripts/migrate.js`) on the prod DB **before** this deploys. Without the table, every meter read fails and paid AI stays fail-closed (safe, but Ask stays down). With Postgres down too: up to 5 min on the last reading plus local spend, then fail closed.
+**rollback** — `git revert` the merge. `pooter.ai_spend_events` / `pooter.private_ask_counters` can stay (unused) or be dropped. No env changes are needed to roll back.
+
+## ▲ node 116 · post.circom: anonymous member post circuit, Merkle template moved to circuits/lib, both circuits compiled
+
+**when** — 2026-12-14
+**what** — new `circuits/post/post.circom`, `Post(20, 5)` per `docs/PRIVACY_SPEC.md` §3b: commitment + Merkle inclusion, `pseudonym = Poseidon(1, idNullifier, entityExt)`, `postNullifier = Poseidon(2, idNullifier, entityExt, postIndex)`, `Num2Bits(5)` on `postIndex`, `contentHash` squaring marked SECURITY-CRITICAL. Public order `[root, pseudonym, postNullifier, entityExt, contentHash, postIndex]` = `AnonComments.postProven pub[0..5]`. `MerkleInclusion` moved unchanged from `vote.circom` to `circuits/lib/merkle.circom`; `vote.r1cs` byte-identical before/after (sha256 `c6457608…`). First real constraint counts: post 12,265 (5,733 non-linear), vote 11,441 (5,410), default `--O1`, 2^14 ptau; `--O2` would give 5,658 / 5,343. Witness + Groth16 tests in `circuits/post/test/` (17 pass): range check incl. p-1/p-32, wrong pseudonym/nullifier/root/member, tamper `pub[4]`/`pub[5]` fails. `build.sh` documents the ceremony (published ptau blake2b check, 3 contributions, beacon, `zkey verify`, export `PostVerifier.sol`); nothing generated is committed (`circuits/.gitignore`).
+**finding** — with the squaring removed, a tampered `pub[4]` still fails under snarkjs: `groth16 setup` adds one constraint per public input. The squaring is kept as defence in depth; spec §3b now says so. Also: both published URLs for `powersOfTau28_hez_final_14.ptau` return 403/404 today.
+**why** — Phase 2 needs a circuit before `PostVerifier` and the `AnonComments` proven path can be deployed; spec §3b asked for measured constraint numbers and the vote r1cs check.
+**where** — `circuits/lib/merkle.circom`, `circuits/vote/vote.circom` (include only), `circuits/post/*`, `circuits/.gitignore`, `docs/PRIVACY_SPEC.md` §3b; branch `feat/post-circuit` off `dev`. Nothing deployed, no zkey or verifier generated.
+**rollback** — `git revert` the commit. Circuits and docs only.
+
+## ▲ node 115 · AnonComments contract: signed-handle posts (Phase 1) and proven-member posts (Phase 2, off until a verifier is set)
+
+**when** — 2026-12-14
+**what** — new `contracts/src/AnonComments.sol` (UUPS: Initializable, UUPSUpgradeable, OwnableUpgradeable, EIP712Upgradeable; OZ v5.6.1), per `docs/PRIVACY_SPEC.md` §2d and §3c. All state is in one ERC-7201 namespace `pooter.storage.AnonComments` (slot `0x3ad43f6c…68ae00`, asserted in a test). `postSigned` (relayer only): deadline, unordered `usedNonce[handle][nonce]`, EIP-712 signature by the handle (domain `AnonComments`/`1`, type `AnonPost(bytes32 entityHash,bytes32 contentHash,uint256 parentId,uint256 nonce,uint256 deadline)`), stores mode 1, postIndex 0. `postProven` (anyone): reverts `ProvenPostingDisabled` while `postVerifier` is unset; otherwise runs the §3c checks in order: root, entityExt = `keccak256(abi.encode(entityHash)) % p`, the security-critical content binding `keccak256(abi.encode(entityHash, parentId, content)) % p`, content/parent, `pub[5] < 32`, per-entity nullifier, proof. Both write through one `_store` (1..2000 bytes, parent in the same entity). `setRelayer`/`setPostVerifier`/`setMembership`/`setRootMaxAge` are owner-only and emit events. Reads match `MoralityComments` (`getComment`, `getEntityComments`, `getEntityCommentCount`). Also `contracts/test/AnonComments.t.sol` (42 tests behind an ERC1967Proxy: every contract-level item in §2f and the §3c checks with a mock verifier and registry) and `contracts/script/DeployAnonComments.s.sol` (implementation + proxy, owner/relayer from env; not run).
+**gap** — `MembershipRegistry` keeps `knownRoot` but no time per root, so `ROOT_MAX_AGE` can't be checked against it directly. AnonComments stamps a root the first time it sees it as the registry's current root (permissionless `syncRoot()`, or any `postProven` against it). The current root is always accepted. An older root is accepted for `rootMaxAge` after its stamp. A root that was replaced before anyone stamped it is rejected. The operator should call `syncRoot()` after each `setRoot`. The registry is unchanged; a per-root timestamp there would remove this.
+**why** — Phase 1 of the privacy spec: anonymous comments with no wallet onchain. Phase 2's entry point ships now so the web relay and circuit can target a fixed ABI.
+**where** — branch `feat/anon-comments-contract` off `dev`. `contracts/` only. Nothing deployed.
+**rollback** — `git revert` the commit. No deployment, env or data changes.
+
+---
+
 
 ## ▲ node 114 · CI: type-check, test and lint every PR into dev/main; forge build + test when contracts change
 

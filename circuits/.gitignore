@@ -1,0 +1,16 @@
+# Circuit build outputs and ceremony files are never committed.
+# Large, reproducible from source, and a committed zkey/ptau could be
+# mistaken for the real ceremony output.
+node_modules/
+build/
+*.r1cs
+*.sym
+*.wasm
+*.wtns
+*.zkey
+*.ptau
+*_js/
+*_cpp/
+verification_key.json
+proof.json
+public.json
