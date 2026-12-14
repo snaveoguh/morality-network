@@ -13,6 +13,9 @@ export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   // `next build` also loads this file; only warm a running server.
   if (process.env.NEXT_PHASE === "phase-production-build") return;
+
+  await startAnonRelayTick();
+
   if (process.env.WARM_CACHES === "false") return;
 
   const { fetchAllFeeds } = await import("./lib/rss");
@@ -28,4 +31,28 @@ export async function register() {
 
   warm();
   setInterval(warm, WARM_INTERVAL_MS).unref();
+}
+
+// Anonymous comments relayer (docs/PRIVACY_SPEC.md §6): submit the queued
+// batch every RELAYER_BATCH_INTERVAL_MS (default 30 s). Off unless
+// NEXT_PUBLIC_ANON_COMMENTS_ADDRESS, RELAYER_PRIVATE_KEY and DATABASE_URL are
+// all set. Runs in the web process because the relayer key lives only on the
+// web service; a Postgres advisory lock keeps replicas from double-sending.
+// GET /api/cron/anon-relay runs the same batch by hand.
+async function startAnonRelayTick() {
+  const { anonCommentsAddress, getRelayerConfig, getRelayerPrivateKey } = await import("./lib/anon/config");
+  if (!anonCommentsAddress || !getRelayerPrivateKey() || !process.env.DATABASE_URL) return;
+
+  const { runRelayBatch } = await import("./lib/anon/relay-submitter");
+  let running = false;
+  const tick = () => {
+    if (running) return;
+    running = true;
+    runRelayBatch()
+      .catch((error) => console.error(`[relay] tick failed: ${error instanceof Error ? error.name : typeof error}`))
+      .finally(() => {
+        running = false;
+      });
+  };
+  setInterval(tick, getRelayerConfig().batchIntervalMs).unref();
 }

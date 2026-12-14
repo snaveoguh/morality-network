@@ -9,6 +9,22 @@ Each node carries: **when · what · why · where · rollback**.
 
 ---
 
+## ▲ node 115 · anonymous comments, web side (Phase 1): seed, handles, PoW, relay route, queue, batch submitter, thread UI
+
+**when** — 2026-12-14
+**what** — the web half of `docs/PRIVACY_SPEC.md` Phase 1, all OFF unless `NEXT_PUBLIC_ANON_COMMENTS_ADDRESS` is set (no switch, no reads, no routes, no tick without it).
+- `web/src/lib/anon-comments-abi.ts`: the `AnonComments` ABI (`postSigned`, reads, `usedNonce`, `AnonCommentCreated`), coded against the interface on `feat/anon-comments-contract`.
+- `web/src/lib/anon/`: `config.ts` (every §6 env var with its default), `typed-data.ts` (§2a `AnonIdentity` and the `AnonPost` EIP-712 type; hand-built digest pinned to viem's `hashTypedData` in a test), `handle.ts` (§2b thread key, word handle + colour), `pow.ts` + `pow.worker.ts` + `pow-client.ts` (§2h sync sha256 from `@noble/hashes/sha2`, mined in a Web Worker on submit; one `verifyPow` for client and server), `validate.ts` (1..2000 bytes, deadline ≥ now + 2 ticks, PoW, signer == handle), `rate-limit.ts` (limit/budget maths), `ip-hash.ts`, `relay-store.ts` (Postgres), `relay-submitter.ts` (batch tick), `seed.ts` (sign twice → PRF passkey → random seed + forced backup file), `store.ts` (IndexedDB: seed, switch, pending payloads, visited threads), `compose.ts`, `merge.ts`.
+- Routes: `POST /api/relay/comment` (no session/cookies, no request logging, 202 queued / 429 plain message), `GET /api/relay/pow` (current bits = base + floor(4 × spent/cap) + slow mode), `GET /api/cron/anon-relay` (CRON_SECRET, one batch by hand).
+- Tick: `web/src/instrumentation.ts` runs `runRelayBatch` every `RELAYER_BATCH_INTERVAL_MS` (30 s) in the web process, only when the address, `RELAYER_PRIVATE_KEY` and `DATABASE_URL` are all set. A Postgres advisory lock stops replicas double-sending. Random order, `eth_call` simulate, reserve gas × maxFee (+ L1 fee) against the daily cap before sending, reconcile to the receipt, delete on landing, drop on a used nonce.
+- `web/migrations/019_anon_relay.sql`: `pooter.relay_queue` (payload only, no IP, no accept time), `relay_daily_spend`, `relay_rate_counters`, `relay_slow_mode`. **Not run anywhere.**
+- UI: "Post anonymously" switch in `CommentThread.tsx`; new parts in `web/src/components/entity/anon/` (explainer + seed flow, form with PoW progress, posting state that resends the stored body verbatim and re-signs only after the deadline, on confirm; anon posts with handle, dot, "unverified handle", "you", no tip/vote). Wallet and anon comments merged in time order.
+- Also fixes a pre-existing lint error in `CommentThread.tsx` (`LinkifyText` mutated a module-level regex during render), because CI lints changed files.
+- Tests: `web/src/lib/anon/__tests__/anon.test.ts` (29: handles, typed-data vs viem, PoW, validation, rate-limit maths, merge).
+**why** — Phase 1 of the privacy spec: take the wallet off the record of who said what. The contract is being built in parallel; this side ships dark until it's deployed.
+**where** — branch `feat/anon-comments-web` off `dev`; touches only `web/` and this file. Out of scope: Phase 2 proofs, the /account "Your anonymous posts" panel (TODO at §2g in `useAnon.ts`; visited threads are already recorded locally), moderation UI (`/api/anon/hidden`, report link).
+**rollback** — `git revert` the merge. Nothing is live until `NEXT_PUBLIC_ANON_COMMENTS_ADDRESS` is set; unsetting it turns everything off again. If migration 019 was applied, `DROP TABLE pooter.relay_queue, pooter.relay_daily_spend, pooter.relay_rate_counters, pooter.relay_slow_mode;`.
+
 ## ▲ node 114 · CI: type-check, test and lint every PR into dev/main; forge build + test when contracts change
 
 **when** — 2026-12-12
