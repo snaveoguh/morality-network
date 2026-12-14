@@ -9,6 +9,16 @@ Each node carries: **when · what · why · where · rollback**.
 
 ---
 
+## ▲ node 115 · Ask works with the indexer down: AI spend meter moves to the web Postgres; private Ask (Tier A) behind a flag
+
+**when** — 2026-12-14
+**what** — The AI spend meter (the source for every `AI_BUDGET_*` cap) now reads and writes `pooter.ai_spend_events` in the web app's own Postgres (new migration `web/migrations/020_ai_spend_meter.sql`, code in `web/src/lib/server/ai-meter.ts`, wired in `ai-telemetry.ts` `fetchAIUsageSummary` / `recordAIUsage`). A service without `DATABASE_URL` still uses the indexer meter, and the indexer still gets a best-effort copy of every row. When the meter can't be read, the last good reading plus this instance's own calls since then are used for up to `AI_BUDGET_METER_MAX_STALE_MS` (default 5 min, max 30). After that, or when there has been no good reading since boot, paid providers fail closed exactly as before. Caps, `AI_BUDGET_FAIL_OPEN` and `AI_DISABLED_PROVIDERS` are unchanged.
+New `POST /api/ask/private` (privacy spec §5 Tier A), off unless `PRIVATE_ASK_ENABLED=true` (404 otherwise). It gives the same answers as the Ask box but stores and logs no question text: the route logs one `{ts,status,provider,latencyMs}` line, `ai-provider.ts` writes no log lines inside a private call (`server/ai-private.ts`), and the meter row carries no error text. Nothing from the visitor's request is forwarded. Limits are per IP via a daily-salted hash (`lib/private-ask.ts`, `pooter.private_ask_counters`; env `PRIVATE_ASK_DAILY_PER_IP`=20, `PRIVATE_ASK_DAILY_CAP`=1000, `PRIVATE_ASK_IP_SALT`). Not MO-gated. Spend goes on the same meter. Tier B (browser-direct Venice key) is not built.
+**why** — From 2026-11-10 `pooter-indexer` had no deployment, so every meter read returned `Indexer 404: Application not found` (`ai-telemetry.ts:102` via `indexer-backend.ts:59`). `ai-provider.ts:407-430` turned that into "budget meter unavailable" for anthropic and openai, both capped. The free routes were failing too: the hub got Groq 429s and Venice was overloaded (429). So `/api/brief/chat` returned 502 on every question. Prod log 2026-12-14 17:38Z: `anthropic skipped: budget meter unavailable` … `[brief-chat] failed: Error: openai skipped: budget meter unavailable`. Postgres was online the whole time.
+**where** — branch `fix/ask-meter` off `dev`, PR into `dev`. Tests: `web/src/lib/__tests__/ai-meter.test.ts`, `ask-private-route.test.ts`.
+**ops** — run migration 020 (`node web/scripts/migrate.js`) on the prod DB **before** this deploys. Without the table, every meter read fails and paid AI stays fail-closed (safe, but Ask stays down). With Postgres down too: up to 5 min on the last reading plus local spend, then fail closed.
+**rollback** — `git revert` the merge. `pooter.ai_spend_events` / `pooter.private_ask_counters` can stay (unused) or be dropped. No env changes are needed to roll back.
+
 ## ▲ node 114 · CI: type-check, test and lint every PR into dev/main; forge build + test when contracts change
 
 **when** — 2026-12-12

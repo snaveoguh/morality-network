@@ -18,6 +18,7 @@ import {
   estimateAIInvocationCostMicrousd,
   hasBudgetConfigured,
 } from "./ai-budget";
+import { privateAICall } from "./server/ai-private";
 
 export interface AITextRequest {
   task: AIModelTask;
@@ -45,6 +46,16 @@ interface AIUsageMetrics {
 interface AIProviderResult extends AITextResult {
   usage: AIUsageMetrics;
   meta?: Record<string, unknown>;
+}
+
+/* Inside a private call (server/ai-private.ts) this module writes no log
+ * lines: a provider's error body could quote the prompt. */
+function aiWarn(...args: unknown[]): void {
+  if (!privateAICall()) console.warn(...args);
+}
+
+function aiLog(...args: unknown[]): void {
+  if (!privateAICall()) console.log(...args);
 }
 
 function readEnv(name: string): string | null {
@@ -258,10 +269,18 @@ async function generateOpenAICompatibleText(
 }
 
 function recordAIUsageSafely(input: Parameters<typeof recordAIUsage>[0]): void {
+  // A private call still counts against the meter, but its row carries no
+  // error text or request metadata, and the caller learns the provider.
+  const privateCall = privateAICall();
+  if (privateCall) {
+    privateCall.provider = input.provider;
+    privateCall.status = input.status;
+    input = { ...input, error: null, meta: undefined };
+  }
   const persist = () => {
     recordAIUsage(input).catch((error) => {
       const message = error instanceof Error ? error.message : String(error);
-      console.warn(`[ai-provider] failed to persist AI usage: ${message}`);
+      aiWarn(`[ai-provider] failed to persist AI usage: ${message}`);
     });
   };
   // Next's after() defers the write past the response, but it throws
@@ -301,7 +320,7 @@ async function tryAgentHub(request: AITextRequest): Promise<AITextResult | null>
 
     if (!response.ok) {
       const body = await response.text().catch(() => "");
-      console.warn(`[ai-provider] hub ${response.status}: ${body.slice(0, 200)}`);
+      aiWarn(`[ai-provider] hub ${response.status}: ${body.slice(0, 200)}`);
       return null;
     }
 
@@ -318,11 +337,11 @@ async function tryAgentHub(request: AITextRequest): Promise<AITextResult | null>
     if (!text) {
       // Reasoning models can spend the whole maxTokens thinking and return
       // nothing; say so instead of falling through silently.
-      console.warn(`[ai-provider] hub returned no text for ${request.task} (${payload.provider}/${payload.model}, maxTokens ${request.maxTokens})`);
+      aiWarn(`[ai-provider] hub returned no text for ${request.task} (${payload.provider}/${payload.model}, maxTokens ${request.maxTokens})`);
       return null;
     }
 
-    console.log(`[ai-provider] hub success for ${request.task} (${payload.provider}/${payload.model})`);
+    aiLog(`[ai-provider] hub success for ${request.task} (${payload.provider}/${payload.model})`);
     // Stamp the provider the hub actually used so the inference meter prices
     // it (AI_PRICE_ANTHROPIC_* etc.). Everything was recorded as "ollama"
     // (priced at $0), which made hub-routed Claude calls free on /markets.
@@ -332,13 +351,18 @@ async function tryAgentHub(request: AITextRequest): Promise<AITextResult | null>
     const provider = (KNOWN as ReadonlyArray<string>).includes(hubProvider)
       ? (hubProvider as AIProviderId)
       : ("ollama" as AIProviderId);
+    const privateCall = privateAICall();
+    if (privateCall) {
+      privateCall.provider = `hub:${hubProvider || "unknown"}`;
+      privateCall.status = "success";
+    }
     return {
       provider,
       model: payload.model ?? "hub",
       text,
     };
   } catch (err) {
-    console.warn(`[ai-provider] hub failed: ${err instanceof Error ? err.message : err}`);
+    aiWarn(`[ai-provider] hub failed: ${err instanceof Error ? err.message : err}`);
     return null;
   }
 }
@@ -362,7 +386,7 @@ function noteProviderFailure(provider: AIProviderId): void {
   h.consecutiveFailures += 1;
   if (h.consecutiveFailures >= PROVIDER_COOLDOWN_AFTER) {
     h.coolingUntil = Date.now() + PROVIDER_COOLDOWN_MS;
-    console.warn(`[ai-provider] ${provider} failed ${h.consecutiveFailures}x in a row — cooling down ${Math.round(PROVIDER_COOLDOWN_MS / 60000)}m`);
+    aiWarn(`[ai-provider] ${provider} failed ${h.consecutiveFailures}x in a row — cooling down ${Math.round(PROVIDER_COOLDOWN_MS / 60000)}m`);
   }
   providerHealth.set(provider, h);
 }
@@ -401,11 +425,11 @@ export async function generateTextForTask(request: AITextRequest): Promise<AITex
     const coolingMs = providerCoolingDown(provider);
     if (coolingMs > 0) {
       lastError = lastError ?? new Error(`${provider} cooling down after repeated failures`);
-      console.warn(`[ai-provider] ${provider} skipped for ${request.task}: cooling down ${Math.round(coolingMs / 1000)}s`);
+      aiWarn(`[ai-provider] ${provider} skipped for ${request.task}: cooling down ${Math.round(coolingMs / 1000)}s`);
       continue;
     }
     const budgetState = await getAIProviderBudgetState(provider, request.task).catch((error) => {
-      console.warn(
+      aiWarn(
         `[ai-provider] budget check failed for ${provider}/${request.task}: ${
           error instanceof Error ? error.message : String(error)
         }`,
@@ -425,7 +449,7 @@ export async function generateTextForTask(request: AITextRequest): Promise<AITex
       !budgetFailsOpen()
     ) {
       lastError = new Error(`${provider} skipped: budget meter unavailable (set AI_BUDGET_FAIL_OPEN=true to override)`);
-      console.warn(`[ai-provider] ${lastError.message}`);
+      aiWarn(`[ai-provider] ${lastError.message}`);
       continue;
     }
 
@@ -454,7 +478,7 @@ export async function generateTextForTask(request: AITextRequest): Promise<AITex
         },
       });
       lastError = new Error(reason);
-      console.warn(`[ai-provider] ${provider} skipped for ${request.task}: ${reason}`);
+      aiWarn(`[ai-provider] ${provider} skipped for ${request.task}: ${reason}`);
       continue;
     }
 
@@ -521,7 +545,7 @@ export async function generateTextForTask(request: AITextRequest): Promise<AITex
           userChars: request.user.length,
         },
       });
-      console.warn(`[ai-provider] ${provider} failed for ${request.task}: ${lastError.message}`);
+      aiWarn(`[ai-provider] ${provider} failed for ${request.task}: ${lastError.message}`);
     }
   }
 
