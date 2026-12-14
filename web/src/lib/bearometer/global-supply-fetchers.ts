@@ -53,9 +53,18 @@ export function backoffDelayMs(attempt: number, baseMs = 500, capMs = 8000, rand
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+/** After an HTTP 429 from a host, no request goes to it until this time. */
+const hostCooldownUntil = new Map<string, number>();
+const DEFAULT_COOLDOWN_MS = 60_000;
+
 async function fetchText(url: string, attempts = 1): Promise<string> {
+  const host = new URL(url).host;
   let lastError: unknown;
   for (let i = 0; i < attempts; i += 1) {
+    const until = hostCooldownUntil.get(host) ?? 0;
+    if (Date.now() < until) {
+      throw new FetchError(`${host}: rate-limited until ${new Date(until).toISOString()}`, 429);
+    }
     if (i > 0) await sleep(backoffDelayMs(i - 1));
     try {
       const res = await fetch(url, {
@@ -71,8 +80,11 @@ async function fetchText(url: string, attempts = 1): Promise<string> {
       return await res.text();
     } catch (error) {
       lastError = error;
-      // Rate-limited: retrying straight away only spends more of the quota.
-      if (error instanceof FetchError && error.status === 429) break;
+      // Rate-limited: stop, and leave the host alone for the time it asked.
+      if (error instanceof FetchError && error.status === 429) {
+        hostCooldownUntil.set(host, Date.now() + (error.retryAfterMs ?? DEFAULT_COOLDOWN_MS));
+        break;
+      }
     }
   }
   throw lastError;
@@ -115,7 +127,7 @@ const PORTWATCH_QUERY =
   "https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query";
 export const PORTWATCH_WINDOW_DAYS = 14;
 const PORTWATCH_ATTEMPTS = 4;
-const PORTWATCH_DEFAULT_COOLDOWN_MS = 60_000;
+const PORTWATCH_DEFAULT_COOLDOWN_MS = DEFAULT_COOLDOWN_MS;
 
 interface ArcgisStats {
   error?: { code?: number; message?: string; details?: string[] } | unknown;
@@ -277,7 +289,8 @@ export async function fetchOecdBusinessConfidence(area: string): Promise<SeriesP
   const url =
     `https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES@DF_CLI,/${area}.M.BCICP......` +
     `?startPeriod=${start.toISOString().slice(0, 7)}&dimensionAtObservation=AllDimensions&format=csvfile`;
-  return parseOecdCsv(await fetchText(url, 3)).get(area) ?? [];
+  // Two attempts, not three: eight areas × three tries trips OECD's rate limit.
+  return parseOecdCsv(await fetchText(url, 2)).get(area) ?? [];
 }
 
 export function parseOecdCsv(csv: string): Map<string, SeriesPoint[]> {

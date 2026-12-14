@@ -156,3 +156,19 @@ describe("fetchAllSeries fallback", () => {
     expect(r.status[defs[0].id].error).toMatch(/no data/);
   });
 });
+
+describe("host cool-down after HTTP 429", () => {
+  it("makes no further request to a host that answered 429 until its Retry-After has passed", async () => {
+    const { fetchOecdBusinessConfidence } = await import("../bearometer/global-supply-fetchers");
+    const fetchMock = vi.fn(async () => new Response("slow down", { status: 429, headers: { "retry-after": "120" } }));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      await expect(fetchOecdBusinessConfidence("USA")).rejects.toThrow(/HTTP 429/);
+      expect(fetchMock).toHaveBeenCalledTimes(1); // no retry on 429
+      await expect(fetchOecdBusinessConfidence("DEU")).rejects.toThrow(/rate-limited until/);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
