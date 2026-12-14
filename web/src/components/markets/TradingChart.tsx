@@ -497,7 +497,11 @@ export default function TradingChart({
           <span>ema {indicators.indicators.ema.trendAlignment}</span>
           <span>bb {indicators.indicators.bollinger.percentB.toFixed(2)}</span>
           {cloudLabel && <span>cloud {cloudLabel}</span>}
-          <span className="ml-auto">{indicators.reasons.length} signals</span>
+          {indicators.votes && (
+            <span className="ml-auto" title="Indicators counted in the for / against / neutral tally above">
+              {indicators.votes.total} indicators
+            </span>
+          )}
         </div>
       )}
     </div>
