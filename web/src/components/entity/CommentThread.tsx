@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   useAccount,
   useReadContract,
@@ -19,6 +19,18 @@ import {
   stripArgumentPrefix,
   parseLegacyEvidenceLines,
 } from "@/lib/comment-arguments";
+import { isAnonCommentsEnabled } from "@/lib/anon/config";
+import { mergeByTime } from "@/lib/anon/merge";
+import { AnonContext, type AnonContextValue } from "./anon/AnonContext";
+import { AnonCommentItem, AnonToggle, buildAnonTree } from "./anon/AnonCommentItem";
+import { AnonComposer } from "./anon/AnonComposer";
+import {
+  useAnonComments,
+  useAnonIdentity,
+  useAnonPending,
+  useWalletCommentTimes,
+  type AnonCommentView,
+} from "./anon/useAnon";
 
 interface CommentThreadProps {
   entityHash: `0x${string}`;
@@ -78,7 +90,41 @@ export function CommentThread({ entityHash, compact = false, onRefetchReady }: C
     onRefetchReady?.(handleRefetch);
   }, [onRefetchReady]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Anonymous comments (docs/PRIVACY_SPEC.md §2g). Everything below is inert
+  // unless NEXT_PUBLIC_ANON_COMMENTS_ADDRESS is set.
+  const anonEnabled = isAnonCommentsEnabled();
+  const identity = useAnonIdentity(entityHash, anonEnabled);
+  const anon = useAnonComments(entityHash, anonEnabled);
+  const anonPending = useAnonPending(entityHash, anonEnabled && !!identity.seed, anon.refetch);
+  const anonComments = anonEnabled ? anon.comments : [];
+  const walletTimes = useWalletCommentTimes(commentIds || [], anonComments.length > 0);
+  const anonActive = anonEnabled && identity.loaded && identity.optIn;
+  const anonContext = useMemo<AnonContextValue>(
+    () => ({
+      entityHash,
+      seed: identity.seed,
+      setSeed: identity.setSeed,
+      myHandle: identity.myHandle,
+      pending: anonPending.pending,
+      reloadPending: anonPending.reload,
+      setBatchInterval: anonPending.setBatchInterval,
+      refetch: anon.refetch,
+    }),
+    [
+      entityHash,
+      identity.seed,
+      identity.setSeed,
+      identity.myHandle,
+      anonPending.pending,
+      anonPending.reload,
+      anonPending.setBatchInterval,
+      anon.refetch,
+    ],
+  );
+  const isEmpty = (!commentIds || commentIds.length === 0) && anonComments.length === 0;
+
   return (
+    <AnonContext.Provider value={anonContext}>
     <div className={compact ? "space-y-3" : "space-y-4"}>
       {/* Header with view toggle */}
       {!compact && (
@@ -119,13 +165,25 @@ export function CommentThread({ entityHash, compact = false, onRefetchReady }: C
         </div>
       )}
 
-      {/* Comment form -- now structured */}
-      <StructuredCommentForm
-        entityHash={entityHash}
-        onSuccess={handleRefetch}
-        compact={compact}
-        supportsStructuredComments={supportsStructuredComments}
-      />
+      {anonEnabled && identity.loaded && (
+        <AnonToggle on={identity.optIn} onChange={identity.setOptIn} />
+      )}
+
+      {/* Comment form -- structured, or anonymous when the switch is on */}
+      {anonActive ? (
+        <AnonComposer
+          compact={compact}
+          onCancel={() => identity.setOptIn(false)}
+          onPosted={anon.refetch}
+        />
+      ) : (
+        <StructuredCommentForm
+          entityHash={entityHash}
+          onSuccess={handleRefetch}
+          compact={compact}
+          supportsStructuredComments={supportsStructuredComments}
+        />
+      )}
 
       {/* Comment list */}
       <div className={compact ? "space-y-2" : "space-y-3"}>
@@ -135,6 +193,9 @@ export function CommentThread({ entityHash, compact = false, onRefetchReady }: C
             entityHash={entityHash}
             onRefetch={handleRefetch}
             supportsStructuredComments={supportsStructuredComments}
+            anonComments={anonComments}
+            walletTimes={walletTimes}
+            canReplyAnon={anonActive}
           />
         ) : (
           <FlatView
@@ -143,17 +204,27 @@ export function CommentThread({ entityHash, compact = false, onRefetchReady }: C
             onRefetch={handleRefetch}
             compact={compact}
             supportsStructuredComments={supportsStructuredComments}
+            anonComments={anonComments}
+            walletTimes={walletTimes}
+            canReplyAnon={anonActive}
           />
         )}
 
-        {(!commentIds || commentIds.length === 0) && (
+        {isEmpty && (
           <p className="py-6 text-center font-body-serif text-sm italic text-[var(--ink-faint)]">
             No comments yet. Be the first to share your take.
           </p>
         )}
       </div>
     </div>
+    </AnonContext.Provider>
   );
+}
+
+interface AnonViewProps {
+  anonComments: AnonCommentView[];
+  walletTimes: Map<string, number>;
+  canReplyAnon: boolean;
 }
 
 // --- Threaded View -----------------------------------------------------------
@@ -163,12 +234,15 @@ function ThreadedView({
   entityHash,
   onRefetch,
   supportsStructuredComments,
+  anonComments,
+  walletTimes,
+  canReplyAnon,
 }: {
   commentIds: readonly bigint[];
   entityHash: `0x${string}`;
   onRefetch: () => void;
   supportsStructuredComments: boolean;
-}) {
+} & AnonViewProps) {
   // We need to read parentId for each comment to build the tree
   // For now, render all as ThreadedComment and let them self-organize
   // Build a child map by reading each comment's parentId
@@ -178,6 +252,9 @@ function ThreadedView({
       entityHash={entityHash}
       onRefetch={onRefetch}
       supportsStructuredComments={supportsStructuredComments}
+      anonComments={anonComments}
+      walletTimes={walletTimes}
+      canReplyAnon={canReplyAnon}
     />
   );
 }
@@ -187,12 +264,15 @@ function ThreadedViewInner({
   entityHash,
   onRefetch,
   supportsStructuredComments,
+  anonComments,
+  walletTimes,
+  canReplyAnon,
 }: {
   commentIds: readonly bigint[];
   entityHash: `0x${string}`;
   onRefetch: () => void;
   supportsStructuredComments: boolean;
-}) {
+} & AnonViewProps) {
   // Track parent IDs for each comment to build the thread tree.
   // Use a ref + state pair to avoid the infinite re-render loop:
   // - ref holds the actual data (mutated without triggering renders)
@@ -231,6 +311,8 @@ function ThreadedViewInner({
     }
   }
 
+  const anonTree = buildAnonTree(anonComments);
+
   return (
     <>
       {/* Hidden readers to fetch parent IDs */}
@@ -242,17 +324,29 @@ function ThreadedViewInner({
         />
       ))}
 
-      {/* Render root comments */}
-      {rootIds.map((id) => (
-        <ThreadedComment
-          key={id.toString()}
-          commentId={id}
-          entityHash={entityHash}
-          childMap={childMap}
-          onRefetch={onRefetch}
-          supportsStructuredComments={supportsStructuredComments}
-        />
-      ))}
+      {/* Render root comments: wallet and anon roots merged in time order */}
+      {mergeByTime(
+        rootIds.map((id) => ({ item: id, time: walletTimes.get(id.toString()) })),
+        anonTree.roots.map((c) => ({ item: c, time: c.timestamp })),
+      ).map((entry) =>
+        entry.kind === "wallet" ? (
+          <ThreadedComment
+            key={entry.item.toString()}
+            commentId={entry.item}
+            entityHash={entityHash}
+            childMap={childMap}
+            onRefetch={onRefetch}
+            supportsStructuredComments={supportsStructuredComments}
+          />
+        ) : (
+          <AnonCommentItem
+            key={`anon-${entry.item.id.toString()}`}
+            comment={entry.item}
+            childMap={anonTree.childMap}
+            canReply={canReplyAnon}
+          />
+        ),
+      )}
     </>
   );
 }
@@ -299,27 +393,42 @@ function FlatView({
   onRefetch,
   compact,
   supportsStructuredComments,
+  anonComments,
+  walletTimes,
+  canReplyAnon,
 }: {
   commentIds: readonly bigint[];
   entityHash: `0x${string}`;
   onRefetch: () => void;
   compact: boolean;
   supportsStructuredComments: boolean;
-}) {
+} & AnonViewProps) {
   const [replyTo, setReplyTo] = useState<bigint | null>(null);
 
   return (
     <>
-      {commentIds.map((commentId) => (
-        <FlatCommentItem
-          key={commentId.toString()}
-          commentId={commentId}
-          entityHash={entityHash}
-          onReply={() => setReplyTo(commentId)}
-          compact={compact}
-          supportsStructuredComments={supportsStructuredComments}
-        />
-      ))}
+      {mergeByTime(
+        commentIds.map((id) => ({ item: id, time: walletTimes.get(id.toString()) })),
+        anonComments.map((c) => ({ item: c, time: c.timestamp })),
+      ).map((entry) =>
+        entry.kind === "wallet" ? (
+          <FlatCommentItem
+            key={entry.item.toString()}
+            commentId={entry.item}
+            entityHash={entityHash}
+            onReply={() => setReplyTo(entry.item)}
+            compact={compact}
+            supportsStructuredComments={supportsStructuredComments}
+          />
+        ) : (
+          <AnonCommentItem
+            key={`anon-${entry.item.id.toString()}`}
+            comment={entry.item}
+            compact={compact}
+            canReply={canReplyAnon}
+          />
+        ),
+      )}
 
       {replyTo && (
         <div className="mt-2 rounded-xl bg-[var(--paper-tint)] p-3">
@@ -517,8 +626,10 @@ function LinkifyText({ text }: { text: string }) {
   let lastIndex = 0;
   let match: RegExpExecArray | null;
 
-  URL_RE.lastIndex = 0;
-  while ((match = URL_RE.exec(text)) !== null) {
+  // A fresh regex per call: the module-level one is shared, and resetting its
+  // lastIndex here mutates a module value during render.
+  const urlRe = new RegExp(URL_RE.source, "g");
+  while ((match = urlRe.exec(text)) !== null) {
     if (match.index > lastIndex) {
       parts.push(text.slice(lastIndex, match.index));
     }
