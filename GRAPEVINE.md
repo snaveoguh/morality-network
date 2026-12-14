@@ -9,6 +9,15 @@ Each node carries: **when · what · why · where · rollback**.
 
 ---
 
+## ▲ node 116 · post.circom: anonymous member post circuit, Merkle template moved to circuits/lib, both circuits compiled
+
+**when** — 2026-12-14
+**what** — new `circuits/post/post.circom`, `Post(20, 5)` per `docs/PRIVACY_SPEC.md` §3b: commitment + Merkle inclusion, `pseudonym = Poseidon(1, idNullifier, entityExt)`, `postNullifier = Poseidon(2, idNullifier, entityExt, postIndex)`, `Num2Bits(5)` on `postIndex`, `contentHash` squaring marked SECURITY-CRITICAL. Public order `[root, pseudonym, postNullifier, entityExt, contentHash, postIndex]` = `AnonComments.postProven pub[0..5]`. `MerkleInclusion` moved unchanged from `vote.circom` to `circuits/lib/merkle.circom`; `vote.r1cs` byte-identical before/after (sha256 `c6457608…`). First real constraint counts: post 12,265 (5,733 non-linear), vote 11,441 (5,410), default `--O1`, 2^14 ptau; `--O2` would give 5,658 / 5,343. Witness + Groth16 tests in `circuits/post/test/` (17 pass): range check incl. p-1/p-32, wrong pseudonym/nullifier/root/member, tamper `pub[4]`/`pub[5]` fails. `build.sh` documents the ceremony (published ptau blake2b check, 3 contributions, beacon, `zkey verify`, export `PostVerifier.sol`); nothing generated is committed (`circuits/.gitignore`).
+**finding** — with the squaring removed, a tampered `pub[4]` still fails under snarkjs: `groth16 setup` adds one constraint per public input. The squaring is kept as defence in depth; spec §3b now says so. Also: both published URLs for `powersOfTau28_hez_final_14.ptau` return 403/404 today.
+**why** — Phase 2 needs a circuit before `PostVerifier` and the `AnonComments` proven path can be deployed; spec §3b asked for measured constraint numbers and the vote r1cs check.
+**where** — `circuits/lib/merkle.circom`, `circuits/vote/vote.circom` (include only), `circuits/post/*`, `circuits/.gitignore`, `docs/PRIVACY_SPEC.md` §3b; branch `feat/post-circuit` off `dev`. Nothing deployed, no zkey or verifier generated.
+**rollback** — `git revert` the commit. Circuits and docs only.
+
 ## ▲ node 114 · CI: type-check, test and lint every PR into dev/main; forge build + test when contracts change
 
 **when** — 2026-12-12
