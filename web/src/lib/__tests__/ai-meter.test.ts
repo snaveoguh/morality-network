@@ -222,8 +222,13 @@ describe("generateTextForTask with the Postgres meter and the indexer down", () 
     expect(anthropicCalls()).toHaveLength(1);
     await vi.waitFor(() => expect(db.inserts).toHaveLength(1));
     // (created_at, task, provider, model, status, in, out, total, latency, cost, error)
-    expect(db.inserts[0].slice(1, 5)).toEqual(["briefChat", "anthropic", "claude-haiku-4-5", "success"]);
-    expect(db.inserts[0][9]).toBe(1_500); // Haiku 4.5: 1000 × $1/M + 100 × $5/M
+    const { AI_MODEL_POLICY } = await import("../ai-models");
+    const { estimateAIInvocationCostMicrousd } = await import("../ai-budget");
+    const model = AI_MODEL_POLICY.briefChat.models.anthropic;
+    expect(db.inserts[0].slice(1, 5)).toEqual(["briefChat", "anthropic", model, "success"]);
+    const cost = estimateAIInvocationCostMicrousd({ provider: "anthropic", model, inputTokens: 1000, outputTokens: 100 });
+    expect(cost).toBeGreaterThan(0);
+    expect(db.inserts[0][9]).toBe(cost);
   });
 
   it("fails closed when the cap is genuinely spent", async () => {

@@ -153,7 +153,8 @@ describe("POST /api/ask/private", () => {
       expect(state.queries.some((q) => q.text.includes("INSERT INTO pooter.ai_spend_events"))).toBe(true),
     );
     const meterRow = state.queries.find((q) => q.text.includes("INSERT INTO pooter.ai_spend_events"))!;
-    expect(meterRow.values.slice(1, 5)).toEqual(["briefChat", "anthropic", "claude-haiku-4-5", "success"]);
+    const { AI_MODEL_POLICY } = await import("../ai-models");
+    expect(meterRow.values.slice(1, 5)).toEqual(["briefChat", "anthropic", AI_MODEL_POLICY.briefChat.models.anthropic, "success"]);
     expect(meterRow.values[10]).toBeNull(); // no error text
 
     // …but the question is nowhere: not in the DB, the logs, or the indexer copy.
