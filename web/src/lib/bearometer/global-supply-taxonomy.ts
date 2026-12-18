@@ -32,16 +32,27 @@ export interface Region {
   label: string;
   /** What the region section covers, for the panel. */
   covers: string;
+  /** A caveat a reader needs before comparing this region with another. */
+  note?: string;
 }
 
 export const REGIONS: Region[] = [
   { id: "global", label: "Global shipping and food", covers: "dry-bulk and tanker freight, world food prices, port strikes" },
-  { id: "middle-east", label: "Middle East and Red Sea", covers: "Hormuz, Bab el-Mandeb, Suez, crude oil, OPEC+" },
+  {
+    id: "middle-east",
+    label: "Middle East and Red Sea", covers: "Hormuz, Bab el-Mandeb, Suez, crude oil, OPEC+",
+    note: "One event, Red Sea shipping, moves this region and Africa in opposite directions: when ships avoid the Red Sea, Suez and Bab el-Mandeb transits fall (strain here) while Cape of Good Hope traffic rises (strain in Africa). A reopening eases both. Read the two together.",
+  },
   { id: "europe", label: "Europe", covers: "gas prices, factory confidence, chip-tool export controls" },
   { id: "americas", label: "Americas", covers: "Panama Canal, US oil reserve, US gas, factory confidence, lithium" },
   { id: "east-asia", label: "East Asia", covers: "Taiwan and Korea straits, chips, factory confidence" },
   { id: "south-southeast-asia", label: "South and Southeast Asia", covers: "Malacca Strait, India, Indonesia, Vietnam" },
-  { id: "africa", label: "Africa", covers: "Cape of Good Hope rerouting, DRC cobalt and copper" },
+  {
+    id: "africa",
+    label: "Africa",
+    covers: "Red Sea avoidance round the Cape, DRC cobalt and copper",
+    note: "One event, Red Sea shipping, moves this region and the Middle East in opposite directions: ships avoiding the Red Sea add Cape of Good Hope transits (strain here) and take them from Suez (strain there). Read the two together.",
+  },
   { id: "black-sea", label: "Black Sea", covers: "Bosporus transits, wheat, Black Sea grain and fertiliser" },
 ];
 
@@ -150,6 +161,13 @@ export interface DataIndicatorDef {
   compare: Comparison;
   /** Older readings are shown but left out of the region score. */
   maxAgeDays: number;
+  /**
+   * Plain words for the sign of the change, when "+12%" alone would mislead
+   * (e.g. more Cape transits is strain, not growth).
+   */
+  changeWords?: { up: string; down: string };
+  /** A caveat about the baseline or the reading, shown under it. */
+  note?: string;
   why: string;
   assets: AssetLink[];
 }
@@ -380,10 +398,19 @@ export const DATA_INDICATORS: DataIndicatorDef[] = [
   {
     id: "cape-transits",
     region: "africa",
-    label: "Cape of Good Hope transits",
-    measures: "Ships per day round the Cape, against a year earlier; a rise means ships are avoiding the Red Sea",
+    label: "Red Sea avoidance (Cape of Good Hope transits)",
+    measures: "Ships per day round the Cape of Good Hope, last 14 days against the same days a year earlier",
     ...portwatch("chokepoint7"),
+    // Rise = more ships avoiding the Red Sea = strain. Fall = traffic going back through Suez = easing.
     polarity: 1,
+    changeWords: {
+      up: "more ships round the Cape than a year earlier: more Red Sea avoidance (strain)",
+      down: "fewer ships round the Cape than a year earlier: traffic returning to the Red Sea (easing)",
+    },
+    note:
+      "Base effect: the year-earlier window falls in the 2025 peak-rerouting period, when Cape traffic was unusually high. " +
+      "So this can read as easing even while the Cape still carries far more than before 2024. A 3-month base is not used " +
+      "because it would sit inside the same rerouting regime and make a genuine Red Sea reopening look like strain.",
     why: "More traffic round the Cape means longer voyages and fewer ships free for other routes.",
     assets: GOODS_INFLATION,
   },

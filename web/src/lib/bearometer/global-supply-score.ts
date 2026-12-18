@@ -7,9 +7,14 @@
 //                  pressure = tanh(polarity × change / scale), −1…+1
 // News indicator:  pressure = tanh(Σ sign × sourceWeight × recencyDecay / 2),
 //                  the same formula and 72h half-life as the China layer.
-// Region:          plain mean of its fresh indicators' pressures. No weights,
-//                  so nobody has to trust a tuning choice they cannot see.
-// Labels:          |pressure| < 0.25 → STEADY; stale data → STALE (not scored).
+// Region:          plain mean of its scored DATA series only. News is shown
+//                  beside it as a separate annotation, never in the label.
+//                  A region is scored only with ≥ 3 scored readings (data or
+//                  news), at least one of them data; otherwise INSUFFICIENT.
+// Labels:          |pressure| < 0.25 → STEADY; stale data → STALE and a
+//                  part-empty PortWatch window → LOW FILL (neither scored).
+//                  The ±0.25 cut-offs are unvalidated: not calibrated
+//                  against forward returns, and series are not z-scored.
 // ============================================================================
 
 import type { SourceBias } from "../bias";
@@ -28,15 +33,31 @@ import {
 } from "./global-supply-taxonomy";
 
 export const STRAIN_THRESHOLD = 0.25;
+/** A region needs this many scored readings (data + news), at least one data. */
+export const MIN_REGION_READINGS = 3;
+/**
+ * Minimum share of a PortWatch window's 14 days that must be reported, on
+ * both sides of a year-on-year comparison, for it to be scored.
+ */
+export const MIN_WINDOW_FILL = 0.8;
 const NEWS_TANH_SCALE = 2;
 const HEADLINES_PER_INDICATOR = 3;
 
-export type GlobalLabel = "STRAINED" | "EASING" | "STEADY" | "STALE" | "NO DATA";
+export type GlobalLabel = "STRAINED" | "EASING" | "STEADY" | "STALE" | "LOW FILL" | "NO DATA" | "INSUFFICIENT";
 
 export interface SeriesPoint {
   /** ISO date (YYYY-MM-DD) or month (YYYY-MM). */
   date: string;
   value: number;
+  /** Share of the window's days that were reported (PortWatch averages); 1 = complete. */
+  fill?: number;
+}
+
+/** Fetch state for one series, from the fetchers' per-series cache. */
+export interface SeriesFetchState {
+  ok: boolean;
+  fetchedAt: string | null;
+  error: string | null;
 }
 
 export interface DataReading {
@@ -49,6 +70,13 @@ export interface DataReading {
   change: number | null;
   asOf: string | null;
   stale: boolean;
+  /** Days-reported share of [year-earlier window, latest window], for PortWatch series. */
+  fill: [number, number] | null;
+  /**
+   * Set when the latest fetch failed and the points shown are the last good
+   * ones: when they were fetched (ISO). Null when the data is current.
+   */
+  servedFromCacheAt: string | null;
 }
 
 export interface NewsHeadline {
@@ -75,10 +103,19 @@ export interface NewsReading {
 
 export interface RegionReading {
   region: Region;
+  /** From data series only; INSUFFICIENT when coverage is too thin. */
   label: GlobalLabel;
-  /** Mean of fresh indicator pressures; 0 when none scored. */
+  /** Mean of scored data-series pressures; 0 when not scored. */
   pressure: number;
+  /** Readings scored (data + news). */
   scoredCount: number;
+  /** Readings shown (data + news). */
+  totalCount: number;
+  /** Data series scored; the label is the mean of these. */
+  dataScoredCount: number;
+  /** News for the region, shown beside the label, never folded into it. */
+  newsLabel: GlobalLabel;
+  newsPressure: number;
   data: DataReading[];
   news: NewsReading[];
 }
@@ -149,6 +186,8 @@ export function scoreDataIndicator(
     change: null,
     asOf: null,
     stale: false,
+    fill: null,
+    servedFromCacheAt: null,
   };
   if (!points || points.length === 0) return empty;
 
@@ -158,15 +197,25 @@ export function scoreDataIndicator(
   const asOf = points[points.length - 1].date;
   const stale = ageDays(asOf, now) > def.maxAgeDays;
   const pressure = Math.tanh((def.polarity * result.change) / def.compare.scale);
+  // Year-on-year PortWatch windows: only compare like with like. A window
+  // with days missing on either side is shown but not scored.
+  const fills = points.map((p) => p.fill);
+  const fill: [number, number] | null =
+    def.compare.kind === "pct-vs-first" && fills[0] !== undefined && fills[fills.length - 1] !== undefined
+      ? [fills[0], fills[fills.length - 1]!]
+      : null;
+  const lowFill = fill !== null && Math.min(...fill) < MIN_WINDOW_FILL;
   return {
     def,
-    label: stale ? "STALE" : labelFor(pressure),
+    label: stale ? "STALE" : lowFill ? "LOW FILL" : labelFor(pressure),
     pressure,
     latest: result.latest,
     baseline: result.baseline,
     change: result.change,
     asOf,
     stale,
+    fill,
+    servedFromCacheAt: null,
   };
 }
 
@@ -238,28 +287,42 @@ export function scoreNewsIndicator(def: NewsIndicatorDef, items: RawGlobalNewsIt
 
 // ── Regions ───────────────────────────────────────────────────────────────
 
-function scored(reading: DataReading | NewsReading): boolean {
-  return reading.label !== "STALE" && reading.label !== "NO DATA";
+export function isScored(reading: { label: GlobalLabel }): boolean {
+  return reading.label !== "STALE" && reading.label !== "NO DATA" && reading.label !== "LOW FILL" && reading.label !== "INSUFFICIENT";
 }
 
 export function scoreRegions(
   seriesById: Record<string, SeriesPoint[] | null>,
   newsItems: RawGlobalNewsItem[],
   now: number,
+  fetchState: Record<string, SeriesFetchState> = {},
 ): RegionReading[] {
-  const data = DATA_INDICATORS.map((def) => scoreDataIndicator(def, seriesById[def.id] ?? null, now));
+  const data = DATA_INDICATORS.map((def) => {
+    const reading = scoreDataIndicator(def, seriesById[def.id] ?? null, now);
+    const state = fetchState[def.id];
+    const fallback = state && !state.ok && reading.latest !== null ? state.fetchedAt : null;
+    return { ...reading, servedFromCacheAt: fallback };
+  });
   const news = NEWS_INDICATORS.map((def) => scoreNewsIndicator(def, newsItems, now));
 
   return REGIONS.map((region) => {
     const regionData = data.filter((r) => r.def.region === region.id);
     const regionNews = news.filter((r) => r.def.region === region.id);
-    const pressures = [...regionData, ...regionNews].filter(scored).map((r) => r.pressure);
-    const pressure = pressures.length > 0 ? mean(pressures) : 0;
+    const dataPressures = regionData.filter(isScored).map((r) => r.pressure);
+    const newsScored = regionNews.filter(isScored);
+    const scoredCount = dataPressures.length + newsScored.length;
+    const enough = scoredCount >= MIN_REGION_READINGS && dataPressures.length >= 1;
+    const pressure = enough ? mean(dataPressures) : 0;
+    const newsPressure = newsScored.length > 0 ? mean(newsScored.map((r) => r.pressure)) : 0;
     return {
       region,
-      label: pressures.length > 0 ? labelFor(pressure) : "NO DATA",
+      label: enough ? labelFor(pressure) : "INSUFFICIENT",
       pressure,
-      scoredCount: pressures.length,
+      scoredCount,
+      totalCount: regionData.length + regionNews.length,
+      dataScoredCount: dataPressures.length,
+      newsLabel: newsScored.length > 0 ? labelFor(newsPressure) : "NO DATA",
+      newsPressure,
       data: regionData,
       news: regionNews,
     };

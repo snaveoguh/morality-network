@@ -38,9 +38,11 @@ export default async function SignalsPage() {
           Bearometer
         </h1>
         <p className="mt-1 text-sm leading-normal text-[var(--ink-light)]">
-          Directional market signals aggregated from AI-generated editorial
-          analysis — weighted by recency, conviction, and significance across{" "}
-          {totalObservations} observations
+          Two separate models. First, a regional supply-chain index built from
+          public shipping, price and survey data plus keyword-scored headlines,
+          not AI-generated (only the China critical-minerals cards ask an AI
+          about headlines the keywords leave neutral). Below it, directional
+          market signals drawn from AI-generated editorial analysis.
         </p>
         <p className="mt-1 text-[11px] text-[var(--ink-faint)]">
           Signals and data only &mdash; not financial advice or a
@@ -52,6 +54,18 @@ export default async function SignalsPage() {
         <GlobalSupplyChainPanel />
       </Suspense>
 
+      {/* Market-signal model: header and methodology. Separate from the supply-chain index above. */}
+      <div className="mb-3">
+        <h2 className="news-label text-[20px] leading-tight text-[var(--ink)]">
+          Market signals
+        </h2>
+        <p className="mt-1 text-[13px] leading-normal text-[var(--ink-light)]">
+          Directional signals aggregated from AI-generated editorial analysis,
+          weighted by recency, conviction and significance across{" "}
+          {totalObservations} observations. This model is separate from the
+          supply-chain index above and does not feed it.
+        </p>
+      </div>
       {/* Newsdesk narrative banner (when LLM synthesis is active) */}
       {newsdesk?.narrative && (
         <div className="card card-pad mb-4">
@@ -72,7 +86,6 @@ export default async function SignalsPage() {
         </div>
       )}
 
-      {/* Methodology */}
       <div className="mb-4 rounded-[var(--radius-card)] bg-[var(--paper-tint)] px-4 py-3">
         <p className="font-mono text-[11px] text-[var(--ink-light)]">
           <span className="font-bold text-[var(--ink)]">Signal Score</span> ={" "}

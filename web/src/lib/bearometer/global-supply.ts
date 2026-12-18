@@ -14,21 +14,26 @@ import { getSupplyChainSnapshot } from "./supply-chain";
 // BEAROMETER — GLOBAL SUPPLY-CHAIN SNAPSHOT
 // Data series + regional news sweeps → per-region readings, with the China
 // critical-minerals snapshot carried alongside unchanged. Deterministic: no
-// LLM call anywhere in this path. Cached in-process for 30 minutes.
+// LLM call in the regional path (the China layer may ask one about headlines
+// its regex left neutral). Cached in-process for 30 minutes, or 90
+// seconds when any source failed.
 // ============================================================================
 
 const CACHE_TTL_MS = 30 * 60 * 1000;
+/** Rebuild sooner when a source failed, so the next try comes in minutes, not half an hour. */
+const CACHE_TTL_FAILED_MS = 90 * 1000;
 
 export interface GlobalSupplySnapshot {
   generatedAt: string;
   regions: RegionReading[];
   china: SupplyChainSnapshot;
+  /** Data series whose latest fetch failed (their last good value, if any, is still shown). */
   dataSourcesFailed: string[];
   newsSourcesEmpty: string[];
   newsItemsScanned: number;
 }
 
-let cache: { snapshot: GlobalSupplySnapshot; ts: number } | null = null;
+let cache: { snapshot: GlobalSupplySnapshot; expires: number } | null = null;
 let inflight: Promise<GlobalSupplySnapshot> | null = null;
 
 async function fetchNews(): Promise<{ items: RawGlobalNewsItem[]; empty: string[] }> {
@@ -60,14 +65,14 @@ async function fetchNews(): Promise<{ items: RawGlobalNewsItem[]; empty: string[
 }
 
 async function buildSnapshot(): Promise<GlobalSupplySnapshot> {
-  const [{ series, failed }, news, china] = await Promise.all([
+  const [{ series, status, failed }, news, china] = await Promise.all([
     fetchAllSeries(DATA_INDICATORS),
     fetchNews(),
     getSupplyChainSnapshot(),
   ]);
   const now = Date.now();
   const generatedAt = new Date(now).toISOString();
-  const regions = scoreRegions(series, news.items, now);
+  const regions = scoreRegions(series, news.items, now, status);
   await recordGlobalSupplySnapshot(generatedAt, regions);
   return {
     generatedAt,
@@ -80,11 +85,12 @@ async function buildSnapshot(): Promise<GlobalSupplySnapshot> {
 }
 
 export async function getGlobalSupplySnapshot(): Promise<GlobalSupplySnapshot> {
-  if (cache && Date.now() - cache.ts < CACHE_TTL_MS) return cache.snapshot;
+  if (cache && Date.now() < cache.expires) return cache.snapshot;
   if (!inflight) {
     inflight = buildSnapshot()
       .then((snapshot) => {
-        cache = { snapshot, ts: Date.now() };
+        const failed = snapshot.dataSourcesFailed.length > 0 || snapshot.newsSourcesEmpty.length > 0;
+        cache = { snapshot, expires: Date.now() + (failed ? CACHE_TTL_FAILED_MS : CACHE_TTL_MS) };
         return snapshot;
       })
       .finally(() => {

@@ -47,7 +47,11 @@ export interface TaggedSupplyChainItem {
   weight: number;
 }
 
-export type PressureLabel = "TIGHTENING" | "EASING" | "MIXED" | "QUIET";
+/**
+ * MIXED: directional items that roughly cancel. NO DIRECTION: items exist
+ * but none has a direction, so there is nothing to mix.
+ */
+export type PressureLabel = "TIGHTENING" | "EASING" | "MIXED" | "NO DIRECTION" | "QUIET";
 
 export interface SupplyChainIndicator {
   group: SupplyChainGroup;
@@ -131,8 +135,9 @@ export function tagItems(items: RawSupplyChainItem[], now: number): TaggedSupply
   return [...byKey.values()].sort((a, b) => Date.parse(b.pubDate) - Date.parse(a.pubDate));
 }
 
-function labelFor(pressure: number, itemCount: number): PressureLabel {
+function labelFor(pressure: number, itemCount: number, directionalCount: number): PressureLabel {
   if (itemCount === 0) return "QUIET";
+  if (directionalCount === 0) return "NO DIRECTION";
   if (pressure >= PRESSURE_THRESHOLD) return "TIGHTENING";
   if (pressure <= -PRESSURE_THRESHOLD) return "EASING";
   return "MIXED";
@@ -147,7 +152,7 @@ export function scoreGroups(tagged: TaggedSupplyChainItem[]): SupplyChainIndicat
 
     return {
       group,
-      label: labelFor(pressure, items.length),
+      label: labelFor(pressure, items.length, items.filter((item) => item.direction !== "neutral").length),
       pressure,
       activity,
       itemCount: items.length,

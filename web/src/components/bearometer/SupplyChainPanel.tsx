@@ -15,6 +15,7 @@ const LABEL_CLASS: Record<PressureLabel, string> = {
   TIGHTENING: "text-[var(--ink)]",
   EASING: "text-[var(--ink)]",
   MIXED: "text-[var(--ink-light)]",
+  "NO DIRECTION": "text-[var(--ink-faint)]",
   QUIET: "text-[var(--ink-faint)]",
 };
 

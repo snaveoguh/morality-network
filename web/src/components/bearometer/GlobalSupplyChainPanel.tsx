@@ -1,10 +1,16 @@
 import { getGlobalSupplySnapshot } from "@/lib/bearometer/global-supply";
-import type {
-  DataReading,
-  GlobalLabel,
-  NewsReading,
-  RegionReading,
+import {
+  MIN_REGION_READINGS,
+  MIN_WINDOW_FILL,
+  STRAIN_THRESHOLD,
+  isScored,
+  type DataReading,
+  type GlobalLabel,
+  type NewsReading,
+  type RegionReading,
 } from "@/lib/bearometer/global-supply-score";
+import { HALF_LIFE_HOURS } from "@/lib/bearometer/supply-chain-score";
+import { SOURCE_KIND_WEIGHT } from "@/lib/bearometer/supply-chain-sources";
 import {
   ASSET_LABEL,
   type AssetLink,
@@ -23,7 +29,9 @@ const LABEL_TEXT: Record<GlobalLabel, string> = {
   EASING: "Easing",
   STEADY: "Steady",
   STALE: "Out of date",
+  "LOW FILL": "Too few days reported",
   "NO DATA": "No data",
+  INSUFFICIENT: "Insufficient data",
 };
 
 const DIRECTION_MARK = { disrupting: "▲", easing: "▼", neutral: "·" } as const;
@@ -34,6 +42,15 @@ function ago(pubDate: string): string {
   if (hours < 1) return "<1h";
   if (hours < 48) return `${Math.round(hours)}h`;
   return `${Math.round(hours / 24)}d`;
+}
+
+/** "38 min" / "3h" / "2d" since an ISO time. */
+function age(iso: string): string {
+  const minutes = Math.max(0, (Date.now() - Date.parse(iso)) / 60_000);
+  if (!Number.isFinite(minutes)) return "";
+  if (minutes < 90) return `${Math.max(1, Math.round(minutes))} min`;
+  if (minutes < 48 * 60) return `${Math.round(minutes / 60)}h`;
+  return `${Math.round(minutes / 1440)}d`;
 }
 
 function signed(n: number, digits = 2): string {
@@ -54,6 +71,10 @@ function formatAsOf(date: string): string {
 
 function changeText(def: DataIndicatorDef, reading: DataReading): string | null {
   if (reading.change === null) return null;
+  if (def.changeWords) {
+    const words = reading.change >= 0 ? def.changeWords.up : def.changeWords.down;
+    return `${signed(reading.change * 100, 0)}%, ${words}`;
+  }
   if (def.compare.kind === "level-vs") {
     const pts = Math.abs(reading.change).toFixed(1);
     return `${pts} ${reading.change >= 0 ? "above" : "below"} the ${def.compare.versus}`;
@@ -78,7 +99,7 @@ function PressureBar({ pressure, muted = false }: { pressure: number; muted?: bo
 }
 
 function Status({ label, pressure }: { label: GlobalLabel; pressure: number }) {
-  const scored = label !== "STALE" && label !== "NO DATA";
+  const scored = isScored({ label });
   return (
     <span className="shrink-0 font-mono text-[10px] text-[var(--ink-light)]">
       {LABEL_TEXT[label]}
@@ -116,8 +137,13 @@ function DataRow({ reading }: { reading: DataReading }) {
         <Status label={reading.label} pressure={reading.pressure} />
       </div>
       <div className="mt-1.5">
-        <PressureBar pressure={reading.pressure} muted={reading.label === "STALE" || reading.label === "NO DATA"} />
+        <PressureBar pressure={reading.pressure} muted={!isScored(reading)} />
       </div>
+      {reading.servedFromCacheAt && (
+        <p className="mt-1 font-mono text-[10px] text-[var(--ink)]">
+          Source failed this cycle · showing the last good reading, fetched {age(reading.servedFromCacheAt)} ago
+        </p>
+      )}
       <p className="mt-1 font-mono text-[10px] text-[var(--ink-light)]">
         {reading.latest === null ? (
           "Source did not return data this cycle"
@@ -129,8 +155,19 @@ function DataRow({ reading }: { reading: DataReading }) {
           </>
         )}
       </p>
+      {reading.fill && (
+        <p className="mt-0.5 font-mono text-[10px] text-[var(--ink-faint)]">
+          Days reported: {fillDays(reading.fill[1])} latest · {fillDays(reading.fill[0])} a year earlier
+          {reading.label === "LOW FILL" &&
+            ` · not scored (needs ${Math.ceil(MIN_WINDOW_FILL * 14)}/14 on both sides)`}
+        </p>
+      )}
+      {def.note && (
+        <p className="mt-1 text-[11px] leading-snug text-[var(--ink-light)]">{def.note}</p>
+      )}
       <p className="mt-1 font-body-serif text-[12px] leading-snug text-[var(--ink)]">{def.why}</p>
-      <Assets links={def.assets} />
+      {/* Read-across only makes sense for a current, scored reading. */}
+      {isScored(reading) && !reading.servedFromCacheAt && <Assets links={def.assets} />}
       <p className="mt-0.5 text-[10px] text-[var(--ink-faint)]">
         <a href={def.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
           {def.sourceName}
@@ -140,6 +177,10 @@ function DataRow({ reading }: { reading: DataReading }) {
       </p>
     </li>
   );
+}
+
+function fillDays(fill: number): string {
+  return `${Math.round(fill * 14)}/14`;
 }
 
 function NewsRow({ reading }: { reading: NewsReading }) {
@@ -157,7 +198,7 @@ function NewsRow({ reading }: { reading: NewsReading }) {
         {reading.itemCount} headlines, 7 days · {reading.disruptingCount} disrupting · {reading.easingCount} easing
       </p>
       <p className="mt-1 font-body-serif text-[12px] leading-snug text-[var(--ink)]">{def.why}</p>
-      <Assets links={def.assets} />
+      {isScored(reading) && <Assets links={def.assets} />}
       {reading.headlines.length > 0 && (
         <ul className="mt-1.5 space-y-1">
           {reading.headlines.map((h) => (
@@ -178,14 +219,78 @@ function NewsRow({ reading }: { reading: NewsReading }) {
   );
 }
 
+const SOURCE_KIND_TEXT: Record<keyof typeof SOURCE_KIND_WEIGHT, string> = {
+  government: "Government",
+  "state-media": "State media",
+  independent: "Independent press",
+  aggregator: "Aggregator (Google News)",
+};
+
+/** How every number above is made, with the constants the code actually uses. */
+function Methodology() {
+  const t = STRAIN_THRESHOLD.toFixed(2);
+  return (
+    <details className="mt-4 rounded-xl bg-[var(--paper-tint)] px-3 py-2.5">
+      <summary className="cursor-pointer text-[12px] font-bold text-[var(--ink)]">How the regional index is scored</summary>
+      <div className="mt-2 space-y-2 text-[12px] leading-snug text-[var(--ink-light)]">
+        <p>
+          <span className="text-[var(--ink)]">Data series.</span>{" "}
+          <span className="font-mono text-[11px]">pressure = tanh(polarity × change / scale)</span>. The change is
+          against the baseline shown on each row (3-month average, a year earlier, or a fixed reference). Polarity is +1
+          when a rise means strain (prices, freight, Cape traffic) and −1 when a rise means relief (transits, stocks,
+          factory confidence). The scale is set per series to its usual swing.
+        </p>
+        <p>
+          <span className="text-[var(--ink)]">News.</span>{" "}
+          <span className="font-mono text-[11px]">pressure = tanh(Σ sign × sourceWeight × recencyDecay / 2)</span>.
+          Each headline is tagged disrupting (+1), easing (−1) or neutral (0) by keyword rules; no AI is involved.
+          (The China critical-minerals cards are the one exception: an AI classifier rules on headlines their
+          keywords leave neutral.)
+          Recency decay halves every {HALF_LIFE_HOURS} hours. Source weights:{" "}
+          {(Object.keys(SOURCE_KIND_WEIGHT) as Array<keyof typeof SOURCE_KIND_WEIGHT>)
+            .map((k) => `${SOURCE_KIND_TEXT[k]} ${SOURCE_KIND_WEIGHT[k]}`)
+            .join(", ")}
+          .
+        </p>
+        <p>
+          <span className="text-[var(--ink)]">tanh saturates.</span> It flattens towards ±1, so a handful of fresh
+          headlines pointing the same way can approach ±1 on their own. A reading near ±1 means &ldquo;one-sided&rdquo;,
+          not &ldquo;extreme&rdquo;.
+        </p>
+        <p>
+          <span className="text-[var(--ink)]">Regions.</span> The label is the plain mean of the region&rsquo;s scored
+          data series. News is shown beside it and never moves it. A region is scored only with at least{" "}
+          {MIN_REGION_READINGS} scored readings, one of them data; otherwise it says insufficient data. Coverage is shown
+          as readings scored / readings listed. Out-of-date series, and PortWatch windows with fewer than{" "}
+          {Math.ceil(MIN_WINDOW_FILL * 14)} of 14 days reported on either side, are shown but not scored.
+        </p>
+        <p>
+          <span className="text-[var(--ink)]">Labels.</span> Strained at {t} or above, easing at −{t} or below, steady
+          in between.{" "}
+          <span className="text-[var(--ink)]">
+            These cut-offs are unvalidated: they have not been calibrated against forward returns, and the series are
+            not yet z-scored against their own history.
+          </span>{" "}
+          Treat the labels as a description of the inputs, not a signal.
+        </p>
+      </div>
+    </details>
+  );
+}
+
 function RegionOverviewRow({ region }: { region: RegionReading }) {
   return (
     <a
       href={`#supply-${region.region.id}`}
       className="group -mx-2 grid grid-cols-[minmax(0,1fr)_72px_96px] items-center gap-3 rounded-lg px-2 py-1 text-[13px] text-[var(--ink)] transition-colors hover:bg-[var(--paper-tint)] @2xl:grid-cols-[220px_minmax(0,1fr)_110px]"
     >
-      <span className="truncate group-hover:underline group-hover:underline-offset-4">{region.region.label}</span>
-      <PressureBar pressure={region.pressure} muted={region.label === "NO DATA"} />
+      <span className="truncate">
+        <span className="group-hover:underline group-hover:underline-offset-4">{region.region.label}</span>
+        <span className="ml-1.5 font-mono text-[10px] text-[var(--ink-faint)]">
+          {region.scoredCount}/{region.totalCount}
+        </span>
+      </span>
+      <PressureBar pressure={region.pressure} muted={!isScored(region)} />
       <span className="text-right">
         <Status label={region.label} pressure={region.pressure} />
       </span>
@@ -196,12 +301,13 @@ function RegionOverviewRow({ region }: { region: RegionReading }) {
 export async function GlobalSupplyChainPanel() {
   const snapshot = await getGlobalSupplySnapshot();
   const { regions, china } = snapshot;
-  const failed = [...snapshot.dataSourcesFailed, ...snapshot.newsSourcesEmpty];
+  const dataLabel = new Map(regions.flatMap((r) => r.data.map((d) => [d.def.id, d.def.label] as const)));
+  const failed = [...snapshot.dataSourcesFailed.map((id) => dataLabel.get(id) ?? id), ...snapshot.newsSourcesEmpty];
   const chinaLive = china.itemsScanned > 0;
 
   // Nothing came back from any source: hide the panel rather than show an
   // empty box. The signals below still fill the page.
-  if (regions.every((r) => r.label === "NO DATA") && !chinaLive) return null;
+  if (regions.every((r) => r.scoredCount === 0) && !chinaLive) return null;
 
   return (
     <section className="mb-6 space-y-3" aria-label="Global supply chain">
@@ -219,10 +325,10 @@ export async function GlobalSupplyChainPanel() {
         </p>
         <p className="mt-2 max-w-3xl font-body-serif text-[13px] italic leading-relaxed text-[var(--ink-light)]">
           Shipping through the main sea chokepoints, freight and commodity prices, factory surveys and a weekly news
-          sweep for each region. Each reading runs from easing (−1) to strained (+1) against its own normal level; a
-          region is the plain average of its readings. The assets listed are where such strain has tended to show up,
-          not a forecast. Untested: every reading is recorded so it can be checked against prices, and nothing trades
-          on it.
+          sweep for each region. Each reading runs from easing (−1) to strained (+1) against its own normal level. A
+          region&rsquo;s label is the plain average of its data series; news is shown beside it, not in it. Headlines
+          are scored by keyword rules, not by AI. The assets listed are where such strain has tended to show up, not a
+          forecast. Untested: the labels have not been checked against prices yet, and nothing trades on them.
         </p>
 
         <div className="mt-4 space-y-1">
@@ -230,8 +336,9 @@ export async function GlobalSupplyChainPanel() {
             <RegionOverviewRow key={region.region.id} region={region} />
           ))}
         </div>
+        <Methodology />
         {failed.length > 0 && (
-          <p className="mt-3 font-mono text-[10px] text-[var(--ink-faint)]">No data this cycle from: {failed.join(", ")}</p>
+          <p className="mt-3 font-mono text-[10px] text-[var(--ink-faint)]">Fetch failed this cycle (last good value kept where there is one): {failed.join(", ")}</p>
         )}
       </div>
 
@@ -243,8 +350,19 @@ export async function GlobalSupplyChainPanel() {
               <Status label={region.label} pressure={region.pressure} />
             </div>
             <p className="mt-1 text-[11px] text-[var(--ink-faint)]">
-              {region.region.covers} · {region.scoredCount} readings scored
+              {region.region.covers} · coverage {region.scoredCount}/{region.totalCount} readings scored
+              {region.label === "INSUFFICIENT" &&
+                ` (needs ${MIN_REGION_READINGS}, at least one a data series)`}
             </p>
+            <p className="mt-0.5 font-mono text-[10px] text-[var(--ink-light)]">
+              Data: {LABEL_TEXT[region.label]}
+              {isScored(region) && ` ${signed(region.pressure)} (mean of ${region.dataScoredCount} series)`}
+              {" · "}News, not in the label: {LABEL_TEXT[region.newsLabel]}
+              {isScored({ label: region.newsLabel }) && ` ${signed(region.newsPressure)}`}
+            </p>
+            {region.region.note && (
+              <p className="mt-1 max-w-3xl text-[11px] leading-snug text-[var(--ink-light)]">{region.region.note}</p>
+            )}
             <ul className="mt-3 @2xl:columns-2 @2xl:gap-3 [&>li]:break-inside-avoid">
               {region.data.map((reading) => (
                 <DataRow key={reading.def.id} reading={reading} />
