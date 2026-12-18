@@ -306,7 +306,17 @@ async function maybeExitPosition(
     closeTradeDecisionByCloid(position.cloid, {
       closedAt: new Date(),
       exitReason,
-      exitRationale: { trigger: exitReason, priceAtTrigger: currentPrice, holdDurationMs: Date.now() - position.openedAt },
+      exitRationale: {
+        trigger: exitReason,
+        priceAtTrigger: currentPrice,
+        holdDurationMs: Date.now() - position.openedAt,
+        // Without this every scout close was invisible to /api/hyperstructure,
+        // which sums exit_rationale.pnlUsd. Same "computed" basis as the
+        // engine's fallback: entry notional × price move, before fees.
+        ...(position.entryNotionalUsd > 0
+          ? { pnlUsd: Number((position.entryNotionalUsd * rawPnlPct).toFixed(6)), pnlSource: "computed" }
+          : {}),
+      },
     })
       .then((affected) => {
         if (affected === 0) {
