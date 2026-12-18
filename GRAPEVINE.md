@@ -9,6 +9,19 @@ Each node carries: **when · what · why · where · rollback**.
 
 ---
 
+## ▲ node 119 · Railway bill cut: dead services stopped, dev sleeps when idle, prod restored
+
+**when** — 2026-12-18
+**what** — Railway's $100 hard limit removed every deployment at 07:03 UTC (usage $101.92 for Nov 19 – Dec 19; previous invoices $224 / $170 / $103). Hugo raised the hard limit to $120 around 22:00 UTC, and Railway redeployed every service, including the dead ones. Those were then removed again with `railway down` (reversible, nothing deleted):
+- faithful-purpose / `radiant-liberation` (builds the dev branch inside the prod project; unknown purpose). `disciplined-serenity` stays off (its redeploy failed to build).
+- earnest-love / the stray **production** environment: `morality-network` and `polypooter`. dev.pooter.world runs from the **dev** environment, which stays up.
+- spirited-flexibility: app + `Postgres` (not pooter's; owner/purpose of nounirl-bot to confirm).
+Dev (`earnest-love / dev / morality-network`): `sleepApplication=true` and `WARM_CACHES=false`. Warm crawls every 4 min would keep it awake; the watchdog pings loopback only.
+Running now: prod web, pooter-indexer `Postgres` (the one database shared by dev and prod, TCP proxy `ballast`, 80 GB volume), `pooter-agent-worker` (trader), `pooter1`, dev web (sleeping when idle).
+**why** — about $100/month on Railway for one site with a staging copy. Target: under the $20 that the Pro plan already includes.
+**where** — Railway only; no code change.
+**rollback** — redeploy any removed service from its last deployment (dashboard → Deployments → Redeploy, or the MCP `redeploy`). For dev: `sleepApplication=false`, delete `WARM_CACHES`.
+
 ## ▲ node 118 · anonymous comments, web side (Phase 1): seed, handles, PoW, relay route, queue, batch submitter, thread UI
 
 **when** — 2026-12-14
