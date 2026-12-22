@@ -1,0 +1,237 @@
+/**
+ * The real TraderEngine against an in-memory exchange. Signals, council, DB and
+ * network are mocked; sizing, entry, exit and stop code is the production code.
+ */
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FakeExchange } from "./helpers/fake-exchange";
+
+const h = vi.hoisted(() => ({
+  hl: null as unknown as import("./helpers/fake-exchange").FakeExchange,
+  orders: [] as Array<Record<string, unknown>>,
+  closes: [] as Array<{ exitReason: string }>,
+  confidence: 0.95,
+}));
+
+vi.mock("../trading/hl-port", async (original) => ({
+  ...(await original<typeof import("../trading/hl-port")>()),
+  createHlPort: () => h.hl,
+}));
+
+vi.mock("../trading/hyperliquid", async (original) => {
+  const real = await original<typeof import("../trading/hyperliquid")>();
+  return {
+    ...real,
+    fetchHyperliquidMarketBySymbol: async (_c: unknown, symbol: string) => h.hl.markets.get(symbol) ?? null,
+    fetchHyperliquidAccountValueUsd: async () => h.hl.accountValueUsd,
+    sweepSpotUsdcToPerp: async () => 0,
+    fetchRecentCloseFill: async (_c: unknown, _a: unknown, symbol: string) => {
+      const fill = h.hl.fills.filter((f) => f.symbol === symbol && f.closedPnl !== 0).at(-1);
+      return fill ? { exitPriceUsd: fill.px, closedPnlUsd: fill.closedPnl } : null;
+    },
+    fetchHyperliquidLivePositionsSnapshot: async () => ({
+      failedDexes: [],
+      positions: [...h.hl.positions.values()].map((p) => ({
+        symbol: p.symbol,
+        marketId: h.hl.markets.get(p.symbol)!.marketId,
+        szDecimals: h.hl.markets.get(p.symbol)!.szDecimals,
+        size: p.sizeStr,
+        isShort: p.isShort,
+        entryPriceUsd: p.entryPx,
+        positionValueUsd: p.notionalUsd,
+        unrealizedPnlUsd: 0,
+        leverage: p.leverage,
+      })),
+    }),
+    executeHyperliquidOrderLive: async (args: Parameters<typeof real.executeHyperliquidOrderLive>[0]) => {
+      const { config: _config, market, ...logged } = args;
+      void _config;
+      h.orders.push({ symbol: market.symbol, ...logged });
+      const px = h.hl.markets.get(market.symbol)!.priceUsd!;
+      const size = args.sizeRaw
+        ? Number(args.sizeRaw) / 10 ** market.szDecimals
+        : Math.floor((args.notionalUsd! / px) * 10 ** market.szDecimals) / 10 ** market.szDecimals;
+      h.hl.applyFill({ symbol: market.symbol, isBuy: args.side === "buy", size, px, taker: true, cloid: args.cloid });
+      return {
+        id: "order",
+        symbol: market.symbol,
+        marketId: market.marketId,
+        side: args.side,
+        leverage: args.leverage,
+        notionalUsd: size * px,
+        fillPriceUsd: px,
+        size,
+        sizeRaw: String(Math.round(size * 10 ** market.szDecimals)),
+        txHash: `0x${"0".repeat(64)}`,
+        timestamp: Date.now(),
+      };
+    },
+  };
+});
+
+vi.mock("../trading/composite-signal", () => ({
+  computeCompositeSignal: () => ({
+    direction: "long",
+    confidence: h.confidence,
+    agreementMet: true,
+    reasons: ["test"],
+    components: { technical: { direction: "bullish", strength: 1 } },
+  }),
+}));
+vi.mock("../trading/technical", () => ({ fetchTechnicalSignal: async () => ({ direction: "bullish", strength: 1 }) }));
+vi.mock("../trading/pattern-detector", () => ({ detectPatterns: async () => null }));
+vi.mock("../trading/market-signals", () => ({ fetchMarketDataSignals: async () => null }));
+vi.mock("../trading/wallet-flow", () => ({ fetchWalletFlowSignal: async () => null }));
+vi.mock("../trading/web-intelligence", () => ({ fetchWebIntelligenceSignal: async () => null }));
+vi.mock("../trading/council-signal", () => ({ runCouncilDeliberation: async () => null, fetchCouncilSignal: async () => null }));
+vi.mock("../trading/autoresearch", () => ({ runAutoresearchCycle: async () => {}, getExperimentOverrideWeights: async () => undefined }));
+vi.mock("../trading/scanner-client", () => ({ fetchScannerCandidates: async () => [] }));
+vi.mock("../trading/signals", () => ({
+  getAggregatedMarketSignals: async () => [{ symbol: "NONE", direction: "bullish", score: 0.5, contradictionPenalty: 0, observations: 1 }],
+}));
+vi.mock("../db/trade-decisions", () => ({
+  newCloid: () => `0x${"ab".repeat(16)}`,
+  createTradeDecision: async () => {},
+  updateRuntimeStateByCloid: async () => 1,
+  recordTradeDecisionClose: async (_key: unknown, input: { exitReason: string }) => {
+    h.closes.push(input);
+    return 1;
+  },
+  closeTradeDecisionByCloid: async () => 1,
+}));
+
+const { TraderEngine } = await import("../trading/engine");
+const { getTraderConfig } = await import("../trading/config");
+
+let storePath: string;
+
+function engine() {
+  return new TraderEngine({ ...getTraderConfig(), positionStorePath: storePath });
+}
+
+beforeEach(() => {
+  h.hl = new FakeExchange();
+  h.hl.now = Date.now();
+  h.orders = [];
+  h.closes = [];
+  h.confidence = 0.95;
+  storePath = join(mkdtempSync(join(tmpdir(), "trader-")), "positions.json");
+  // The live setup described in docs/trading-review: 5x, price stops of 4%.
+  vi.stubEnv("TRADER_EXECUTION_VENUE", "hyperliquid-perp");
+  vi.stubEnv("TRADER_DRY_RUN", "false");
+  vi.stubEnv("AGENT_PRIVATE_KEY", `0x${"11".repeat(32)}`);
+  vi.stubEnv("HYPERLIQUID_WATCH_MARKETS", "ETH");
+  vi.stubEnv("HYPERLIQUID_DEFAULT_LEVERAGE", "5");
+  vi.stubEnv("HYPERLIQUID_ENTRY_USD", "65");
+  vi.stubEnv("TRADER_MAX_LEVERAGE", "5");
+  vi.stubEnv("TRADER_STOPS_MODE", "price");
+  vi.stubEnv("TRADER_STOP_PRICE_PCT", "0.04");
+  for (const method of ["log", "warn", "error"] as const) vi.spyOn(console, method).mockImplementation(() => {});
+});
+afterEach(() => vi.unstubAllEnvs());
+
+describe("with every flag off", () => {
+  it("sends the same single order as before and touches no exchange stops", async () => {
+    const report = await engine().runCycle();
+    expect(report.errors).toEqual([]);
+    expect(report.entries).toHaveLength(1);
+    expect(h.orders).toEqual([
+      { symbol: "ETH", side: "buy", leverage: 5, slippageBps: 250, notionalUsd: 65 * 0.95, cloid: `0x${"ab".repeat(16)}` },
+    ]);
+    expect(report.entries[0]).not.toHaveProperty("stopPricePct");
+    expect(h.hl.calls).toEqual([]);
+  });
+
+  it("still ignores the stop in the first hour", async () => {
+    const trader = engine();
+    await trader.runCycle();
+    h.hl.setPrice("ETH", 3_700);
+    await trader.runCycle();
+    expect(h.hl.positions.has("ETH")).toBe(true);
+    expect(h.orders).toHaveLength(1);
+  });
+});
+
+describe("TRADER_EXCHANGE_STOPS=on", () => {
+  beforeEach(() => vi.stubEnv("TRADER_EXCHANGE_STOPS", "on"));
+
+  it("leaves one stop at 4% under the entry", async () => {
+    const report = await engine().runCycle();
+    expect(report.entries[0].stopPricePct).toBeCloseTo(0.04);
+    expect(h.hl.stopsFor("ETH")).toMatchObject([{ triggerPx: 3_840, size: h.hl.positions.get("ETH")!.size }]);
+  });
+
+  it("restart with an open position and an empty store: protected at start, once", async () => {
+    h.hl.setPosition("ETH", 0.0162, 4_000);
+    await engine().syncExchangeStops({ startup: true });
+    expect(h.hl.stopsFor("ETH")).toHaveLength(1);
+    const restarted = engine();
+    await restarted.syncExchangeStops({ startup: true });
+    await restarted.runCycle();
+    expect(h.hl.stopsFor("ETH")).toHaveLength(1);
+    expect(h.hl.stopsFor("ETH")[0].triggerPx).toBe(3_840);
+  });
+
+  it("keeps the stop distance when the exchange leverage changes", async () => {
+    h.hl.setPosition("ETH", 0.0162, 4_000, { leverage: 5 });
+    const trader = engine();
+    await trader.runCycle();
+    h.hl.setPosition("ETH", 0.0162, 4_000, { leverage: 2 });
+    await trader.runCycle();
+    expect(h.hl.stopsFor("ETH")).toMatchObject([{ triggerPx: 3_840 }]);
+  });
+
+  it("applies the software stop in the first hour and clears the leftover stop", async () => {
+    const trader = engine();
+    await trader.runCycle();
+    h.hl.setPrice("ETH", 3_700);
+    const report = await trader.runCycle();
+    expect(report.exits).toMatchObject([{ exitReason: "stop-loss" }]);
+    expect(h.hl.positions.size).toBe(0);
+    expect(h.hl.stopsFor("ETH")).toEqual([]);
+  });
+
+  it("journals a stop that fired between cycles as a stop-loss with the real PnL", async () => {
+    const trader = engine();
+    await trader.runCycle();
+    const [stop] = h.hl.stopsFor("ETH");
+    h.hl.orders = [];
+    h.hl.now = Date.now() + 1_000;
+    h.hl.applyFill({ symbol: "ETH", isBuy: false, size: stop.size, px: 3_838, taker: true, cloid: stop.cloid });
+    await trader.runCycle();
+    expect(h.closes).toMatchObject([{ exitReason: "stop-loss", exitRationale: { pnlSource: "hl-close-fill" } }]);
+  });
+
+  it("closes the new position when its stop cannot be placed, and records why", async () => {
+    h.hl.failNext("placeStop", 3);
+    const report = await engine().runCycle();
+    expect(report.entries).toHaveLength(1);
+    expect(h.hl.positions.size).toBe(0);
+    expect(h.closes).toMatchObject([{ exitReason: "protection-failed" }]);
+  }, 20_000);
+
+  it("opens nothing when open orders cannot be read", async () => {
+    h.hl.failNext("readOpenOrders");
+    const report = await engine().runCycle();
+    expect(report.entries).toEqual([]);
+    expect(h.orders).toEqual([]);
+    expect(report.errors.join()).toContain("exchange-stops");
+  });
+
+  it("protects positions even when the live gate blocks trading", async () => {
+    h.hl.accountValueUsd = 50; // under HYPERLIQUID_MIN_ACCOUNT_VALUE_USD
+    h.hl.setPosition("ETH", 0.0162, 4_000);
+    const report = await engine().runCycle();
+    expect(report.errors.join()).toContain("live-gate");
+    expect(h.hl.stopsFor("ETH")).toHaveLength(1);
+  });
+
+  it("does nothing in dry run", async () => {
+    vi.stubEnv("TRADER_DRY_RUN", "true");
+    h.hl.setPosition("ETH", 0.0162, 4_000);
+    await engine().syncExchangeStops({ startup: true });
+    expect(h.hl.calls).toEqual([]);
+  });
+});

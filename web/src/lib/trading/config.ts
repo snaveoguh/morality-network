@@ -6,6 +6,7 @@ import type {
   VaultRailConfig,
   VaultStrategyConfig,
 } from "./types";
+import { readGuards } from "./guards";
 
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 
@@ -371,6 +372,7 @@ export function getTraderConfig(): TraderExecutionConfig {
       watchMarkets: stringFromEnv("HYPERLIQUID_WATCH_MARKETS", "BTC,ETH,SOL,HYPE,XRP,SUI,DOGE,LINK,AVAX,BNB,PAXG,TAO,ZEC,FET,BCH,WLD,AAVE,OP,ARB").split(",").map((s) => normalizeWatchMarket(s)).filter(Boolean),
       builderDexes: stringFromEnv("HYPERLIQUID_BUILDER_DEXES", "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
     },
+    guards: readGuards(),
     vaultStrategy: buildVaultStrategyConfig("TRADER"),
     vaultRail: buildVaultRailConfig("TRADER", rpcUrl),
   };

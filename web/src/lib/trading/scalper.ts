@@ -12,7 +12,6 @@ import type { Address } from "viem";
 import type { Candle } from "./hyperliquid";
 import {
   closeHyperliquidWs,
-  executeHyperliquidOrderLive,
   fetchCandles,
   fetchHyperliquidLivePositions,
   fetchHyperliquidMarketBySymbol,
@@ -24,7 +23,8 @@ import { computeRSI, computeEMAs, computeBollinger } from "./technical";
 import { checkMoralGate, logMoralGateDecision } from "./moral-gate";
 import { globalPositionLock } from "./global-position-lock";
 import { sameUnderlying } from "./engine-symbol";
-import { createTradeDecision, closeTradeDecisionByCloid, newCloid } from "../db/trade-decisions";
+import { createTradeDecision, closeTradeDecisionByCloid } from "../db/trade-decisions";
+import { closeLivePosition, entryCloid, openLivePosition, type LiveEntry } from "./live-orders";
 import type { ScalperConfig, ScalpSignal, ScalpPosition, TraderExecutionConfig, EntryRationale } from "./types";
 import { PositionStore } from "./position-store";
 
@@ -570,9 +570,9 @@ export class ScalperManager {
 
     // Use market's max leverage (BTC=40x, ETH=25x, etc.), fall back to config default
     const leverage = marketSnapshot.maxLeverage ?? this.scalperConfig.defaultLeverage;
-    const cloid = newCloid() as `0x${string}`;
+    const cloid = entryCloid(this.traderConfig, "scalper");
 
-    const order = this.scalperConfig.dryRun
+    const order: LiveEntry = this.scalperConfig.dryRun
       ? await simulateHyperliquidOrder({
           config: this.traderConfig,
           symbol: marketSnapshot.symbol,
@@ -583,7 +583,7 @@ export class ScalperManager {
           szDecimals: marketSnapshot.szDecimals,
           cloid,
         })
-      : await executeHyperliquidOrderLive({
+      : await openLivePosition({
           config: this.traderConfig,
           market: marketSnapshot,
           side,
@@ -591,6 +591,8 @@ export class ScalperManager {
           slippageBps: this.traderConfig.risk.slippageBps,
           notionalUsd,
           cloid,
+          owner: "scalper",
+          stopPricePct: this.scalperConfig.stopLossPct,
         });
 
     // Compute SL/TP prices
@@ -619,8 +621,41 @@ export class ScalperManager {
       status: "open",
     };
 
-    this.openScalps.set(scalp.id, scalp);
     this.lastEntryByMarket.set(market, Date.now());
+    if (order.unwound?.flat) {
+      // A safeguard already closed it: record the round trip, track nothing.
+      log(`${market} entry unwound: ${order.unwound.reason}`);
+      const exitPrice = order.unwound.exitPriceUsd ?? order.fillPriceUsd;
+      const wallet = resolveHyperliquidAccountAddress(
+        this.traderConfig,
+        privateKeyToAccount(this.traderConfig.privateKey).address as Address,
+      );
+      try {
+        await createTradeDecision({
+          id: scalp.id,
+          cloid,
+          hlOid: order.orderId ? String(order.orderId) : null,
+          wallet,
+          marketSymbol: market,
+          venue: "hyperliquid-perp",
+          direction: signal.direction,
+          leverage: order.leverage,
+          openedAt: new Date(scalp.openedAt),
+          entryNotionalUsd: order.notionalUsd,
+          signalSource: `scalper:${signal.trigger}`,
+          signalConfidence: signal.confidence,
+        });
+        await closeTradeDecisionByCloid(cloid, {
+          closedAt: new Date(),
+          exitReason: "protection-failed",
+          exitRationale: { trigger: `protection-failed: ${order.unwound.reason}`, priceAtTrigger: exitPrice },
+        });
+      } catch (dbErr) {
+        log(`failed to record unwound ${market} entry: ${dbErr instanceof Error ? dbErr.message : dbErr}`);
+      }
+      return;
+    }
+    this.openScalps.set(scalp.id, scalp);
 
     log(
       `OPENED ${signal.direction} ${market} @ $${order.fillPriceUsd.toFixed(2)} ` +
@@ -759,14 +794,14 @@ export class ScalperManager {
         const market = await fetchHyperliquidMarketBySymbol(this.traderConfig, scalp.symbol);
         if (market) {
           const closeSide = scalp.direction === "long" ? "sell" : "buy";
-          await executeHyperliquidOrderLive({
+          await closeLivePosition({
             config: this.traderConfig,
             market,
             side: closeSide,
             leverage: scalp.leverage,
             slippageBps: this.traderConfig.risk.slippageBps,
             sizeRaw: scalp.sizeRaw,
-            reduceOnly: true,
+            owner: "scalper",
           });
         }
       } catch (err) {

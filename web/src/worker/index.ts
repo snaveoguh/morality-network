@@ -7,6 +7,7 @@ import {
   getTraderPerformanceByRunner,
   getTraderReadinessByRunner,
   listTraderPositionsByRunner,
+  protectPositionsOnStart,
   redactedConfigSummary,
   runTraderCycles,
 } from "../lib/trading/engine";
@@ -544,6 +545,14 @@ async function main(): Promise<void> {
     indexer: getIndexerBaseUrl(),
     traderMode: getTraderExecutionMode(),
   });
+
+  // A restart is when positions are most likely to be unprotected, and startup
+  // tasks ahead of the trader can take minutes. No-op unless the flag is on.
+  if (tasks.includes("trader") && getTraderExecutionMode() === "worker") {
+    await protectPositionsOnStart().catch((error) => {
+      log("stop check at start failed", error instanceof Error ? error.message : error);
+    });
+  }
 
   if (runOnStart || once) {
     const success = await runStartup(tasks);

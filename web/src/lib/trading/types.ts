@@ -1,4 +1,5 @@
 import type { Address, Hash } from "viem";
+import type { TraderGuards } from "./guards";
 
 export type DexKind = "uniswap-v3" | "aerodrome";
 export type ExecutionVenue = "base-spot" | "ethereum-spot" | "hyperliquid-perp";
@@ -54,12 +55,18 @@ export interface Position {
   quoteSpentRaw: string;
   entryNotionalUsd: number;
   stopLossPct: number;
+  /**
+   * Stop distance as a fraction of PRICE, fixed when the position is first
+   * seen. Set only with TRADER_EXCHANGE_STOPS=on; without it the distance is
+   * stopLossPct / leverage, which moves if the exchange leverage is changed.
+   */
+  stopPricePct?: number;
   takeProfitPct: number;
   openedAt: number;
   txHash?: Hash;
   status: "open" | "closed";
   closedAt?: number;
-  exitReason?: "stop-loss" | "take-profit" | "trailing-stop" | "signal-reversal" | "expired" | "manual" | "max-hold-time" | "dynamic-tp";
+  exitReason?: "stop-loss" | "take-profit" | "trailing-stop" | "signal-reversal" | "expired" | "manual" | "max-hold-time" | "dynamic-tp" | "protection-failed" | "kill-switch" | "liquidation";
   exitPriceUsd?: number;
   exitTxHash?: Hash;
   trailingStopPct?: number;
@@ -328,6 +335,8 @@ export interface TraderExecutionConfig {
   risk: TraderRiskConfig;
   safety: TraderSafetyConfig;
   hyperliquid: HyperliquidConfig;
+  /** Phase 1 safety flags; absent means every flag is off. */
+  guards?: TraderGuards;
   vaultStrategy?: VaultStrategyConfig | null;
   vaultRail?: VaultRailConfig | null;
 }
