@@ -20,6 +20,7 @@
  * Safety: Kelly fraction never exceeds 25%. Negative Kelly = no trade.
  */
 
+import { guardsOf } from "./guards";
 import type { TradeJournalEntry, TraderExecutionConfig } from "./types";
 
 /* ═══════════════════════════  Types  ═══════════════════════════ */
@@ -205,9 +206,11 @@ export function computeKelly(args: {
   const stopDist = Math.max(0.005, stopDistancePct); // min 0.5% stop distance
   const positionNotionalUsd = riskBudgetUsd / stopDist;
 
-  // Derive leverage — use at least the default leverage (never go below it)
+  // Derive leverage — use at least the default leverage (never go below it).
+  // With the leverage cap on there is no floor: the default is 20x, and more
+  // leverage than the size needs only brings liquidation closer.
   const maxLeverage = config.risk.maxLeverage;
-  const minLeverage = config.hyperliquid?.defaultLeverage ?? 10;
+  const minLeverage = guardsOf(config).leverageCap === null ? config.hyperliquid?.defaultLeverage ?? 10 : 1;
   const kellyLeverage = Math.floor(positionNotionalUsd / accountValueUsd);
   const leverage = Math.min(
     Math.max(minLeverage, kellyLeverage),

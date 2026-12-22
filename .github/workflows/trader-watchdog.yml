@@ -1,0 +1,28 @@
+name: Trader Watchdog
+
+# Checks from outside Railway that the trading worker is alive. A failed run
+# makes GitHub email whoever watches this workflow, which still works when all
+# of Railway is down. See docs/trading-review/PHASE1_ROLLOUT.md.
+on:
+  workflow_dispatch:
+  # DISABLED until TRADER_WATCHDOG_ENABLED is on in production; before that
+  # every run would fail. GitHub may delay or skip runs at busy times.
+  # schedule:
+  #   - cron: "7,22,37,52 * * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the worker heartbeat
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          curl -sS --fail-with-body --max-time 30 --retry 3 --retry-delay 20 --retry-all-errors \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            https://pooter.world/api/trading/watchdog

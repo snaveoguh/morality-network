@@ -12,16 +12,17 @@
 import { randomUUID } from "node:crypto";
 
 import {
-  executeHyperliquidOrderLive,
   fetchCandles,
   fetchHyperliquidMarketBySymbol,
   resolveHyperliquidAccountAddress,
   simulateHyperliquidOrder,
 } from "./hyperliquid";
 import { globalPositionLock } from "./global-position-lock";
+import { capLeverage, readGuards } from "./guards";
 import { PositionStore } from "./position-store";
 import { getTraderConfig } from "./config";
-import { createTradeDecision, closeTradeDecisionByCloid, newCloid } from "../db/trade-decisions";
+import { createTradeDecision, closeTradeDecisionByCloid } from "../db/trade-decisions";
+import { closeLivePosition, entryCloid, openLivePosition, type LiveEntry } from "./live-orders";
 import type { Position, TraderExecutionConfig } from "./types";
 
 const SCOUT_STORE_PATH = "/tmp/pooter-scout-positions.json";
@@ -98,7 +99,7 @@ export function getScoutConfig(): ScoutConfig {
     dryRun: parseBoolEnv("SCOUT_DRY_RUN", true),
     symbols: parseSymbolsEnv("SCOUT_SYMBOLS", ["BTC", "ETH", "SOL"]),
     entryUsd: Math.max(5, parseNumberEnv("SCOUT_ENTRY_USD", 20)),
-    leverage: Math.max(1, Math.min(20, parseNumberEnv("SCOUT_LEVERAGE", 5))),
+    leverage: capLeverage(Math.max(1, Math.min(20, parseNumberEnv("SCOUT_LEVERAGE", 5))), readGuards()),
     stopLossPct: Math.max(0.005, parseNumberEnv("SCOUT_SL_PCT", 0.02)),
     takeProfitPct: Math.max(0.005, parseNumberEnv("SCOUT_TP_PCT", 0.03)),
     slopeThreshold: Math.max(0, parseNumberEnv("SCOUT_SLOPE_THRESHOLD", 0.005)),
@@ -278,14 +279,14 @@ async function maybeExitPosition(
 
   if (!config.dryRun) {
     try {
-      await executeHyperliquidOrderLive({
+      await closeLivePosition({
         config,
         market,
         side: direction === "long" ? "sell" : "buy",
         leverage: position.leverage ?? 1,
         slippageBps: 100,
-        reduceOnly: true,
         sizeRaw: position.quantityTokenRaw,
+        owner: "scout",
       });
     } catch (err) {
       log(`live close failed for ${symbol}: ${err instanceof Error ? err.message : err}`);
@@ -368,9 +369,9 @@ async function tryOpenPosition(
   }
 
   const side: "buy" | "sell" = signal.side === "long" ? "buy" : "sell";
-  const cloid = newCloid() as `0x${string}`;
+  const cloid = entryCloid(config, "scout");
 
-  let order;
+  let order: LiveEntry;
   try {
     order = config.dryRun
       ? await simulateHyperliquidOrder({
@@ -383,7 +384,7 @@ async function tryOpenPosition(
           szDecimals: market.szDecimals,
           cloid,
         })
-      : await executeHyperliquidOrderLive({
+      : await openLivePosition({
           config,
           market,
           side,
@@ -391,11 +392,15 @@ async function tryOpenPosition(
           slippageBps: cfg.slippageBps,
           notionalUsd: cfg.entryUsd,
           cloid,
+          owner: "scout",
+          stopPricePct: cfg.stopLossPct / cfg.leverage,
         });
   } catch (err) {
     return { opened: false, error: `order: ${err instanceof Error ? err.message : String(err)}` };
   }
 
+  // Maker mode chooses its own client order IDs.
+  const filledCloid = order.cloid ?? cloid;
   const position = buildScoutPosition({
     symbol,
     marketId: market.marketId,
@@ -407,7 +412,7 @@ async function tryOpenPosition(
     cfg,
     signalConfidence: signal.confidence,
     txHash: order.txHash,
-    cloid,
+    cloid: filledCloid,
   });
 
   await store.upsert(position);
@@ -418,7 +423,7 @@ async function tryOpenPosition(
     const wallet = resolveHyperliquidAccountAddress(config, config.privateKey ? (await import("viem/accounts")).privateKeyToAccount(config.privateKey).address : "0x0");
     await createTradeDecision({
       id: position.id,
-      cloid,
+      cloid: filledCloid,
       hlOid: order.orderId ? String(order.orderId) : null,
       wallet,
       marketSymbol: symbol,
@@ -435,6 +440,17 @@ async function tryOpenPosition(
     });
   } catch (dbErr) {
     log(`failed to record TradeDecision for ${symbol} cloid=${cloid}: ${dbErr instanceof Error ? dbErr.message : dbErr}`);
+  }
+
+  if (order.unwound?.flat) {
+    const exitPriceUsd = order.unwound.exitPriceUsd ?? order.fillPriceUsd;
+    await store.close(position.id, { exitPriceUsd, exitReason: "protection-failed" });
+    await closeTradeDecisionByCloid(filledCloid, {
+      closedAt: new Date(),
+      exitReason: "protection-failed",
+      exitRationale: { trigger: `protection-failed: ${order.unwound.reason}`, priceAtTrigger: exitPriceUsd },
+    }).catch((err) => log(`failed to close TradeDecision cloid=${cloid}: ${err instanceof Error ? err.message : err}`));
+    return { opened: false, error: order.unwound.reason };
   }
 
   log(

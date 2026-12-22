@@ -6,7 +6,6 @@ import { getParallelBaseConfig, getTraderConfig } from "./config";
 import type { HyperliquidMarketSnapshot } from "./hyperliquid";
 import {
   builderDexOfSymbol,
-  executeHyperliquidOrderLive,
   fetchHyperliquidAccountValueUsd,
   fetchHyperliquidLivePositionsSnapshot,
   fetchHyperliquidMarketBySymbol,
@@ -16,16 +15,25 @@ import {
   sweepSpotUsdcToPerp,
   fetchRecentCloseFill,
 } from "./hyperliquid";
+import { withAccountLock } from "./account-lock";
+import { sendTraderAlert } from "./alerts";
+import { summarizeCloseFills } from "./close-fills";
+import { reconcileStops } from "./exchange-stops";
+import { guardsOf, type TraderGuards } from "./guards";
+import { createHlPort, type HlPort } from "./hl-port";
+import { closeLivePosition, entryCloid, openLivePosition, type LiveEntry } from "./live-orders";
+import { EntrySkipped } from "./maker-entry";
 import { fetchTokenMarketSnapshot, normalizeQuoteSymbol, type DexScreenerChainId } from "./market";
 import { PositionStore } from "./position-store";
-import { createTradeDecision, updateRuntimeStateByCloid, newCloid, recordTradeDecisionClose } from "../db/trade-decisions";
+import { createTradeDecision, updateRuntimeStateByCloid, recordTradeDecisionClose } from "../db/trade-decisions";
 import { fetchScannerCandidates } from "./scanner-client";
 import { getAggregatedMarketSignals, type AggregatedMarketSignal } from "./signals";
 import { estimateAmountOutMin, executeSwap, readTokenDecimals, waitForSuccess } from "./swap";
 import { checkMoralGate, checkCircuitBreaker, logMoralGateDecision } from "./moral-gate";
 import { AGENT_VAULT_ABI, AGENT_VAULT_ADDRESS } from "../contracts";
 import { computeKelly, consecutiveLosses } from "./kelly";
-import { genericOrderLeverage } from "./leverage";
+import { genericOrderLeverage, marginLeverage } from "./leverage";
+import { createRiskGuard, type RiskGuard } from "./risk-guard";
 import { gatedSymbols, positionsToJournal } from "./trade-journal";
 import { fetchTechnicalSignal } from "./technical";
 import { detectPatterns } from "./pattern-detector";
@@ -139,8 +147,18 @@ function dexScreenerChainForVenue(
   return venue === "ethereum-spot" ? "ethereum" : "base";
 }
 
-class TraderEngine {
+/** Stop distance as a fraction of price. */
+function positionStopPricePct(position: Position): number {
+  return position.stopPricePct ?? position.stopLossPct / (position.leverage ?? 1);
+}
+
+/** Exported for tests; use getTraderEngine() elsewhere. */
+export class TraderEngine {
   private readonly config: TraderExecutionConfig;
+  private readonly guards: TraderGuards;
+  private cachedPort: HlPort | null = null;
+  private cachedRiskGuard: RiskGuard | null = null;
+  private breakerRestored = false;
   private readonly store: PositionStore;
   private readonly clients: ReturnType<typeof createTraderClients>;
   private readonly initPromise: Promise<void>;
@@ -155,9 +173,70 @@ class TraderEngine {
 
   constructor(config: TraderExecutionConfig) {
     this.config = config;
+    this.guards = guardsOf(config);
     this.clients = createTraderClients(config);
     this.store = new PositionStore(config.positionStorePath);
     this.initPromise = this.store.load();
+  }
+
+  private get port(): HlPort {
+    this.cachedPort ??= createHlPort(this.config);
+    return this.cachedPort;
+  }
+
+  private get isLiveHyperliquid(): boolean {
+    return !this.config.dryRun && this.config.executionVenue === "hyperliquid-perp";
+  }
+
+  /** True when stops rest on the exchange (TRADER_EXCHANGE_STOPS=on, live venue only). */
+  private get exchangeStopsOn(): boolean {
+    return this.isLiveHyperliquid && this.guards.exchangeStops === "on";
+  }
+
+  /** The account kill switch, or null while TRADER_KILL_SWITCH_ENABLED is off. */
+  private get riskGuard(): RiskGuard | null {
+    if (!this.isLiveHyperliquid || !this.guards.killSwitch) return null;
+    this.cachedRiskGuard ??= createRiskGuard(this.config, { port: this.port });
+    return this.cachedRiskGuard;
+  }
+
+  /** Whether a position that vanished should be explained from its fills. */
+  private get classifiesCloses(): boolean {
+    return this.exchangeStopsOn || this.riskGuard !== null;
+  }
+
+  /** Price distance for a position the store has no stop for. */
+  private defaultStopPricePct(leverage: number): number {
+    const { priceStops, stopLossPct } = this.config.risk;
+    return priceStops?.enabled ? priceStops.stopPct : stopLossPct / Math.max(1, leverage);
+  }
+
+  /**
+   * Make the exchange hold exactly one correct stop per position. Returns false
+   * when any position may be unprotected, in which case nothing new is opened.
+   * Takes the account lock.
+   */
+  async syncExchangeStops(opts: { startup?: boolean; afterClose?: boolean } = {}): Promise<boolean> {
+    const mode = this.guards.exchangeStops;
+    if (!this.isLiveHyperliquid || mode === "off") return true;
+    await this.initPromise;
+    const report = await withAccountLock(() =>
+      reconcileStops(
+        { port: this.port, alert: sendTraderAlert, slippageBps: this.guards.stopSlippageBps },
+        {
+          mode,
+          stopPricePctFor: (live) => {
+            const stored = this.store
+              .getOpen()
+              .find((p) => p.id.startsWith("hl:") && p.marketSymbol === live.symbol);
+            return stored ? positionStopPricePct(stored) : this.defaultStopPricePct(live.leverage);
+          },
+          staleEntryMs: opts.startup ? 0 : undefined,
+          orphanMinAgeMs: opts.afterClose ? 0 : undefined,
+        },
+      ),
+    );
+    return mode === "observe" || report.ok;
   }
 
   async runCycle(): Promise<TraderCycleReport> {
@@ -176,6 +255,40 @@ class TraderEngine {
       errors: [],
     };
     report.openPositions = await this.getCurrentOpenPositionCount();
+
+    // Before the live gate: open positions need their stops even when the
+    // account is not allowed to open new ones.
+    let entriesBlocked = false;
+    if (!(await this.syncExchangeStops())) {
+      entriesBlocked = true;
+      report.errors.push("exchange-stops:not verified, no new entries this cycle");
+    }
+    if (this.isLiveHyperliquid && (this.guards.recordFills || this.guards.killSwitch)) {
+      const fills = this.riskGuard ?? createRiskGuard(this.config, { port: this.port });
+      await fills.syncFills().catch((error) => {
+        report.errors.push(`fills:${error instanceof Error ? error.message : "sync failed"}`);
+      });
+    }
+    const riskGuard = this.riskGuard;
+    if (riskGuard) {
+      const gate = await riskGuard.check();
+      if (!gate.allowed) {
+        entriesBlocked = true;
+        report.errors.push(`kill-switch:${gate.reason}`);
+      }
+      if (!this.breakerRestored) {
+        try {
+          const saved = await riskGuard.loadBreaker();
+          this.circuitBreakerPauseUntil = saved.pauseUntil;
+          this.circuitBreakerServedAt = saved.servedAt;
+          this.breakerRestored = true;
+        } catch (error) {
+          // A pause may be in force that we cannot see.
+          entriesBlocked = true;
+          report.errors.push(`circuit-breaker:state unreadable: ${error instanceof Error ? error.message : "unknown error"}`);
+        }
+      }
+    }
 
     const readiness = await this.getReadiness();
     report.readiness = readiness;
@@ -204,6 +317,7 @@ class TraderEngine {
       console.log(`[trader] circuit breaker pause served, loss streak reset — resuming trading`);
       this.circuitBreakerServedAt = this.circuitBreakerPauseUntil;
       this.circuitBreakerPauseUntil = null;
+      await this.saveBreaker(report);
     }
     const journal = positionsToJournal(this.store.getAll());
     const lossStreak = consecutiveLosses(journal, this.circuitBreakerServedAt);
@@ -216,6 +330,7 @@ class TraderEngine {
       // Set pause timer if not already set
       if (this.circuitBreakerPauseUntil === null || Date.now() >= this.circuitBreakerPauseUntil) {
         this.circuitBreakerPauseUntil = Date.now() + this.config.risk.circuitBreakerPauseMs;
+        await this.saveBreaker(report);
       }
       console.log(`[trader] ${cbCheck.reason}`);
       report.errors.push(`circuit-breaker:${cbCheck.reason}`);
@@ -249,6 +364,12 @@ class TraderEngine {
       } catch (err) {
         console.warn("[trader] autoresearch cycle failed:", err instanceof Error ? err.message : err);
       }
+    }
+
+    if (entriesBlocked) {
+      report.openPositions = await this.getCurrentOpenPositionCount();
+      report.finishedAt = Date.now();
+      return report;
     }
 
     let candidates: ScannerLaunch[] = [];
@@ -290,6 +411,13 @@ class TraderEngine {
         report.entries.push(opened);
         entries += 1;
       } catch (error) {
+        if (error instanceof EntrySkipped) {
+          // It used up its waiting time, so it uses up its slot in this cycle too.
+          console.log(`[trader] ${error.message}`);
+          report.skipped.push(error.message);
+          entries += 1;
+          continue;
+        }
         const msg = `entry:${candidate.tokenAddress}:${error instanceof Error ? error.message : "unknown error"}`;
         console.error(`[trader] entry error: ${msg}`);
         report.errors.push(msg);
@@ -299,6 +427,14 @@ class TraderEngine {
     report.openPositions = await this.getCurrentOpenPositionCount();
     report.finishedAt = Date.now();
     return report;
+  }
+
+  private async saveBreaker(report: TraderCycleReport): Promise<void> {
+    try {
+      await this.riskGuard?.saveBreaker(this.circuitBreakerPauseUntil, this.circuitBreakerServedAt);
+    } catch (error) {
+      report.errors.push(`circuit-breaker:not saved: ${error instanceof Error ? error.message : "unknown error"}`);
+    }
   }
 
   async listPositions(): Promise<Position[]> {
@@ -366,6 +502,13 @@ class TraderEngine {
         // stops that must survive every re-sync; resetting to config here
         // would silently collapse them to the generic leveraged-PnL stops.
         stopLossPct: existing?.stopLossPct ?? this.config.risk.stopLossPct,
+        ...(this.exchangeStopsOn
+          ? {
+              stopPricePct: existing
+                ? positionStopPricePct(existing)
+                : this.defaultStopPricePct(live.leverage ?? this.config.hyperliquid.defaultLeverage),
+            }
+          : {}),
         takeProfitPct: existing?.takeProfitPct ?? this.config.risk.takeProfitPct,
         openedAt: existing?.openedAt ?? Date.now(),
         txHash: existing?.txHash,
@@ -456,16 +599,42 @@ class TraderEngine {
       }
 
       this.disappearMisses.delete(stored.id);
-      const exitNote = closedPnlFromHl !== undefined
+      let exitReason: NonNullable<Position["exitReason"]> = "manual";
+      if (this.classifiesCloses && stored.marketSymbol) {
+        try {
+          const summary = summarizeCloseFills(await this.port.fillsSince(stored.openedAt), {
+            symbol: stored.marketSymbol,
+            isShort: stored.direction === "short",
+            openedAt: stored.openedAt,
+            entryPriceUsd: stored.entryPriceUsd,
+            stopPricePct: positionStopPricePct(stored),
+          });
+          if (summary) {
+            exitReason = summary.reason;
+            exitPriceUsd = summary.exitPriceUsd;
+            closedPnlFromHl = summary.closedPnlUsd;
+          }
+        } catch (error) {
+          console.warn(`[trader] close fills for ${stored.marketSymbol} unavailable: ${error instanceof Error ? error.message : error}`);
+        }
+      }
+      const exitNote = exitReason !== "manual"
+        ? exitReason
+        : closedPnlFromHl !== undefined
         ? `manual (disappeared from HL, actual fill PnL: $${closedPnlFromHl.toFixed(4)})`
         : "manual (disappeared from HL)";
       await this.store.close(stored.id, {
-        exitReason: "manual",
+        exitReason,
         exitPriceUsd,
         closedAt: Date.now(),
-        exitRationale: this.buildExitRationale(stored, exitNote, exitPriceUsd),
+        exitRationale: this.buildExitRationale(
+          stored,
+          exitNote,
+          exitPriceUsd,
+          this.classifiesCloses ? closedPnlFromHl : undefined,
+        ),
       });
-      await this.mirrorCloseToPg(stored, "manual", exitPriceUsd, closedPnlFromHl);
+      await this.mirrorCloseToPg(stored, exitReason, exitPriceUsd, closedPnlFromHl);
     }
 
     return positions;
@@ -814,7 +983,11 @@ class TraderEngine {
               ? (position.entryPriceUsd - currentPriceForCheck) / position.entryPriceUsd
               : (currentPriceForCheck - position.entryPriceUsd) / position.entryPriceUsd;
             const pnlPctCheck = pricePctCheck * levCheck;
-            if (pnlPctCheck < -0.5) {
+            // Stops have no minimum hold: only profit-side and signal exits wait.
+            if (this.exchangeStopsOn && pricePctCheck <= -positionStopPricePct(position)) {
+              const closed = await this.closePosition(position, "stop-loss", currentPriceForCheck);
+              if (closed) report.exits.push(closed);
+            } else if (pnlPctCheck < -0.5) {
               console.log(
                 `[trader] catastrophic-loss: closing ${position.marketSymbol} at ${(pnlPctCheck * 100).toFixed(1)}% despite min-hold (age=${(positionAgeMs / 60_000).toFixed(0)}min)`,
               );
@@ -872,7 +1045,7 @@ class TraderEngine {
 
         // ── Stop-loss: full close (threshold is leverage-adjusted) ──
         // stopLossPct=0.2 at 40x means close at 0.5% adverse price move
-        const stopPriceMove = position.stopLossPct / lev;
+        const stopPriceMove = positionStopPricePct(position);
         const stopPrice = isShort
           ? position.entryPriceUsd * (1 + stopPriceMove)
           : position.entryPriceUsd * (1 - stopPriceMove);
@@ -1227,14 +1400,14 @@ class TraderEngine {
       return dryResult;
     }
 
-    const execution = await executeHyperliquidOrderLive({
+    const execution = await closeLivePosition({
       config: this.config,
       market,
       side: closeSide,
       leverage: position.leverage ?? this.config.hyperliquid.defaultLeverage,
       slippageBps: this.config.risk.slippageBps,
-      reduceOnly: true,
       sizeRaw: position.quantityTokenRaw,
+      owner: "engine",
     });
 
     const closed = await this.store.close(position.id, {
@@ -1246,6 +1419,9 @@ class TraderEngine {
 
     // Mirror close to pooter.trade_decisions (best-effort)
     await this.mirrorCloseToPg(position, reason, execution.fillPriceUsd);
+
+    // Clears the leftover stop, or re-protects a remainder if the close was partial.
+    if (this.exchangeStopsOn) await this.syncExchangeStops({ afterClose: true });
 
     return closed;
   }
@@ -1310,14 +1486,14 @@ class TraderEngine {
     }
 
     try {
-      await executeHyperliquidOrderLive({
+      await closeLivePosition({
         config: this.config,
         market,
         side: closeSide,
         leverage: position.leverage ?? this.config.hyperliquid.defaultLeverage,
         slippageBps: this.config.risk.slippageBps,
-        reduceOnly: true,
         sizeRaw: partialSizeRaw,
+        owner: "engine",
       });
 
       // Update stored position with reduced quantity
@@ -1332,6 +1508,8 @@ class TraderEngine {
         });
         await this.mirrorCloseToPg(position, "take-profit", currentPriceUsd);
       }
+      // Resize the stop to what is left.
+      if (this.exchangeStopsOn) await this.syncExchangeStops({ afterClose: true });
       return true;
     } catch (error) {
       console.error(`[trader] partial close failed: ${error instanceof Error ? error.message : "unknown"}`);
@@ -1878,19 +2056,48 @@ class TraderEngine {
       } catch { /* use fallback */ }
     }
 
-    const kelly = computeKelly({
-      config: this.config,
-      accountValueUsd,
-      compositeConfidence,
-      journal,
-      symbol: market.symbol,
-      stopDistancePct: this.config.risk.stopLossPct,
-    });
+    const priceStops = this.config.risk.priceStops?.enabled ? this.config.risk.priceStops : null;
+    const rawLeverageFor = (notional: number, kellyLeverage: number) =>
+      this.guards.leverageCap !== null
+        ? marginLeverage({
+            notionalUsd: notional,
+            equityUsd: accountValueUsd,
+            maxOpenPositions: this.config.risk.maxOpenPositions,
+          })
+        : kellyLeverage > 1 ? kellyLeverage : this.config.hyperliquid.defaultLeverage;
+    const genericLeverageFor = (requested: number) =>
+      genericOrderLeverage({
+        requested,
+        configMax: this.config.risk.maxLeverage,
+        marketMax: market.maxLeverage,
+        stopPricePct: priceStops?.stopPct ?? null,
+      });
+    const kellyFor = (stopDistancePct: number) =>
+      computeKelly({
+        config: this.config,
+        accountValueUsd,
+        compositeConfidence,
+        journal,
+        symbol: market.symbol,
+        stopDistancePct,
+      });
+
+    let kelly = kellyFor(this.config.risk.stopLossPct);
+    if (this.guards.sizingFixes && !kelly.skip) {
+      // Kelly divides the risk budget by the stop as a move in PRICE.
+      // stopLossPct is a loss on margin: the price move times leverage.
+      kelly = kellyFor(
+        priceStops?.stopPct ??
+          this.config.risk.stopLossPct /
+            genericLeverageFor(rawLeverageFor(kelly.positionNotionalUsd, kelly.leverage)),
+      );
+    }
 
     // ═══ CONVICTION OVERRIDE — per-symbol "size up when the signal is exceptional" ═══
     // Off unless TRADER_CONVICTION_SYMBOLS is set. When it fires it replaces
     // Kelly sizing, the per-position/portfolio caps and the leveraged-PnL stops
     // with account-fraction sizing at the configured leverage and PRICE-space stops.
+    // With TRADER_SIZING_FIXES_ENABLED the position and portfolio caps apply to it too.
     const conviction = this.resolveConviction(market, composite.confidence, direction, accountValueUsd);
     if (conviction) {
       console.log(`[trader] CONVICTION ${conviction.reason}`);
@@ -1922,6 +2129,11 @@ class TraderEngine {
       return null;
     }
     const notionalUsd = Math.max(requestedNotionalUsd, exchangeMinNotionalUsd);
+    if (this.guards.sizingFixes && notionalUsd > this.config.risk.maxPositionUsd) {
+      throw new Error(
+        `${market.symbol} minimum order $${exchangeMinNotionalUsd.toFixed(2)} is above the $${this.config.risk.maxPositionUsd} position cap`,
+      );
+    }
 
     // ═══ FEE-AWARENESS GATE — edge must exceed fees by a hurdle multiplier ═══
     const HL_ROUND_TRIP_FEE_RATE = 0.0007;
@@ -1938,7 +2150,7 @@ class TraderEngine {
 
     const portfolioNotional = openPositions.reduce((sum, position) => sum + position.entryNotionalUsd, 0);
     if (portfolioNotional + notionalUsd > this.config.risk.maxPortfolioUsd) {
-      if (conviction) {
+      if (conviction && !this.guards.sizingFixes) {
         console.log(
           `[trader] conviction: bypassing portfolio cap ($${(portfolioNotional + notionalUsd).toFixed(0)} > $${this.config.risk.maxPortfolioUsd}) — margin check happens at the exchange`,
         );
@@ -1952,19 +2164,11 @@ class TraderEngine {
       `composite=${composite.confidence.toFixed(2)} kelly=${kelly.fraction.toFixed(3)} (${kelly.phase})`,
     );
 
-    const rawLeverage = kelly.leverage > 1 ? kelly.leverage : this.config.hyperliquid.defaultLeverage;
+    const rawLeverage = rawLeverageFor(notionalUsd, kelly.leverage);
     // Conviction leverage is already clamped to the market's HL max and is
     // deliberately NOT subject to TRADER_MAX_LEVERAGE (that cap is for the
     // generic Kelly path).
-    const priceStops = this.config.risk.priceStops?.enabled ? this.config.risk.priceStops : null;
-    const orderLeverage = conviction
-      ? conviction.leverage
-      : genericOrderLeverage({
-          requested: rawLeverage,
-          configMax: this.config.risk.maxLeverage,
-          marketMax: market.maxLeverage,
-          stopPricePct: priceStops?.stopPct ?? null,
-        });
+    const orderLeverage = conviction ? conviction.leverage : genericLeverageFor(rawLeverage);
     if (!conviction && orderLeverage < Math.min(rawLeverage, this.config.risk.maxLeverage)) {
       console.log(
         `[trader] ${market.symbol} leverage ${Math.min(rawLeverage, this.config.risk.maxLeverage)}x -> ${orderLeverage}x ` +
@@ -1977,7 +2181,7 @@ class TraderEngine {
     const positionId = `hl:${market.symbol}:${market.marketId}`;
     // 32-char hex cloid (with 0x prefix) — HL echoes this on every fill of
     // the order, joining HL fills back to our pooter.trade_decisions row.
-    const cloid = newCloid() as `0x${string}`;
+    const cloid = entryCloid(this.config, "engine");
 
     // Archive any existing closed position at this ID before we overwrite
     const closedAtId = this.store.getAll().find((p) => p.id === positionId && p.status === "closed");
@@ -2066,7 +2270,7 @@ class TraderEngine {
     await this.store.upsert(prePosition);
 
     // ─── Now place the actual order ───
-    let order: Awaited<ReturnType<typeof executeHyperliquidOrderLive>>;
+    let order: LiveEntry;
     try {
       order = this.config.dryRun
         ? await simulateHyperliquidOrder({
@@ -2079,7 +2283,7 @@ class TraderEngine {
             szDecimals: market.szDecimals,
             cloid,
           })
-        : await executeHyperliquidOrderLive({
+        : await openLivePosition({
             config: this.config,
             market,
             side,
@@ -2087,10 +2291,14 @@ class TraderEngine {
             slippageBps: this.config.risk.slippageBps,
             notionalUsd,
             cloid,
+            owner: "engine",
+            stopPricePct: positionStopPricePct(prePosition),
           });
     } catch (orderErr) {
       // Order failed — delete pre-persisted position so it doesn't poison the Kelly journal
-      console.error(`[trader] HL order failed for ${market.symbol}: ${orderErr instanceof Error ? orderErr.message : orderErr}`);
+      if (!(orderErr instanceof EntrySkipped)) {
+        console.error(`[trader] HL order failed for ${market.symbol}: ${orderErr instanceof Error ? orderErr.message : orderErr}`);
+      }
       this.store.deleteById(positionId);
       throw orderErr;
     }
@@ -2100,6 +2308,8 @@ class TraderEngine {
     // ─── Update with actual fill data (rationale already persisted above) ───
     const opened: Position = {
       ...prePosition,
+      ...(this.exchangeStopsOn ? { stopPricePct: positionStopPricePct(prePosition) } : {}),
+      ...(order.cloid ? { cloid: order.cloid } : {}),
       leverage: order.leverage,
       entryPriceUsd: order.fillPriceUsd,
       quantityTokenRaw: order.sizeRaw,
@@ -2109,6 +2319,7 @@ class TraderEngine {
       entryRationale: {
         ...entryRationale,
         entryPriceUsd: order.fillPriceUsd,
+        ...(order.execution ? { execution: order.execution } : {}),
         compositeDirection: composite.direction,
         compositeConfidence: Math.min(1, composite.confidence),
         compositeReasons: composite.reasons,
@@ -2135,7 +2346,7 @@ class TraderEngine {
       const wallet = resolveHyperliquidAccountAddress(this.config, this.clients.address);
       await createTradeDecision({
         id: positionId,
-        cloid,
+        cloid: order.cloid ?? cloid,
         hlOid: order.orderId ? String(order.orderId) : null,
         wallet,
         marketSymbol: market.symbol,
@@ -2161,6 +2372,16 @@ class TraderEngine {
       console.error(
         `[trader] failed to record TradeDecision for ${market.symbol} cloid=${cloid}: ${dbErr instanceof Error ? dbErr.message : dbErr}`,
       );
+    }
+
+    if (order.unwound?.flat) {
+      const exitPriceUsd = order.unwound.exitPriceUsd ?? order.fillPriceUsd;
+      await this.store.close(positionId, {
+        exitReason: "protection-failed",
+        exitPriceUsd,
+        exitRationale: this.buildExitRationale(opened, `protection-failed: ${order.unwound.reason}`, exitPriceUsd),
+      });
+      await this.mirrorCloseToPg(opened, "protection-failed", exitPriceUsd);
     }
 
     return opened;
@@ -2200,6 +2421,7 @@ class TraderEngine {
     const marginUsd = accountValueUsd * Math.max(0, Math.min(1, c.marginFraction));
     let notionalUsd = marginUsd * leverage;
     if (c.maxNotionalUsd > 0) notionalUsd = Math.min(notionalUsd, c.maxNotionalUsd);
+    if (this.guards.sizingFixes) notionalUsd = Math.min(notionalUsd, this.config.risk.maxPositionUsd);
     if (!Number.isFinite(notionalUsd) || notionalUsd <= 0) return null;
 
     const stopLossPct = c.stopPricePct * leverage;
@@ -2402,6 +2624,7 @@ function redactedConfigFrom(config: TraderExecutionConfig) {
     scannerApiUrl: config.scannerApiUrl,
     quoteTokens: config.quoteTokens,
     risk: config.risk,
+    guards: guardsOf(config),
     safety: config.safety,
     hyperliquid: {
       apiUrl: config.hyperliquid.apiUrl,
@@ -2518,6 +2741,11 @@ export function getParallelTraderEngines(): Array<{ runnerId: RunnerId; label: s
       runnerId: runner.id,
       label: runner.label,
     }));
+}
+
+/** Protect open positions before anything else runs at worker start. */
+export async function protectPositionsOnStart(): Promise<void> {
+  await getTraderEngine().syncExchangeStops({ startup: true });
 }
 
 export async function runTraderCycle(): Promise<TraderCycleReport> {

@@ -19,3 +19,16 @@ export function genericOrderLeverage(args: {
   }
   return Math.max(1, Math.floor(lev));
 }
+
+/**
+ * Lowest whole leverage at which `notionalUsd` fits in an equal share of the
+ * account: each of `maxOpenPositions` slots may post up to 90% / slots of
+ * equity as margin. On cross margin leverage does not change the liquidation
+ * price, it only sets how much margin a position reserves, so there is no
+ * reason to ask for more than the book needs. Used once the leverage cap is on.
+ */
+export function marginLeverage(args: { notionalUsd: number; equityUsd: number; maxOpenPositions: number }): number {
+  const slotUsd = (args.equityUsd * 0.9) / Math.max(1, args.maxOpenPositions);
+  if (!(slotUsd > 0) || !(args.notionalUsd > 0)) return 1;
+  return Math.max(1, Math.ceil(args.notionalUsd / slotUsd));
+}

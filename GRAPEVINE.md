@@ -9,6 +9,14 @@ Each node carries: **when · what · why · where · rollback**.
 
 ---
 
+## ▲ node 120 · trader Phase 1 safeguards: exchange stops, 5x cap, kill switch, maker entries, sizing fixes (all flags off)
+
+**when** — 2026-12-22
+**what** — five safeguards for the perp trader, each behind a flag that defaults to the old behaviour, so merging changes nothing live. Reduce-only stops resting on Hyperliquid (`TRADER_EXCHANGE_STOPS`); 5x cap and liquidation check (`TRADER_LEVERAGE_CAP_ENABLED`, `TRADER_LIQ_CHECK_ENABLED`); daily-loss and drawdown halt, close-all, alerts and heartbeat (`TRADER_KILL_SWITCH_ENABLED`, `TRADER_WATCHDOG_ENABLED`); post-only entries and maker/taker per fill (`TRADER_ENTRY_MODE`, `TRADER_RECORD_FILLS`); Kelly stop input and conviction caps (`TRADER_SIZING_FIXES_ENABLED`). Agent orders can carry a tagged client order ID (prefix `0x706f6f74`). Not run on testnet or mainnet.
+**why** — stops lived only in a worker that was down about 15 hours on 18 December (node 119), nothing limited account losses, and nobody was told.
+**where** — `web/src/lib/trading/{guards,agent-cloid,alerts,account-lock,hl-port,exchange-stops,close-fills,live-orders,liquidation,equity-nav,risk-store,risk-guard,close-all,heartbeat,watchdog,maker-entry}.ts`, plus engine, scalper, scout, config, kelly, leverage, hyperliquid and the worker; `/api/trading/{kill-switch,watchdog}`; `web/migrations/021_trader_risk_state.sql` (**not run anywhere**); `.github/workflows/trader-watchdog.yml` (manual only). Flags, order and testnet steps: `docs/trading-review/PHASE1_ROLLOUT.md`.
+**rollback** — unset the flags and restart the worker, or revert the merge. Resting stops stay on Hyperliquid until cancelled there.
+
 ## ▲ node 119 · Railway bill cut: dead services stopped, dev sleeps when idle, prod restored
 
 **when** — 2026-12-18

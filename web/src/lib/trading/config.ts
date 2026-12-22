@@ -6,6 +6,7 @@ import type {
   VaultRailConfig,
   VaultStrategyConfig,
 } from "./types";
+import { capLeverage, readGuards } from "./guards";
 
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 
@@ -268,6 +269,8 @@ export function getTraderConfig(): TraderExecutionConfig {
     USDC: entryBudget("USDC", "25", quoteTokenDecimals.USDC),
   };
 
+  const guards = readGuards();
+
   return {
     executionVenue,
     dryRun: boolFromEnv("TRADER_DRY_RUN", true),
@@ -307,7 +310,7 @@ export function getTraderConfig(): TraderExecutionConfig {
       stopLossPct: numberFromEnv("TRADER_STOP_LOSS_PCT", 0.12),
       takeProfitPct: numberFromEnv("TRADER_TAKE_PROFIT_PCT", 0.30),
       slippageBps: numberFromEnv("TRADER_SLIPPAGE_BPS", 250),
-      maxLeverage: numberFromEnv("TRADER_MAX_LEVERAGE", 40),
+      maxLeverage: capLeverage(numberFromEnv("TRADER_MAX_LEVERAGE", 40), guards),
       minSignalConfidence: numberFromEnv("TRADER_MIN_SIGNAL_CONFIDENCE", 0.82),
       trailingStopPct: numberFromEnv("TRADER_TRAILING_STOP_PCT", 0.08),
       trailingStopActivationPct: numberFromEnv("TRADER_TRAILING_STOP_ACTIVATION_PCT", 0.04),
@@ -345,7 +348,7 @@ export function getTraderConfig(): TraderExecutionConfig {
           .map((s) => s.trim().toUpperCase())
           .filter(Boolean),
         minConfidence: numberFromEnv("TRADER_CONVICTION_MIN_CONFIDENCE", 0.9),
-        leverage: numberFromEnv("TRADER_CONVICTION_LEVERAGE", 10),
+        leverage: capLeverage(numberFromEnv("TRADER_CONVICTION_LEVERAGE", 10), guards),
         marginFraction: numberFromEnv("TRADER_CONVICTION_MARGIN_FRACTION", 0.5),
         maxNotionalUsd: numberFromEnv("TRADER_CONVICTION_MAX_NOTIONAL_USD", 0),
         stopPricePct: numberFromEnv("TRADER_CONVICTION_STOP_PRICE_PCT", 0.02),
@@ -365,12 +368,13 @@ export function getTraderConfig(): TraderExecutionConfig {
       isTestnet: boolFromEnv("HYPERLIQUID_IS_TESTNET", false),
       accountAddress: optionalAddressFromEnv("HYPERLIQUID_ACCOUNT_ADDRESS"),
       defaultMarket: stringFromEnv("HYPERLIQUID_DEFAULT_MARKET", "BTC").toUpperCase(),
-      defaultLeverage: numberFromEnv("HYPERLIQUID_DEFAULT_LEVERAGE", 20),
+      defaultLeverage: capLeverage(numberFromEnv("HYPERLIQUID_DEFAULT_LEVERAGE", 20), guards),
       entryNotionalUsd: numberFromEnv("HYPERLIQUID_ENTRY_USD", 30),
       minAccountValueUsd: numberFromEnv("HYPERLIQUID_MIN_ACCOUNT_VALUE_USD", 100),
       watchMarkets: stringFromEnv("HYPERLIQUID_WATCH_MARKETS", "BTC,ETH,SOL,HYPE,XRP,SUI,DOGE,LINK,AVAX,BNB,PAXG,TAO,ZEC,FET,BCH,WLD,AAVE,OP,ARB").split(",").map((s) => normalizeWatchMarket(s)).filter(Boolean),
       builderDexes: stringFromEnv("HYPERLIQUID_BUILDER_DEXES", "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
     },
+    guards,
     vaultStrategy: buildVaultStrategyConfig("TRADER"),
     vaultRail: buildVaultRailConfig("TRADER", rpcUrl),
   };
@@ -508,7 +512,7 @@ export function getScalperConfig(): ScalperConfig {
     stopLossPct: numberFromEnv("SCALPER_STOP_LOSS_PCT", 0.025),
     takeProfitPct: numberFromEnv("SCALPER_TAKE_PROFIT_PCT", 0.08),
     maxPositionUsd: numberFromEnv("SCALPER_MAX_POSITION_USD", 100),
-    defaultLeverage: numberFromEnv("SCALPER_DEFAULT_LEVERAGE", 10),
+    defaultLeverage: capLeverage(numberFromEnv("SCALPER_DEFAULT_LEVERAGE", 10), readGuards()),
     cooldownMs: numberFromEnv("SCALPER_COOLDOWN_MS", 3_600_000),
     maxHoldMs: numberFromEnv("SCALPER_MAX_HOLD_MS", 7_200_000),
     maxOpenScalps: numberFromEnv("SCALPER_MAX_OPEN_SCALPS", 1),
