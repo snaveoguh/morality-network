@@ -45,6 +45,8 @@ export interface TraderGuards {
   makerFallback: "market" | "skip";
   /** TRADER_RECORD_FILLS — store every fill with maker/taker in pooter.hl_fills. */
   recordFills: boolean;
+  /** TRADER_SIZING_FIXES_ENABLED — Kelly gets the stop as a price distance; conviction obeys the caps. */
+  sizingFixes: boolean;
 }
 
 export const DEFAULT_GUARDS: Readonly<TraderGuards> = Object.freeze({
@@ -61,6 +63,7 @@ export const DEFAULT_GUARDS: Readonly<TraderGuards> = Object.freeze({
   makerTimeoutMs: 45_000,
   makerFallback: "skip",
   recordFills: false,
+  sizingFixes: false,
 });
 
 type Env = Record<string, string | undefined>;
@@ -129,6 +132,7 @@ export function readGuards(env: Env = process.env): TraderGuards {
     makerTimeoutMs: readNumber(env, "TRADER_MAKER_TIMEOUT_MS", DEFAULT_GUARDS.makerTimeoutMs, (v) => v >= 1_000 && v <= 120_000),
     makerFallback: readChoice(env, "TRADER_MAKER_FALLBACK", ["market", "skip"], DEFAULT_GUARDS.makerFallback),
     recordFills: readBool(env, "TRADER_RECORD_FILLS", DEFAULT_GUARDS.recordFills),
+    sizingFixes: readBool(env, "TRADER_SIZING_FIXES_ENABLED", DEFAULT_GUARDS.sizingFixes),
   };
 }
 

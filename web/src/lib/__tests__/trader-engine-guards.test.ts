@@ -376,3 +376,90 @@ describe("maker entries", () => {
     expect(await engine().listPositions()).toEqual([]);
   });
 });
+
+describe("TRADER_SIZING_FIXES_ENABLED", () => {
+  const riskBudget = 200 * 0.25 * ((1.5 * 0.95 - 0.05) / 1.5); // equity × cold-start Kelly
+  const notional = () => h.orders[0].notionalUsd as number;
+
+  describe("Kelly", () => {
+    beforeEach(() => {
+      h.hl.accountValueUsd = 200;
+      vi.stubEnv("HYPERLIQUID_ENTRY_USD", "9000");
+      vi.stubEnv("TRADER_MAX_POSITION_USD", "9000");
+      vi.stubEnv("TRADER_MAX_PORTFOLIO_USD", "9000");
+      vi.stubEnv("TRADER_STOP_LOSS_PCT", "0.12");
+    });
+
+    it("off: divides by the margin loss, whatever the real stop is", async () => {
+      await engine().runCycle();
+      expect(notional() * 0.12).toBeCloseTo(riskBudget);
+    });
+
+    it("on, price stops: what the stop loses is the risk budget", async () => {
+      vi.stubEnv("TRADER_SIZING_FIXES_ENABLED", "true");
+      await engine().runCycle();
+      expect(notional() * 0.04).toBeCloseTo(riskBudget);
+    });
+
+    it("on, leveraged stops: uses stopLossPct divided by the leverage of the order", async () => {
+      vi.stubEnv("TRADER_SIZING_FIXES_ENABLED", "true");
+      vi.stubEnv("TRADER_STOPS_MODE", "leveraged");
+      await engine().runCycle();
+      expect(h.orders[0].leverage).toBe(5);
+      expect(notional() * (0.12 / 5)).toBeCloseTo(riskBudget);
+    });
+
+    it("still obeys the position cap", async () => {
+      vi.stubEnv("TRADER_SIZING_FIXES_ENABLED", "true");
+      vi.stubEnv("TRADER_MAX_POSITION_USD", "150");
+      await engine().runCycle();
+      expect(notional()).toBe(150);
+    });
+  });
+
+  describe("conviction", () => {
+    beforeEach(() => {
+      vi.stubEnv("TRADER_CONVICTION_SYMBOLS", "ETH");
+      vi.stubEnv("TRADER_MAX_POSITION_USD", "150");
+    });
+
+    it("off: ignores both caps", async () => {
+      vi.stubEnv("TRADER_MAX_PORTFOLIO_USD", "100");
+      await engine().runCycle();
+      expect(notional()).toBe(5_000); // half of $1,000 at 10x
+    });
+
+    it("on: is held to the position cap", async () => {
+      vi.stubEnv("TRADER_SIZING_FIXES_ENABLED", "true");
+      await engine().runCycle();
+      expect(notional()).toBe(150);
+    });
+
+    it("on: is refused when the portfolio cap is reached", async () => {
+      vi.stubEnv("TRADER_SIZING_FIXES_ENABLED", "true");
+      vi.stubEnv("TRADER_MAX_PORTFOLIO_USD", "100");
+      const report = await engine().runCycle();
+      expect(report.errors.join()).toContain("portfolio limit reached");
+      expect(h.orders).toEqual([]);
+    });
+  });
+
+  it("on: skips a market whose minimum order is above the position cap", async () => {
+    vi.stubEnv("TRADER_SIZING_FIXES_ENABLED", "true");
+    vi.stubEnv("TRADER_MAX_POSITION_USD", "5");
+    const report = await engine().runCycle();
+    expect(report.errors.join()).toContain("above the $5 position cap");
+    expect(h.orders).toEqual([]);
+  });
+});
+
+describe("lost env vars", () => {
+  it("fall back to today's behaviour as a whole: dry run, every safeguard off", () => {
+    for (const key of Object.keys(process.env)) {
+      if (/^(TRADER|HYPERLIQUID|AGENT|PRIVATE)_/.test(key)) vi.stubEnv(key, undefined);
+    }
+    const config = getTraderConfig();
+    expect(config.dryRun).toBe(true);
+    expect(config.guards).toMatchObject({ exchangeStops: "off", leverageCap: null, killSwitch: false, entryMode: "taker", sizingFixes: false });
+  });
+});

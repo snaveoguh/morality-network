@@ -2054,19 +2054,48 @@ export class TraderEngine {
       } catch { /* use fallback */ }
     }
 
-    const kelly = computeKelly({
-      config: this.config,
-      accountValueUsd,
-      compositeConfidence,
-      journal,
-      symbol: market.symbol,
-      stopDistancePct: this.config.risk.stopLossPct,
-    });
+    const priceStops = this.config.risk.priceStops?.enabled ? this.config.risk.priceStops : null;
+    const rawLeverageFor = (notional: number, kellyLeverage: number) =>
+      this.guards.leverageCap !== null
+        ? marginLeverage({
+            notionalUsd: notional,
+            equityUsd: accountValueUsd,
+            maxOpenPositions: this.config.risk.maxOpenPositions,
+          })
+        : kellyLeverage > 1 ? kellyLeverage : this.config.hyperliquid.defaultLeverage;
+    const genericLeverageFor = (requested: number) =>
+      genericOrderLeverage({
+        requested,
+        configMax: this.config.risk.maxLeverage,
+        marketMax: market.maxLeverage,
+        stopPricePct: priceStops?.stopPct ?? null,
+      });
+    const kellyFor = (stopDistancePct: number) =>
+      computeKelly({
+        config: this.config,
+        accountValueUsd,
+        compositeConfidence,
+        journal,
+        symbol: market.symbol,
+        stopDistancePct,
+      });
+
+    let kelly = kellyFor(this.config.risk.stopLossPct);
+    if (this.guards.sizingFixes && !kelly.skip) {
+      // Kelly divides the risk budget by the stop as a move in PRICE.
+      // stopLossPct is a loss on margin: the price move times leverage.
+      kelly = kellyFor(
+        priceStops?.stopPct ??
+          this.config.risk.stopLossPct /
+            genericLeverageFor(rawLeverageFor(kelly.positionNotionalUsd, kelly.leverage)),
+      );
+    }
 
     // ═══ CONVICTION OVERRIDE — per-symbol "size up when the signal is exceptional" ═══
     // Off unless TRADER_CONVICTION_SYMBOLS is set. When it fires it replaces
     // Kelly sizing, the per-position/portfolio caps and the leveraged-PnL stops
     // with account-fraction sizing at the configured leverage and PRICE-space stops.
+    // With TRADER_SIZING_FIXES_ENABLED the position and portfolio caps apply to it too.
     const conviction = this.resolveConviction(market, composite.confidence, direction, accountValueUsd);
     if (conviction) {
       console.log(`[trader] CONVICTION ${conviction.reason}`);
@@ -2098,6 +2127,11 @@ export class TraderEngine {
       return null;
     }
     const notionalUsd = Math.max(requestedNotionalUsd, exchangeMinNotionalUsd);
+    if (this.guards.sizingFixes && notionalUsd > this.config.risk.maxPositionUsd) {
+      throw new Error(
+        `${market.symbol} minimum order $${exchangeMinNotionalUsd.toFixed(2)} is above the $${this.config.risk.maxPositionUsd} position cap`,
+      );
+    }
 
     // ═══ FEE-AWARENESS GATE — edge must exceed fees by a hurdle multiplier ═══
     const HL_ROUND_TRIP_FEE_RATE = 0.0007;
@@ -2114,7 +2148,7 @@ export class TraderEngine {
 
     const portfolioNotional = openPositions.reduce((sum, position) => sum + position.entryNotionalUsd, 0);
     if (portfolioNotional + notionalUsd > this.config.risk.maxPortfolioUsd) {
-      if (conviction) {
+      if (conviction && !this.guards.sizingFixes) {
         console.log(
           `[trader] conviction: bypassing portfolio cap ($${(portfolioNotional + notionalUsd).toFixed(0)} > $${this.config.risk.maxPortfolioUsd}) — margin check happens at the exchange`,
         );
@@ -2128,25 +2162,11 @@ export class TraderEngine {
       `composite=${composite.confidence.toFixed(2)} kelly=${kelly.fraction.toFixed(3)} (${kelly.phase})`,
     );
 
-    const rawLeverage = this.guards.leverageCap !== null
-      ? marginLeverage({
-          notionalUsd,
-          equityUsd: accountValueUsd,
-          maxOpenPositions: this.config.risk.maxOpenPositions,
-        })
-      : kelly.leverage > 1 ? kelly.leverage : this.config.hyperliquid.defaultLeverage;
+    const rawLeverage = rawLeverageFor(notionalUsd, kelly.leverage);
     // Conviction leverage is already clamped to the market's HL max and is
     // deliberately NOT subject to TRADER_MAX_LEVERAGE (that cap is for the
     // generic Kelly path).
-    const priceStops = this.config.risk.priceStops?.enabled ? this.config.risk.priceStops : null;
-    const orderLeverage = conviction
-      ? conviction.leverage
-      : genericOrderLeverage({
-          requested: rawLeverage,
-          configMax: this.config.risk.maxLeverage,
-          marketMax: market.maxLeverage,
-          stopPricePct: priceStops?.stopPct ?? null,
-        });
+    const orderLeverage = conviction ? conviction.leverage : genericLeverageFor(rawLeverage);
     if (!conviction && orderLeverage < Math.min(rawLeverage, this.config.risk.maxLeverage)) {
       console.log(
         `[trader] ${market.symbol} leverage ${Math.min(rawLeverage, this.config.risk.maxLeverage)}x -> ${orderLeverage}x ` +
@@ -2399,6 +2419,7 @@ export class TraderEngine {
     const marginUsd = accountValueUsd * Math.max(0, Math.min(1, c.marginFraction));
     let notionalUsd = marginUsd * leverage;
     if (c.maxNotionalUsd > 0) notionalUsd = Math.min(notionalUsd, c.maxNotionalUsd);
+    if (this.guards.sizingFixes) notionalUsd = Math.min(notionalUsd, this.config.risk.maxPositionUsd);
     if (!Number.isFinite(notionalUsd) || notionalUsd <= 0) return null;
 
     const stopLossPct = c.stopPricePct * leverage;
