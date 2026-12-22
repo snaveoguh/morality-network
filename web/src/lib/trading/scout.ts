@@ -18,6 +18,7 @@ import {
   simulateHyperliquidOrder,
 } from "./hyperliquid";
 import { globalPositionLock } from "./global-position-lock";
+import { capLeverage, readGuards } from "./guards";
 import { PositionStore } from "./position-store";
 import { getTraderConfig } from "./config";
 import { createTradeDecision, closeTradeDecisionByCloid } from "../db/trade-decisions";
@@ -98,7 +99,7 @@ export function getScoutConfig(): ScoutConfig {
     dryRun: parseBoolEnv("SCOUT_DRY_RUN", true),
     symbols: parseSymbolsEnv("SCOUT_SYMBOLS", ["BTC", "ETH", "SOL"]),
     entryUsd: Math.max(5, parseNumberEnv("SCOUT_ENTRY_USD", 20)),
-    leverage: Math.max(1, Math.min(20, parseNumberEnv("SCOUT_LEVERAGE", 5))),
+    leverage: capLeverage(Math.max(1, Math.min(20, parseNumberEnv("SCOUT_LEVERAGE", 5))), readGuards()),
     stopLossPct: Math.max(0.005, parseNumberEnv("SCOUT_SL_PCT", 0.02)),
     takeProfitPct: Math.max(0.005, parseNumberEnv("SCOUT_TP_PCT", 0.03)),
     slopeThreshold: Math.max(0, parseNumberEnv("SCOUT_SLOPE_THRESHOLD", 0.005)),

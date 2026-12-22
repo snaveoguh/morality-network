@@ -22,6 +22,7 @@ import {
 import { computeRSI, computeEMAs, computeBollinger } from "./technical";
 import { checkMoralGate, logMoralGateDecision } from "./moral-gate";
 import { globalPositionLock } from "./global-position-lock";
+import { capLeverage, guardsOf } from "./guards";
 import { sameUnderlying } from "./engine-symbol";
 import { createTradeDecision, closeTradeDecisionByCloid } from "../db/trade-decisions";
 import { closeLivePosition, entryCloid, openLivePosition, type LiveEntry } from "./live-orders";
@@ -569,7 +570,11 @@ export class ScalperManager {
     );
 
     // Use market's max leverage (BTC=40x, ETH=25x, etc.), fall back to config default
-    const leverage = marketSnapshot.maxLeverage ?? this.scalperConfig.defaultLeverage;
+    // unless the account-wide leverage cap is on.
+    const leverage = capLeverage(
+      marketSnapshot.maxLeverage ?? this.scalperConfig.defaultLeverage,
+      guardsOf(this.traderConfig),
+    );
     const cloid = entryCloid(this.traderConfig, "scalper");
 
     const order: LiveEntry = this.scalperConfig.dryRun

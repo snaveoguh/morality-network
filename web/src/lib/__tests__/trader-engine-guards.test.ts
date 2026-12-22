@@ -235,3 +235,53 @@ describe("TRADER_EXCHANGE_STOPS=on", () => {
     expect(h.hl.calls).toEqual([]);
   });
 });
+
+describe("leverage cap and liquidation check", () => {
+  it("caps the engine at 5x with the code defaults of 40x and 20x", async () => {
+    vi.stubEnv("TRADER_MAX_LEVERAGE", "");
+    vi.stubEnv("HYPERLIQUID_DEFAULT_LEVERAGE", "");
+    h.hl.accountValueUsd = 100;
+    vi.stubEnv("HYPERLIQUID_ENTRY_USD", "150");
+    vi.stubEnv("TRADER_MAX_OPEN_POSITIONS", "5");
+    await engine().runCycle();
+    expect(h.orders.at(-1)).toMatchObject({ leverage: 8 }); // price-stop rule only
+    h.orders = [];
+    h.hl.setPosition("ETH", 0, 0);
+    vi.stubEnv("TRADER_LEVERAGE_CAP_ENABLED", "true");
+    storePath += ".2";
+    await engine().runCycle();
+    expect(h.orders.at(-1)).toMatchObject({ leverage: 5 });
+  });
+
+  it("rejects an entry whose liquidation is closer than twice the stop", async () => {
+    vi.stubEnv("TRADER_LIQ_CHECK_ENABLED", "true");
+    vi.stubEnv("TRADER_MAX_PORTFOLIO_USD", "50000");
+    h.hl.addMarket("SOL", 200, { maxLeverage: 20 });
+    h.hl.setPosition("SOL", 60, 200); // $12,000 on $1,000 of equity
+    const report = await engine().runCycle();
+    expect(report.entries).toEqual([]);
+    expect(report.errors.join()).toContain("liquidation-distance");
+    expect(h.orders).toEqual([]);
+  });
+
+  it("does not enter when the account cannot be read", async () => {
+    vi.stubEnv("TRADER_LIQ_CHECK_ENABLED", "true");
+    h.hl.failNext("readAccount");
+    const report = await engine().runCycle();
+    expect(report.entries).toEqual([]);
+    expect(h.orders).toEqual([]);
+  });
+
+  it("closes the entry when Hyperliquid reports a liquidation price inside the limit", async () => {
+    vi.stubEnv("TRADER_LIQ_CHECK_ENABLED", "true");
+    vi.stubEnv("TRADER_EXCHANGE_STOPS", "on");
+    h.hl.onCall = () => {
+      const position = h.hl.positions.get("ETH");
+      if (position) h.hl.positions.set("ETH", { ...position, liquidationPx: 3_750 });
+    };
+    await engine().runCycle();
+    expect(h.hl.positions.size).toBe(0);
+    expect(h.hl.stopsFor("ETH")).toEqual([]);
+    expect(h.closes).toMatchObject([{ exitReason: "protection-failed" }]);
+  });
+});

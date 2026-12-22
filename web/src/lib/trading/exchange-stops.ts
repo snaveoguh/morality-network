@@ -418,3 +418,20 @@ export async function reconcileStops(
     }
   }
 }
+
+/**
+ * Cancel the agent stops left on a symbol that was just flattened. Best effort:
+ * they are reduce-only, and the next reconciliation removes any that remain.
+ */
+export async function clearStops(deps: StopDeps, symbol: string): Promise<void> {
+  try {
+    const market = await deps.port.market(symbol);
+    if (!market) return;
+    const { orders } = await deps.port.readOpenOrders();
+    for (const order of orders) {
+      if (order.symbol === symbol && isAgentStop(order)) await deps.port.cancel(market, order.oid);
+    }
+  } catch (error) {
+    console.warn(`[stops] leftover ${symbol} stop not cancelled yet: ${message(error)}`);
+  }
+}

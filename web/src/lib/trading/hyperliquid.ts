@@ -3,6 +3,7 @@ import { ExchangeClient, HttpTransport, InfoClient, SubscriptionClient, WebSocke
 import { formatPrice, formatSize } from "@nktkas/hyperliquid/utils";
 import { privateKeyToAccount } from "viem/accounts";
 import type { Address, Hash } from "viem";
+import { capLeverage, guardsOf } from "./guards";
 import type { ScannerLaunch, TraderExecutionConfig } from "./types";
 
 // Polyfill CloseEvent for Node.js (required by @nktkas/rews WebSocket lib)
@@ -997,9 +998,12 @@ export async function executeHyperliquidOrderLive(args: {
 
   const clients = getHyperliquidClients(args.config);
   const reduceOnly = args.reduceOnly === true;
+  // Last line of defence for the cap: whatever a caller asks for, the exchange
+  // is never told to use more.
+  const leverage = capLeverage(args.leverage, guardsOf(args.config));
 
   if (!reduceOnly) {
-    await ensureLeverage(args.config, args.market, args.leverage);
+    await ensureLeverage(args.config, args.market, leverage);
   }
 
   // HIP-3 markets margin against their own dex ledger — move USDC over first.
@@ -1008,7 +1012,7 @@ export async function executeHyperliquidOrderLive(args: {
     const walletAddress = privateKeyToAccount(args.config.privateKey).address as Address;
     const accountAddress = resolveHyperliquidAccountAddress(args.config, walletAddress);
     const estimatedNotional = args.notionalUsd ?? 0;
-    const requiredMarginUsd = (estimatedNotional / Math.max(1, args.leverage)) * 1.1 + 1;
+    const requiredMarginUsd = (estimatedNotional / Math.max(1, leverage)) * 1.1 + 1;
     await ensureBuilderDexMargin(args.config, builderDex, accountAddress, requiredMarginUsd);
   }
 
@@ -1109,7 +1113,7 @@ export async function executeHyperliquidOrderLive(args: {
     symbol: args.market.symbol,
     marketId: args.market.marketId,
     side: args.side,
-    leverage: Math.max(1, Math.floor(args.leverage)),
+    leverage: Math.max(1, Math.floor(leverage)),
     notionalUsd,
     fillPriceUsd: fillPrice,
     size: fillSize,

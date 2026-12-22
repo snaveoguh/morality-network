@@ -31,7 +31,7 @@ import { estimateAmountOutMin, executeSwap, readTokenDecimals, waitForSuccess } 
 import { checkMoralGate, checkCircuitBreaker, logMoralGateDecision } from "./moral-gate";
 import { AGENT_VAULT_ABI, AGENT_VAULT_ADDRESS } from "../contracts";
 import { computeKelly, consecutiveLosses } from "./kelly";
-import { genericOrderLeverage } from "./leverage";
+import { genericOrderLeverage, marginLeverage } from "./leverage";
 import { gatedSymbols, positionsToJournal } from "./trade-journal";
 import { fetchTechnicalSignal } from "./technical";
 import { detectPatterns } from "./pattern-detector";
@@ -2068,7 +2068,13 @@ export class TraderEngine {
       `composite=${composite.confidence.toFixed(2)} kelly=${kelly.fraction.toFixed(3)} (${kelly.phase})`,
     );
 
-    const rawLeverage = kelly.leverage > 1 ? kelly.leverage : this.config.hyperliquid.defaultLeverage;
+    const rawLeverage = this.guards.leverageCap !== null
+      ? marginLeverage({
+          notionalUsd,
+          equityUsd: accountValueUsd,
+          maxOpenPositions: this.config.risk.maxOpenPositions,
+        })
+      : kelly.leverage > 1 ? kelly.leverage : this.config.hyperliquid.defaultLeverage;
     // Conviction leverage is already clamped to the market's HL max and is
     // deliberately NOT subject to TRADER_MAX_LEVERAGE (that cap is for the
     // generic Kelly path).

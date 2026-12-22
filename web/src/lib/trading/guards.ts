@@ -6,6 +6,12 @@
  * default and warns: a typo must never look like a protection that is on.
  */
 
+/**
+ * The most leverage any agent may use once TRADER_LEVERAGE_CAP_ENABLED is on.
+ * TRADER_LEVERAGE_CAP can lower it; nothing in the environment can raise it.
+ */
+export const HARD_MAX_LEVERAGE = 5;
+
 export type ExchangeStopsMode = "off" | "observe" | "on";
 
 export interface TraderGuards {
@@ -19,12 +25,18 @@ export interface TraderGuards {
   stopSlippageBps: number;
   /** TRADER_CLOID_TAGS — tag entry orders with a recognisable client order ID. */
   cloidTags: boolean;
+  /** Leverage ceiling, or null while TRADER_LEVERAGE_CAP_ENABLED is off. */
+  leverageCap: number | null;
+  /** TRADER_LIQ_CHECK_ENABLED — liquidation must be at least twice as far as the stop. */
+  liquidationCheck: boolean;
 }
 
 export const DEFAULT_GUARDS: Readonly<TraderGuards> = Object.freeze({
   exchangeStops: "off",
   stopSlippageBps: 1_000,
   cloidTags: false,
+  leverageCap: null,
+  liquidationCheck: false,
 });
 
 type Env = Record<string, string | undefined>;
@@ -70,7 +82,16 @@ export function readGuards(env: Env = process.env): TraderGuards {
       (v) => v >= 50 && v <= 5_000,
     ),
     cloidTags: readBool(env, "TRADER_CLOID_TAGS", DEFAULT_GUARDS.cloidTags),
+    leverageCap: readBool(env, "TRADER_LEVERAGE_CAP_ENABLED", false)
+      ? Math.floor(readNumber(env, "TRADER_LEVERAGE_CAP", HARD_MAX_LEVERAGE, (v) => v >= 1 && v <= HARD_MAX_LEVERAGE))
+      : null,
+    liquidationCheck: readBool(env, "TRADER_LIQ_CHECK_ENABLED", DEFAULT_GUARDS.liquidationCheck),
   };
+}
+
+/** Apply the leverage cap; returns the value unchanged while the cap is off. */
+export function capLeverage(leverage: number, guards: Pick<TraderGuards, "leverageCap">): number {
+  return guards.leverageCap === null ? leverage : Math.min(leverage, guards.leverageCap);
 }
 
 /** Guards for a config; a config built without them behaves as if every flag is off. */
