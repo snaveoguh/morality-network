@@ -399,6 +399,8 @@ async function tryOpenPosition(
     return { opened: false, error: `order: ${err instanceof Error ? err.message : String(err)}` };
   }
 
+  // Maker mode chooses its own client order IDs.
+  const filledCloid = order.cloid ?? cloid;
   const position = buildScoutPosition({
     symbol,
     marketId: market.marketId,
@@ -410,7 +412,7 @@ async function tryOpenPosition(
     cfg,
     signalConfidence: signal.confidence,
     txHash: order.txHash,
-    cloid,
+    cloid: filledCloid,
   });
 
   await store.upsert(position);
@@ -421,7 +423,7 @@ async function tryOpenPosition(
     const wallet = resolveHyperliquidAccountAddress(config, config.privateKey ? (await import("viem/accounts")).privateKeyToAccount(config.privateKey).address : "0x0");
     await createTradeDecision({
       id: position.id,
-      cloid,
+      cloid: filledCloid,
       hlOid: order.orderId ? String(order.orderId) : null,
       wallet,
       marketSymbol: symbol,
@@ -443,7 +445,7 @@ async function tryOpenPosition(
   if (order.unwound?.flat) {
     const exitPriceUsd = order.unwound.exitPriceUsd ?? order.fillPriceUsd;
     await store.close(position.id, { exitPriceUsd, exitReason: "protection-failed" });
-    await closeTradeDecisionByCloid(cloid, {
+    await closeTradeDecisionByCloid(filledCloid, {
       closedAt: new Date(),
       exitReason: "protection-failed",
       exitRationale: { trigger: `protection-failed: ${order.unwound.reason}`, priceAtTrigger: exitPriceUsd },

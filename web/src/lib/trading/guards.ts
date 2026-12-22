@@ -37,6 +37,14 @@ export interface TraderGuards {
   maxDrawdownPct: number;
   /** TRADER_WATCHDOG_ENABLED — worker heartbeat, and downtime alerts from the web service. */
   watchdog: boolean;
+  /** TRADER_ENTRY_MODE — `maker` rests a post-only order before considering a market order. */
+  entryMode: "taker" | "maker";
+  /** TRADER_MAKER_TIMEOUT_MS — how long the post-only order may rest. */
+  makerTimeoutMs: number;
+  /** TRADER_MAKER_FALLBACK — what to do with the unfilled part after the timeout. */
+  makerFallback: "market" | "skip";
+  /** TRADER_RECORD_FILLS — store every fill with maker/taker in pooter.hl_fills. */
+  recordFills: boolean;
 }
 
 export const DEFAULT_GUARDS: Readonly<TraderGuards> = Object.freeze({
@@ -49,6 +57,10 @@ export const DEFAULT_GUARDS: Readonly<TraderGuards> = Object.freeze({
   dailyLossLimitPct: 0.03,
   maxDrawdownPct: 0.15,
   watchdog: false,
+  entryMode: "taker",
+  makerTimeoutMs: 45_000,
+  makerFallback: "skip",
+  recordFills: false,
 });
 
 type Env = Record<string, string | undefined>;
@@ -78,6 +90,15 @@ function readNumber(env: Env, key: string, fallback: number, isValid: (value: nu
   return fallback;
 }
 
+function readChoice<T extends string>(env: Env, key: string, choices: readonly T[], fallback: T): T {
+  const raw = env[key]?.trim().toLowerCase();
+  if (!raw) return fallback;
+  const match = choices.find((choice) => choice === raw);
+  if (match) return match;
+  warnInvalid(key, fallback);
+  return fallback;
+}
+
 function readStopsMode(env: Env): ExchangeStopsMode {
   const raw = env.TRADER_EXCHANGE_STOPS?.trim().toLowerCase();
   if (raw === "observe") return "observe";
@@ -103,6 +124,11 @@ export function readGuards(env: Env = process.env): TraderGuards {
     dailyLossLimitPct: readNumber(env, "TRADER_DAILY_LOSS_LIMIT_PCT", DEFAULT_GUARDS.dailyLossLimitPct, (v) => v > 0 && v < 1),
     maxDrawdownPct: readNumber(env, "TRADER_MAX_DRAWDOWN_PCT", DEFAULT_GUARDS.maxDrawdownPct, (v) => v > 0 && v < 1),
     watchdog: readBool(env, "TRADER_WATCHDOG_ENABLED", DEFAULT_GUARDS.watchdog),
+    entryMode: readChoice(env, "TRADER_ENTRY_MODE", ["taker", "maker"], DEFAULT_GUARDS.entryMode),
+    // Entries wait one after another inside a 120 s cycle, so the wait is bounded.
+    makerTimeoutMs: readNumber(env, "TRADER_MAKER_TIMEOUT_MS", DEFAULT_GUARDS.makerTimeoutMs, (v) => v >= 1_000 && v <= 120_000),
+    makerFallback: readChoice(env, "TRADER_MAKER_FALLBACK", ["market", "skip"], DEFAULT_GUARDS.makerFallback),
+    recordFills: readBool(env, "TRADER_RECORD_FILLS", DEFAULT_GUARDS.recordFills),
   };
 }
 

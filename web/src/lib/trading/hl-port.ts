@@ -8,9 +8,11 @@
 
 import type { Address } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
+import { ApiRequestError } from "@nktkas/hyperliquid";
 import { formatPrice, formatSize } from "@nktkas/hyperliquid/utils";
 import {
   executeHyperliquidOrderLive,
+  prepareHyperliquidEntry,
   fetchHyperliquidMarkets,
   getHyperliquidClients,
   normalizeHyperliquidSymbol,
@@ -101,7 +103,27 @@ export interface PortFill {
   liquidated: boolean;
 }
 
+export type PostOnlyResult =
+  | { status: "resting"; oid: number }
+  /** It would have crossed the spread; try again at the new price. */
+  | { status: "would-cross" }
+  | { status: "rejected"; error: string };
+
+export interface OrderStatus {
+  /** `ended`: filled, cancelled or rejected, so it can no longer fill. */
+  state: "open" | "ended" | "unknown";
+  oid: number;
+  /** Unfilled size; only meaningful while open. */
+  remaining: number;
+}
+
 export interface HlPort {
+  bestBidAsk(market: Market): Promise<{ bid: number; ask: number }>;
+  /** Set leverage and builder-dex margin for an entry, as a market order would. */
+  prepareEntry(market: Market, leverage: number, notionalUsd: number): Promise<void>;
+  /** Post-only limit order. Throws only when it is unknown whether the order exists. */
+  placePostOnly(args: { market: Market; isBuy: boolean; size: number; px: number; cloid: Cloid }): Promise<PostOnlyResult>;
+  orderStatus(id: number | Cloid): Promise<OrderStatus>;
   /** USDC held in the spot ledger. */
   spotUsdc(): Promise<number>;
   /** Deposits, withdrawals and transfers with startTime <= time <= endTime (ms). */
@@ -320,6 +342,59 @@ export function createHlPort(config: TraderExecutionConfig): HlPort {
         grouping: "na",
       });
       assertStopAccepted(response);
+    },
+
+    async bestBidAsk(market) {
+      const book = await clients().infoClient.l2Book({ coin: market.symbol });
+      const bid = num(book?.levels[0][0]?.px);
+      const ask = num(book?.levels[1][0]?.px);
+      if (!(bid > 0) || !(ask > 0)) throw new Error(`no order book for ${market.symbol}`);
+      return { bid, ask };
+    },
+
+    prepareEntry: (market, leverage, notionalUsd) => prepareHyperliquidEntry(config, market, leverage, notionalUsd),
+
+    async placePostOnly({ market, isBuy, size, px, cloid }) {
+      const refused = (text: string): PostOnlyResult =>
+        /immediately matched/i.test(text) ? { status: "would-cross" } : { status: "rejected", error: text };
+      let response: unknown;
+      try {
+        response = await clients().exchangeClient.order(
+          {
+            orders: [
+              {
+                a: market.marketId,
+                b: isBuy,
+                p: toPriceString(px, market),
+                s: toSizeString(size, market),
+                r: false,
+                t: { limit: { tif: "Alo" } },
+                c: cloid,
+              },
+            ],
+            grouping: "na",
+          },
+          // A request stuck in the network must not turn into an order later.
+          { expiresAfter: Date.now() + 10_000 },
+        );
+      } catch (error) {
+        if (error instanceof ApiRequestError) return refused(error.message);
+        throw error;
+      }
+      const status = (response as { response?: { data?: { statuses?: unknown[] } } })?.response?.data?.statuses?.[0];
+      if (status && typeof status === "object") {
+        if ("resting" in status) return { status: "resting", oid: (status as { resting: { oid: number } }).resting.oid };
+        if ("filled" in status) return { status: "resting", oid: (status as { filled: { oid: number } }).filled.oid };
+        if ("error" in status) return refused(String((status as { error: unknown }).error));
+      }
+      throw new Error("order response not recognised");
+    },
+
+    async orderStatus(id) {
+      const reply = await clients().infoClient.orderStatus({ user, oid: id });
+      if (reply.status !== "order") return { state: "unknown", oid: 0, remaining: 0 };
+      const { order, status } = reply.order;
+      return { state: status === "open" ? "open" : "ended", oid: order.oid, remaining: num(order.sz) };
     },
 
     async cancel(market, oid) {

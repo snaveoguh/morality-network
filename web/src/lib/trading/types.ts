@@ -89,7 +89,16 @@ export interface Position {
   dynamicTpLevels?: number[];
 }
 
+export interface EntryExecution {
+  makerSize: number;
+  takerSize: number;
+  waitedMs: number;
+  detail: string;
+}
+
 export interface EntryRationale {
+  /** Maker/taker split of the entry; per-fill records are in pooter.hl_fills. */
+  execution?: EntryExecution;
   /** Actual HL fill price at open — trade_decisions has no price column, so it rides in this JSON */
   entryPriceUsd?: number;
   signalSymbol?: string;

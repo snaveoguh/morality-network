@@ -175,20 +175,55 @@ export async function protectFill(
     entryPx: number;
     stopPricePct: number;
     owner: CloidOwner;
+    /** Stop already resting for part of this fill. */
+    previous?: { cloid: string; size: number; triggerPx: number } | null;
   },
 ): Promise<ProtectResult> {
-  const placed = await placeStopWithRetry(deps, {
-    market: args.market,
-    isShort: args.isShort,
-    size: args.size,
-    triggerPx: stopTriggerPx(args.entryPx, args.isShort, args.stopPricePct),
-    owner: args.owner,
-  });
+  const triggerPx = stopTriggerPx(args.entryPx, args.isShort, args.stopPricePct);
+  const previous = args.previous ?? null;
+  if (
+    previous &&
+    Math.abs(previous.size - args.size) <= SIZE_TOLERANCE &&
+    Math.abs(previous.triggerPx - triggerPx) / triggerPx <= TRIGGER_TOLERANCE
+  ) {
+    return { protected: true };
+  }
+  const placed = await replaceStop(deps, { ...args, triggerPx, previous });
   if (placed.ok) return { protected: true };
   return failClosed(deps, args.market.symbol, args.owner, placed.error);
 }
 
-async function failClosed(
+/**
+ * Swap a position's stop for one of a new size or price. The new one is placed
+ * first and the old one goes only once the new one is visibly resting.
+ */
+export async function replaceStop(
+  deps: StopDeps,
+  args: {
+    market: Market;
+    isShort: boolean;
+    size: number;
+    triggerPx: number;
+    owner: CloidOwner;
+    previous: { cloid: string } | null;
+  },
+): Promise<{ ok: true; stop: { cloid: string; size: number; triggerPx: number } } | { ok: false; error: string }> {
+  const placed = await placeStopWithRetry(deps, args);
+  if (!placed.ok) return placed;
+  if (args.previous) {
+    try {
+      const { orders } = await deps.port.readOpenOrders();
+      const old = orders.find((order) => order.cloid === args.previous!.cloid);
+      if (old && orders.some((order) => order.cloid === placed.cloid)) await deps.port.cancel(args.market, old.oid);
+    } catch (error) {
+      // Two reduce-only stops are safe; the next reconciliation drops the extra one.
+      console.warn(`[stops] old ${args.market.symbol} stop not cancelled yet: ${message(error)}`);
+    }
+  }
+  return { ok: true, stop: { cloid: placed.cloid, size: args.size, triggerPx: args.triggerPx } };
+}
+
+export async function failClosed(
   deps: StopDeps,
   symbol: string,
   owner: CloidOwner,

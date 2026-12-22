@@ -575,7 +575,7 @@ export class ScalperManager {
       marketSnapshot.maxLeverage ?? this.scalperConfig.defaultLeverage,
       guardsOf(this.traderConfig),
     );
-    const cloid = entryCloid(this.traderConfig, "scalper");
+    const requestedCloid = entryCloid(this.traderConfig, "scalper");
 
     const order: LiveEntry = this.scalperConfig.dryRun
       ? await simulateHyperliquidOrder({
@@ -586,7 +586,7 @@ export class ScalperManager {
           leverage,
           notionalUsd,
           szDecimals: marketSnapshot.szDecimals,
-          cloid,
+          cloid: requestedCloid,
         })
       : await openLivePosition({
           config: this.traderConfig,
@@ -595,10 +595,13 @@ export class ScalperManager {
           leverage,
           slippageBps: this.traderConfig.risk.slippageBps,
           notionalUsd,
-          cloid,
+          cloid: requestedCloid,
           owner: "scalper",
           stopPricePct: this.scalperConfig.stopLossPct,
         });
+
+    // Maker mode chooses its own client order IDs.
+    const cloid = order.cloid ?? requestedCloid;
 
     // Compute SL/TP prices
     const slMultiplier = signal.direction === "long"

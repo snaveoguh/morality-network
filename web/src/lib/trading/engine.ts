@@ -22,6 +22,7 @@ import { reconcileStops } from "./exchange-stops";
 import { guardsOf, type TraderGuards } from "./guards";
 import { createHlPort, type HlPort } from "./hl-port";
 import { closeLivePosition, entryCloid, openLivePosition, type LiveEntry } from "./live-orders";
+import { EntrySkipped } from "./maker-entry";
 import { fetchTokenMarketSnapshot, normalizeQuoteSymbol, type DexScreenerChainId } from "./market";
 import { PositionStore } from "./position-store";
 import { createTradeDecision, updateRuntimeStateByCloid, recordTradeDecisionClose } from "../db/trade-decisions";
@@ -262,6 +263,12 @@ export class TraderEngine {
       entriesBlocked = true;
       report.errors.push("exchange-stops:not verified, no new entries this cycle");
     }
+    if (this.isLiveHyperliquid && (this.guards.recordFills || this.guards.killSwitch)) {
+      const fills = this.riskGuard ?? createRiskGuard(this.config, { port: this.port });
+      await fills.syncFills().catch((error) => {
+        report.errors.push(`fills:${error instanceof Error ? error.message : "sync failed"}`);
+      });
+    }
     const riskGuard = this.riskGuard;
     if (riskGuard) {
       const gate = await riskGuard.check();
@@ -269,9 +276,6 @@ export class TraderEngine {
         entriesBlocked = true;
         report.errors.push(`kill-switch:${gate.reason}`);
       }
-      await riskGuard.syncFills().catch((error) => {
-        report.errors.push(`fills:${error instanceof Error ? error.message : "sync failed"}`);
-      });
       if (!this.breakerRestored) {
         try {
           const saved = await riskGuard.loadBreaker();
@@ -405,6 +409,13 @@ export class TraderEngine {
         report.entries.push(opened);
         entries += 1;
       } catch (error) {
+        if (error instanceof EntrySkipped) {
+          // It used up its waiting time, so it uses up its slot in this cycle too.
+          console.log(`[trader] ${error.message}`);
+          report.skipped.push(error.message);
+          entries += 1;
+          continue;
+        }
         const msg = `entry:${candidate.tokenAddress}:${error instanceof Error ? error.message : "unknown error"}`;
         console.error(`[trader] entry error: ${msg}`);
         report.errors.push(msg);
@@ -2263,7 +2274,9 @@ export class TraderEngine {
           });
     } catch (orderErr) {
       // Order failed — delete pre-persisted position so it doesn't poison the Kelly journal
-      console.error(`[trader] HL order failed for ${market.symbol}: ${orderErr instanceof Error ? orderErr.message : orderErr}`);
+      if (!(orderErr instanceof EntrySkipped)) {
+        console.error(`[trader] HL order failed for ${market.symbol}: ${orderErr instanceof Error ? orderErr.message : orderErr}`);
+      }
       this.store.deleteById(positionId);
       throw orderErr;
     }
@@ -2274,6 +2287,7 @@ export class TraderEngine {
     const opened: Position = {
       ...prePosition,
       ...(this.exchangeStopsOn ? { stopPricePct: positionStopPricePct(prePosition) } : {}),
+      ...(order.cloid ? { cloid: order.cloid } : {}),
       leverage: order.leverage,
       entryPriceUsd: order.fillPriceUsd,
       quantityTokenRaw: order.sizeRaw,
@@ -2283,6 +2297,7 @@ export class TraderEngine {
       entryRationale: {
         ...entryRationale,
         entryPriceUsd: order.fillPriceUsd,
+        ...(order.execution ? { execution: order.execution } : {}),
         compositeDirection: composite.direction,
         compositeConfidence: Math.min(1, composite.confidence),
         compositeReasons: composite.reasons,
@@ -2309,7 +2324,7 @@ export class TraderEngine {
       const wallet = resolveHyperliquidAccountAddress(this.config, this.clients.address);
       await createTradeDecision({
         id: positionId,
-        cloid,
+        cloid: order.cloid ?? cloid,
         hlOid: order.orderId ? String(order.orderId) : null,
         wallet,
         marketSymbol: market.symbol,

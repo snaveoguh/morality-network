@@ -328,7 +328,7 @@ describe("kill switch", () => {
 
   it("sees a halt made between the start of the cycle and the order", async () => {
     h.hl.onCall = (method) => {
-      if (method === "fillsSince") void h.risk.patch(key, { halted: true, haltKind: "manual" });
+      if (method === "spotUsdc") void h.risk.patch(key, { halted: true, haltKind: "manual" });
     };
     const report = await engine().runCycle();
     expect(report.errors.join()).toContain("entry blocked: halted (manual)");
@@ -346,5 +346,33 @@ describe("kill switch", () => {
     const report = await engine().runCycle();
     expect(report.errors.join()).toContain("circuit-breaker");
     expect(h.orders).toEqual([]);
+  });
+});
+
+describe("maker entries", () => {
+  beforeEach(() => {
+    vi.stubEnv("TRADER_ENTRY_MODE", "maker");
+    vi.stubEnv("TRADER_EXCHANGE_STOPS", "on");
+    vi.stubEnv("TRADER_RECORD_FILLS", "true");
+  });
+
+  it("records the entry under the cloid that filled, and each fill as maker or taker", async () => {
+    h.hl.onCall = (method) => {
+      if (method === "orderStatus" && h.hl.entryOrder) h.hl.fillEntry(1);
+    };
+    const [entry] = (await engine().runCycle()).entries;
+    expect(entry.cloid).toBe(h.hl.fills[0].cloid);
+    expect(entry.entryRationale?.execution).toMatchObject({ takerSize: 0 });
+    expect(h.orders).toEqual([]);
+    await engine().runCycle();
+    expect([...h.risk.fills.values()]).toMatchObject([{ taker: false }]);
+  });
+
+  it("an unfilled entry is a skip: no error, no position", async () => {
+    const report = await engine().runCycle();
+    expect(report.skipped.join()).toContain("maker entry not filled");
+    expect(report.errors).toEqual([]);
+    expect(report.entries).toEqual([]);
+    expect(await engine().listPositions()).toEqual([]);
   });
 });

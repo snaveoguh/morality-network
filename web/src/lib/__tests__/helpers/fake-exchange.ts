@@ -9,6 +9,8 @@ import type {
   PortFill,
   PortOrder,
   PortPosition,
+  PostOnlyResult,
+  OrderStatus,
 } from "../../trading/hl-port";
 import { toPriceString, toSizeString } from "../../trading/hl-port";
 
@@ -33,6 +35,12 @@ export class FakeExchange implements HlPort {
   calls: string[] = [];
   /** Called before every operation; lets a test change the world mid-flow. */
   onCall: (method: Method) => void = () => {};
+  /** Half the spread as a fraction of price. */
+  halfSpread = 0.0001;
+  /** Every plain order ever placed, by oid; `ended` once it can no longer fill. */
+  history = new Map<number, { cloid: string | null; ended: boolean }>();
+  /** Hide the most recent fills from fillsSince, as a lagging index would. */
+  hiddenFills = 0;
   protected faults = new Map<Method, Fault[]>();
   protected nextId = 1;
 
@@ -191,7 +199,7 @@ export class FakeExchange implements HlPort {
   }
 
   fillsSince(startTime: number): Promise<PortFill[]> {
-    return this.run("fillsSince", () => this.fills.filter((f) => f.time >= startTime).map((f) => ({ ...f })));
+    return this.run("fillsSince", () => this.fills.slice(0, this.fills.length - this.hiddenFills).filter((f) => f.time >= startTime).map((f) => ({ ...f })));
   }
 
   market(symbol: string): Promise<Market | null> {
@@ -214,8 +222,68 @@ export class FakeExchange implements HlPort {
     });
   }
 
+  bestBidAsk(market: Market): Promise<{ bid: number; ask: number }> {
+    return this.run("bestBidAsk", () => {
+      const px = this.markets.get(market.symbol)!.priceUsd!;
+      return { bid: px * (1 - this.halfSpread), ask: px * (1 + this.halfSpread) };
+    });
+  }
+
+  prepareEntry(): Promise<void> {
+    return this.run("prepareEntry", () => undefined);
+  }
+
+  placePostOnly(args: Parameters<HlPort["placePostOnly"]>[0]): Promise<PostOnlyResult> {
+    return this.run("placePostOnly", () => {
+      const mid = this.markets.get(args.market.symbol)!.priceUsd!;
+      if (args.isBuy ? args.px >= mid * (1 + this.halfSpread) : args.px <= mid * (1 - this.halfSpread)) {
+        return { status: "would-cross" as const };
+      }
+      const order = this.addOrder({
+        symbol: args.market.symbol,
+        cloid: args.cloid,
+        isBuy: args.isBuy,
+        size: args.size,
+        limitPx: args.px,
+        timestamp: this.now,
+      });
+      this.history.set(order.oid, { cloid: args.cloid, ended: false });
+      return { status: "resting" as const, oid: order.oid };
+    });
+  }
+
+  orderStatus(id: number | Cloid): Promise<OrderStatus> {
+    return this.run("orderStatus", () => {
+      const entry = [...this.history].find(([oid, row]) => oid === id || row.cloid === id);
+      if (!entry) return { state: "unknown" as const, oid: 0, remaining: 0 };
+      const [oid, row] = entry;
+      const resting = this.orders.find((order) => order.oid === oid);
+      return { state: row.ended ? ("ended" as const) : ("open" as const), oid, remaining: resting?.size ?? 0 };
+    });
+  }
+
+  /** The resting entry order, if any. */
+  get entryOrder(): PortOrder | undefined {
+    return this.orders.find((order) => this.history.has(order.oid));
+  }
+
+  /** Someone trades against the resting entry. */
+  fillEntry(size: number): void {
+    const order = this.entryOrder;
+    if (!order) throw new Error("no resting entry");
+    const taken = Math.min(size, order.size);
+    order.size = Number((order.size - taken).toFixed(8));
+    if (order.size === 0) {
+      this.orders = this.orders.filter((o) => o.oid !== order.oid);
+      this.history.get(order.oid)!.ended = true;
+    }
+    this.applyFill({ symbol: order.symbol, isBuy: order.isBuy, size: taken, px: order.limitPx, taker: false, oid: order.oid, cloid: order.cloid });
+  }
+
   cancel(_market: Market, oid: number): Promise<void> {
     return this.run("cancel", () => {
+      const placed = this.history.get(oid);
+      if (placed) placed.ended = true;
       if (!this.orders.some((o) => o.oid === oid)) throw new Error("order was never placed, already canceled, or filled");
       this.orders = this.orders.filter((o) => o.oid !== oid);
     });
