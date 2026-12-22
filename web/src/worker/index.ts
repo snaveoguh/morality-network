@@ -16,6 +16,9 @@ import { ScalperManager } from "../lib/trading/scalper";
 import { PositionStore } from "../lib/trading/position-store";
 import { runVaultRailKeeper } from "../lib/trading/vault-rail";
 import { runScoutCycle } from "../lib/trading/scout";
+import { pollCloseAll } from "../lib/trading/close-all";
+import { guardsOf } from "../lib/trading/guards";
+import { recordHeartbeat, reportDowntime } from "../lib/trading/watchdog";
 import { installAgentLogShipper } from "../lib/server/agent-log-shipper";
 
 type WorkerTaskName = "scanner" | "swarm" | "trader" | "bridge" | "vault" | "scout";
@@ -341,6 +344,9 @@ async function runTraderTask(): Promise<void> {
   }
 
   const cycles = await runTraderCycles();
+  await recordHeartbeat(getTraderConfig()).catch((error) => {
+    log("heartbeat not recorded", error instanceof Error ? error.message : error);
+  });
   const [readinessByRunner, performanceByRunner, positionsByRunner] = await Promise.all([
     getTraderReadinessByRunner(),
     getTraderPerformanceByRunner(),
@@ -530,6 +536,25 @@ function scheduleTask(
   }, intervalMs);
 }
 
+/** Close-all requests are picked up within seconds, not at the next trader cycle. */
+function startCloseAllPoll(): ReturnType<typeof setInterval> | null {
+  const config = getTraderConfig();
+  if (!guardsOf(config).killSwitch) return null;
+  let running = false;
+  return setInterval(() => {
+    if (running) return;
+    running = true;
+    pollCloseAll(config)
+      .then((result) => {
+        if (result) log("close-all ran", { flat: result.flat, closed: result.closed, remaining: result.remaining });
+      })
+      .catch((error) => log("close-all poll failed", error instanceof Error ? error.message : error))
+      .finally(() => {
+        running = false;
+      });
+  }, 10_000);
+}
+
 async function main(): Promise<void> {
   // Mirror console output to the Redis log buffer so /api/agents/logs/stream
   // can replay it on the /bots Live Logs tab. Must run before the first log().
@@ -546,12 +571,17 @@ async function main(): Promise<void> {
     traderMode: getTraderExecutionMode(),
   });
 
+  let closeAllPoll: ReturnType<typeof setInterval> | null = null;
   // A restart is when positions are most likely to be unprotected, and startup
   // tasks ahead of the trader can take minutes. No-op unless the flag is on.
   if (tasks.includes("trader") && getTraderExecutionMode() === "worker") {
     await protectPositionsOnStart().catch((error) => {
       log("stop check at start failed", error instanceof Error ? error.message : error);
     });
+    await reportDowntime(getTraderConfig()).catch((error) => {
+      log("downtime check failed", error instanceof Error ? error.message : error);
+    });
+    if (!once) closeAllPoll = startCloseAllPoll();
   }
 
   if (runOnStart || once) {
@@ -608,6 +638,7 @@ async function main(): Promise<void> {
     for (const timer of timers) {
       clearInterval(timer);
     }
+    if (closeAllPoll) clearInterval(closeAllPoll);
     if (scalper) {
       await scalper.stop().catch(() => {});
     }

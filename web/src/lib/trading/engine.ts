@@ -32,6 +32,7 @@ import { checkMoralGate, checkCircuitBreaker, logMoralGateDecision } from "./mor
 import { AGENT_VAULT_ABI, AGENT_VAULT_ADDRESS } from "../contracts";
 import { computeKelly, consecutiveLosses } from "./kelly";
 import { genericOrderLeverage, marginLeverage } from "./leverage";
+import { createRiskGuard, type RiskGuard } from "./risk-guard";
 import { gatedSymbols, positionsToJournal } from "./trade-journal";
 import { fetchTechnicalSignal } from "./technical";
 import { detectPatterns } from "./pattern-detector";
@@ -155,6 +156,8 @@ export class TraderEngine {
   private readonly config: TraderExecutionConfig;
   private readonly guards: TraderGuards;
   private cachedPort: HlPort | null = null;
+  private cachedRiskGuard: RiskGuard | null = null;
+  private breakerRestored = false;
   private readonly store: PositionStore;
   private readonly clients: ReturnType<typeof createTraderClients>;
   private readonly initPromise: Promise<void>;
@@ -187,6 +190,18 @@ export class TraderEngine {
   /** True when stops rest on the exchange (TRADER_EXCHANGE_STOPS=on, live venue only). */
   private get exchangeStopsOn(): boolean {
     return this.isLiveHyperliquid && this.guards.exchangeStops === "on";
+  }
+
+  /** The account kill switch, or null while TRADER_KILL_SWITCH_ENABLED is off. */
+  private get riskGuard(): RiskGuard | null {
+    if (!this.isLiveHyperliquid || !this.guards.killSwitch) return null;
+    this.cachedRiskGuard ??= createRiskGuard(this.config, { port: this.port });
+    return this.cachedRiskGuard;
+  }
+
+  /** Whether a position that vanished should be explained from its fills. */
+  private get classifiesCloses(): boolean {
+    return this.exchangeStopsOn || this.riskGuard !== null;
   }
 
   /** Price distance for a position the store has no stop for. */
@@ -242,8 +257,32 @@ export class TraderEngine {
 
     // Before the live gate: open positions need their stops even when the
     // account is not allowed to open new ones.
-    const stopsVerified = await this.syncExchangeStops();
-    if (!stopsVerified) report.errors.push("exchange-stops:not verified, no new entries this cycle");
+    let entriesBlocked = false;
+    if (!(await this.syncExchangeStops())) {
+      entriesBlocked = true;
+      report.errors.push("exchange-stops:not verified, no new entries this cycle");
+    }
+    const riskGuard = this.riskGuard;
+    if (riskGuard) {
+      const gate = await riskGuard.check();
+      if (!gate.allowed) {
+        entriesBlocked = true;
+        report.errors.push(`kill-switch:${gate.reason}`);
+      }
+      await riskGuard.syncFills().catch((error) => {
+        report.errors.push(`fills:${error instanceof Error ? error.message : "sync failed"}`);
+      });
+      if (!this.breakerRestored) {
+        try {
+          const saved = await riskGuard.loadBreaker();
+          this.circuitBreakerPauseUntil = saved.pauseUntil;
+          this.circuitBreakerServedAt = saved.servedAt;
+          this.breakerRestored = true;
+        } catch {
+          // check() above has already blocked entries and alerted; retry next cycle.
+        }
+      }
+    }
 
     const readiness = await this.getReadiness();
     report.readiness = readiness;
@@ -272,6 +311,7 @@ export class TraderEngine {
       console.log(`[trader] circuit breaker pause served, loss streak reset — resuming trading`);
       this.circuitBreakerServedAt = this.circuitBreakerPauseUntil;
       this.circuitBreakerPauseUntil = null;
+      await this.saveBreaker(report);
     }
     const journal = positionsToJournal(this.store.getAll());
     const lossStreak = consecutiveLosses(journal, this.circuitBreakerServedAt);
@@ -284,6 +324,7 @@ export class TraderEngine {
       // Set pause timer if not already set
       if (this.circuitBreakerPauseUntil === null || Date.now() >= this.circuitBreakerPauseUntil) {
         this.circuitBreakerPauseUntil = Date.now() + this.config.risk.circuitBreakerPauseMs;
+        await this.saveBreaker(report);
       }
       console.log(`[trader] ${cbCheck.reason}`);
       report.errors.push(`circuit-breaker:${cbCheck.reason}`);
@@ -319,7 +360,7 @@ export class TraderEngine {
       }
     }
 
-    if (!stopsVerified) {
+    if (entriesBlocked) {
       report.openPositions = await this.getCurrentOpenPositionCount();
       report.finishedAt = Date.now();
       return report;
@@ -373,6 +414,14 @@ export class TraderEngine {
     report.openPositions = await this.getCurrentOpenPositionCount();
     report.finishedAt = Date.now();
     return report;
+  }
+
+  private async saveBreaker(report: TraderCycleReport): Promise<void> {
+    try {
+      await this.riskGuard?.saveBreaker(this.circuitBreakerPauseUntil, this.circuitBreakerServedAt);
+    } catch (error) {
+      report.errors.push(`circuit-breaker:not saved: ${error instanceof Error ? error.message : "unknown error"}`);
+    }
   }
 
   async listPositions(): Promise<Position[]> {
@@ -538,7 +587,7 @@ export class TraderEngine {
 
       this.disappearMisses.delete(stored.id);
       let exitReason: NonNullable<Position["exitReason"]> = "manual";
-      if (this.exchangeStopsOn && stored.marketSymbol) {
+      if (this.classifiesCloses && stored.marketSymbol) {
         try {
           const summary = summarizeCloseFills(await this.port.fillsSince(stored.openedAt), {
             symbol: stored.marketSymbol,
@@ -569,7 +618,7 @@ export class TraderEngine {
           stored,
           exitNote,
           exitPriceUsd,
-          this.exchangeStopsOn ? closedPnlFromHl : undefined,
+          this.classifiesCloses ? closedPnlFromHl : undefined,
         ),
       });
       await this.mirrorCloseToPg(stored, exitReason, exitPriceUsd, closedPnlFromHl);

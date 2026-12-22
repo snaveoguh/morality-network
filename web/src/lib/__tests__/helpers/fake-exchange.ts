@@ -1,4 +1,5 @@
 import type { Cloid } from "../../trading/agent-cloid";
+import type { LedgerUpdate } from "../../trading/equity-nav";
 import type {
   AccountRead,
   HlPort,
@@ -22,6 +23,8 @@ interface Fault {
 export class FakeExchange implements HlPort {
   now = 1_800_000_000_000;
   accountValueUsd = 1_000;
+  spotUsd = 0;
+  ledger: LedgerUpdate[] = [];
   markets = new Map<string, Market>();
   positions = new Map<string, PortPosition>();
   orders: PortOrder[] = [];
@@ -177,6 +180,14 @@ export class FakeExchange implements HlPort {
       orders: this.orders.map((o) => ({ ...o })),
       failedDexes: [...this.failedDexes],
     }));
+  }
+
+  spotUsdc(): Promise<number> {
+    return this.run("spotUsdc", () => this.spotUsd);
+  }
+
+  ledgerUpdates(startTime: number, endTime: number): Promise<LedgerUpdate[]> {
+    return this.run("ledgerUpdates", () => this.ledger.filter((u) => u.time >= startTime && u.time <= endTime));
   }
 
   fillsSince(startTime: number): Promise<PortFill[]> {

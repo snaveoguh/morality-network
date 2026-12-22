@@ -29,6 +29,14 @@ export interface TraderGuards {
   leverageCap: number | null;
   /** TRADER_LIQ_CHECK_ENABLED — liquidation must be at least twice as far as the stop. */
   liquidationCheck: boolean;
+  /** TRADER_KILL_SWITCH_ENABLED — persisted loss limits, halts and close-all. */
+  killSwitch: boolean;
+  /** TRADER_DAILY_LOSS_LIMIT_PCT — fraction of equity lost since the UTC day began. */
+  dailyLossLimitPct: number;
+  /** TRADER_MAX_DRAWDOWN_PCT — fraction of equity lost since the peak. */
+  maxDrawdownPct: number;
+  /** TRADER_WATCHDOG_ENABLED — worker heartbeat, and downtime alerts from the web service. */
+  watchdog: boolean;
 }
 
 export const DEFAULT_GUARDS: Readonly<TraderGuards> = Object.freeze({
@@ -37,6 +45,10 @@ export const DEFAULT_GUARDS: Readonly<TraderGuards> = Object.freeze({
   cloidTags: false,
   leverageCap: null,
   liquidationCheck: false,
+  killSwitch: false,
+  dailyLossLimitPct: 0.03,
+  maxDrawdownPct: 0.15,
+  watchdog: false,
 });
 
 type Env = Record<string, string | undefined>;
@@ -86,6 +98,11 @@ export function readGuards(env: Env = process.env): TraderGuards {
       ? Math.floor(readNumber(env, "TRADER_LEVERAGE_CAP", HARD_MAX_LEVERAGE, (v) => v >= 1 && v <= HARD_MAX_LEVERAGE))
       : null,
     liquidationCheck: readBool(env, "TRADER_LIQ_CHECK_ENABLED", DEFAULT_GUARDS.liquidationCheck),
+    killSwitch: readBool(env, "TRADER_KILL_SWITCH_ENABLED", DEFAULT_GUARDS.killSwitch),
+    // Fractions: 3 instead of 0.03 would switch the limit off, so it is refused.
+    dailyLossLimitPct: readNumber(env, "TRADER_DAILY_LOSS_LIMIT_PCT", DEFAULT_GUARDS.dailyLossLimitPct, (v) => v > 0 && v < 1),
+    maxDrawdownPct: readNumber(env, "TRADER_MAX_DRAWDOWN_PCT", DEFAULT_GUARDS.maxDrawdownPct, (v) => v > 0 && v < 1),
+    watchdog: readBool(env, "TRADER_WATCHDOG_ENABLED", DEFAULT_GUARDS.watchdog),
   };
 }
 

@@ -7,12 +7,20 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeExchange } from "./helpers/fake-exchange";
+import { MemoryRiskStore } from "./helpers/memory-risk-store";
 
 const h = vi.hoisted(() => ({
   hl: null as unknown as import("./helpers/fake-exchange").FakeExchange,
   orders: [] as Array<Record<string, unknown>>,
   closes: [] as Array<{ exitReason: string }>,
   confidence: 0.95,
+  risk: null as unknown as import("./helpers/memory-risk-store").MemoryRiskStore,
+}));
+
+vi.mock("../trading/risk-store", () => ({
+  get postgresRiskStore() {
+    return h.risk;
+  },
 }));
 
 vi.mock("../trading/hl-port", async (original) => ({
@@ -114,6 +122,7 @@ function engine() {
 beforeEach(() => {
   h.hl = new FakeExchange();
   h.hl.now = Date.now();
+  h.risk = new MemoryRiskStore();
   h.orders = [];
   h.closes = [];
   h.confidence = 0.95;
@@ -128,9 +137,17 @@ beforeEach(() => {
   vi.stubEnv("TRADER_MAX_LEVERAGE", "5");
   vi.stubEnv("TRADER_STOPS_MODE", "price");
   vi.stubEnv("TRADER_STOP_PRICE_PCT", "0.04");
+  // Retry backoff and confirmation delays run at once.
+  vi.spyOn(globalThis, "setTimeout").mockImplementation(((fn: () => void) => {
+    queueMicrotask(fn);
+    return 0;
+  }) as unknown as typeof setTimeout);
   for (const method of ["log", "warn", "error"] as const) vi.spyOn(console, method).mockImplementation(() => {});
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
 
 describe("with every flag off", () => {
   it("sends the same single order as before and touches no exchange stops", async () => {
@@ -210,7 +227,7 @@ describe("TRADER_EXCHANGE_STOPS=on", () => {
     expect(report.entries).toHaveLength(1);
     expect(h.hl.positions.size).toBe(0);
     expect(h.closes).toMatchObject([{ exitReason: "protection-failed" }]);
-  }, 20_000);
+  });
 
   it("opens nothing when open orders cannot be read", async () => {
     h.hl.failNext("readOpenOrders");
@@ -283,5 +300,51 @@ describe("leverage cap and liquidation check", () => {
     expect(h.hl.positions.size).toBe(0);
     expect(h.hl.stopsFor("ETH")).toEqual([]);
     expect(h.closes).toMatchObject([{ exitReason: "protection-failed" }]);
+  });
+});
+
+describe("kill switch", () => {
+  const key = `mainnet:0x${"22".repeat(20)}`;
+  beforeEach(() => {
+    vi.stubEnv("TRADER_KILL_SWITCH_ENABLED", "true");
+    vi.stubEnv("HYPERLIQUID_ACCOUNT_ADDRESS", key.split(":")[1]);
+  });
+
+  it("a halt survives a restart, blocks entries and still lets exits run", async () => {
+    await engine().runCycle();
+    expect(h.orders).toHaveLength(1);
+    h.hl.accountValueUsd = 960;
+    h.hl.setPrice("ETH", 1_900); // past the 50% catastrophic-loss exit
+    const halted = await engine().runCycle();
+    expect(halted.errors.join()).toContain("kill-switch:halted (daily-loss)");
+    expect(halted.exits).toHaveLength(1);
+
+    vi.stubEnv("HYPERLIQUID_WATCH_MARKETS", "BTC");
+    h.hl.accountValueUsd = 2_000;
+    const restarted = await engine().runCycle();
+    expect(restarted.entries).toEqual([]);
+    expect(h.orders).toHaveLength(2); // the entry and the exit, nothing since
+  });
+
+  it("sees a halt made between the start of the cycle and the order", async () => {
+    h.hl.onCall = (method) => {
+      if (method === "fillsSince") void h.risk.patch(key, { halted: true, haltKind: "manual" });
+    };
+    const report = await engine().runCycle();
+    expect(report.errors.join()).toContain("entry blocked: halted (manual)");
+    expect(h.orders).toEqual([]);
+  });
+
+  it("opens nothing while the database is down", async () => {
+    h.risk.down = true;
+    expect((await engine().runCycle()).entries).toEqual([]);
+    expect(h.orders).toEqual([]);
+  });
+
+  it("keeps a loss-streak pause across a restart", async () => {
+    await h.risk.patch(key, { breakerPauseUntilMs: Date.now() + 600_000 });
+    const report = await engine().runCycle();
+    expect(report.errors.join()).toContain("circuit-breaker");
+    expect(h.orders).toEqual([]);
   });
 });

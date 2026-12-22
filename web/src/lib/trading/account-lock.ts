@@ -15,3 +15,18 @@ export function withAccountLock<T>(task: () => Promise<T>): Promise<T> {
   tail = run.catch(() => undefined);
   return run;
 }
+
+/**
+ * An entry that waits for a maker fill holds the lock for up to its timeout.
+ * Close-all raises this so such an entry stops waiting at its next poll.
+ */
+let abortedAt = 0;
+
+export function abortEntries(): void {
+  abortedAt += 1;
+}
+
+/** Current abort counter; an entry compares it with the value it started with. */
+export function entryAbortCount(): number {
+  return abortedAt;
+}

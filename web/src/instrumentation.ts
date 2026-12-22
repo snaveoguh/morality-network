@@ -15,6 +15,7 @@ export async function register() {
   if (process.env.NEXT_PHASE === "phase-production-build") return;
 
   await startAnonRelayTick();
+  await startTraderWatchdog();
 
   if (process.env.WARM_CACHES === "false") return;
 
@@ -55,4 +56,20 @@ async function startAnonRelayTick() {
       });
   };
   setInterval(tick, getRelayerConfig().batchIntervalMs).unref();
+}
+
+// Alerts when the trading worker stops sending heartbeats. Off unless
+// TRADER_WATCHDOG_ENABLED is set. It runs on the web service because a worker
+// cannot report its own death; /api/trading/watchdog is the same check for
+// something outside Railway to call.
+async function startTraderWatchdog() {
+  const { readGuards } = await import("./lib/trading/guards");
+  if (!readGuards().watchdog || !process.env.DATABASE_URL) return;
+
+  const { checkHeartbeats } = await import("./lib/trading/watchdog");
+  setInterval(() => {
+    checkHeartbeats().catch((error) =>
+      console.error(`[watchdog] check failed: ${error instanceof Error ? error.message : typeof error}`),
+    );
+  }, 60_000).unref();
 }

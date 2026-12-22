@@ -23,6 +23,7 @@ import {
   rejectForLiquidation,
   reportedDistancePct,
 } from "./liquidation";
+import { createRiskGuard, type EntryGate } from "./risk-guard";
 import type { TraderExecutionConfig } from "./types";
 
 export interface LiveEntryArgs {
@@ -47,6 +48,7 @@ export interface LiveEntryDeps {
   port?: HlPort;
   alert?: AlertSink;
   sleep?: (ms: number) => Promise<void>;
+  entryGate?: () => Promise<EntryGate>;
 }
 
 /** Client order ID for an entry: tagged as ours when the flag asks for it. */
@@ -94,7 +96,7 @@ export async function openLivePosition(args: LiveEntryArgs, deps: LiveEntryDeps 
     });
 
   const stopsOn = guards.exchangeStops === "on";
-  if (!stopsOn && !guards.liquidationCheck) return execute();
+  if (!stopsOn && !guards.liquidationCheck && !guards.killSwitch) return execute();
 
   const port = deps.port ?? createHlPort(args.config);
   const alert = deps.alert ?? sendTraderAlert;
@@ -102,6 +104,11 @@ export async function openLivePosition(args: LiveEntryArgs, deps: LiveEntryDeps 
   const isShort = args.side === "sell";
 
   return withAccountLock(async () => {
+    if (guards.killSwitch) {
+      const gate = await (deps.entryGate ?? (() => createRiskGuard(args.config, { port }).entryGate()))();
+      if (!gate.allowed) throw new Error(`entry blocked: ${gate.reason}`);
+    }
+
     if (guards.liquidationCheck) {
       // A failed read throws: an entry whose liquidation price is unknown is not taken.
       const estimate = estimateLiquidation({

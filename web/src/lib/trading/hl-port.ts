@@ -18,6 +18,7 @@ import {
   type HyperliquidMarketSnapshot,
 } from "./hyperliquid";
 import type { Cloid } from "./agent-cloid";
+import type { LedgerUpdate } from "./equity-nav";
 import type { TraderExecutionConfig } from "./types";
 
 export type Market = HyperliquidMarketSnapshot;
@@ -101,6 +102,10 @@ export interface PortFill {
 }
 
 export interface HlPort {
+  /** USDC held in the spot ledger. */
+  spotUsdc(): Promise<number>;
+  /** Deposits, withdrawals and transfers with startTime <= time <= endTime (ms). */
+  ledgerUpdates(startTime: number, endTime: number): Promise<LedgerUpdate[]>;
   /** Own fills since `startTime` (ms), oldest first. */
   fillsSince(startTime: number): Promise<PortFill[]>;
   readAccount(): Promise<AccountRead>;
@@ -257,6 +262,16 @@ export function createHlPort(config: TraderExecutionConfig): HlPort {
         });
       }
       return { orders, failedDexes };
+    },
+
+    async spotUsdc() {
+      const state = await clients().infoClient.spotClearinghouseState({ user });
+      return num(state.balances.find((balance) => balance.coin === "USDC")?.total);
+    },
+
+    async ledgerUpdates(startTime, endTime) {
+      if (endTime < startTime) return [];
+      return clients().infoClient.userNonFundingLedgerUpdates({ user, startTime, endTime });
     },
 
     async fillsSince(startTime) {
