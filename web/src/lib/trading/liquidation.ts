@@ -23,7 +23,7 @@ export const MIN_LIQUIDATION_TO_STOP = 2;
 const ESTIMATE_HEADROOM = 1.1;
 const FEE_ALLOWANCE = 0.001;
 
-export interface LiquidationEstimate {
+interface LiquidationEstimate {
   /** Adverse move as a fraction of price; the smaller of the two below. */
   distancePct: number;
   /** Only this market moves. */

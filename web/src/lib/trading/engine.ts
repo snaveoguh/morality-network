@@ -282,8 +282,10 @@ export class TraderEngine {
           this.circuitBreakerPauseUntil = saved.pauseUntil;
           this.circuitBreakerServedAt = saved.servedAt;
           this.breakerRestored = true;
-        } catch {
-          // check() above has already blocked entries and alerted; retry next cycle.
+        } catch (error) {
+          // A pause may be in force that we cannot see.
+          entriesBlocked = true;
+          report.errors.push(`circuit-breaker:state unreadable: ${error instanceof Error ? error.message : "unknown error"}`);
         }
       }
     }

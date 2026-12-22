@@ -35,7 +35,7 @@ export interface RestingStop {
   triggerPx: number;
 }
 
-export interface MakerResult {
+interface MakerResult {
   filled: number;
   avgPx: number;
   /** Size asked for and not filled. */

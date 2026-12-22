@@ -25,7 +25,7 @@ export interface EquityReading {
   timeMs: number;
 }
 
-export const utcDay = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
+const utcDay = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 
 export function startNav(reading: Pick<EquityReading, "equityUsd" | "timeMs">): NavState {
   return {

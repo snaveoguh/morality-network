@@ -29,7 +29,7 @@ import { EntrySkipped, heldSize, makerEntry, MIN_ORDER_USD, type RestingStop } f
 import { createRiskGuard, type EntryGate } from "./risk-guard";
 import type { EntryExecution, TraderExecutionConfig } from "./types";
 
-export interface LiveEntryArgs {
+interface LiveEntryArgs {
   config: TraderExecutionConfig;
   market: HyperliquidMarketSnapshot;
   side: "buy" | "sell";
@@ -56,7 +56,7 @@ interface Entered {
   stopError: string | null;
 }
 
-export interface LiveEntryDeps {
+interface LiveEntryDeps {
   port?: HlPort;
   alert?: AlertSink;
   sleep?: (ms: number) => Promise<void>;

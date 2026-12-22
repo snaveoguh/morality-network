@@ -32,14 +32,14 @@ export interface StopDeps {
   now?: () => number;
 }
 
-export interface FlattenResult {
+interface FlattenResult {
   /** True only when a successful read shows no position. */
   flat: boolean;
   size: number;
   avgPx: number | null;
 }
 
-export interface StopReconcileReport {
+interface StopReconcileReport {
   /** False when any position may be unprotected or unknown: open nothing new. */
   ok: boolean;
   placed: string[];
@@ -128,7 +128,7 @@ export async function flattenSymbol(
  * exchange, so before each retry (and at the end) the open orders are checked
  * for this cloid; that is what keeps a timeout from producing two stops.
  */
-export async function placeStopWithRetry(
+async function placeStopWithRetry(
   deps: StopDeps,
   args: { market: Market; isShort: boolean; size: number; triggerPx: number; owner: CloidOwner },
 ): Promise<{ ok: true; cloid: string } | { ok: false; error: string }> {
@@ -161,7 +161,7 @@ export async function placeStopWithRetry(
   return { ok: false, error: lastError };
 }
 
-export type ProtectResult =
+type ProtectResult =
   | { protected: true }
   | { protected: false; flat: boolean; exitPx: number | null; error: string };
 

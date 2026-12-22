@@ -18,7 +18,7 @@ import { runVaultRailKeeper } from "../lib/trading/vault-rail";
 import { runScoutCycle } from "../lib/trading/scout";
 import { pollCloseAll } from "../lib/trading/close-all";
 import { guardsOf } from "../lib/trading/guards";
-import { recordHeartbeat, reportDowntime } from "../lib/trading/watchdog";
+import { recordHeartbeat, reportDowntime } from "../lib/trading/heartbeat";
 import { installAgentLogShipper } from "../lib/server/agent-log-shipper";
 
 type WorkerTaskName = "scanner" | "swarm" | "trader" | "bridge" | "vault" | "scout";

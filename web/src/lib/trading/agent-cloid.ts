@@ -17,10 +17,10 @@ const OWNERS = { engine: "01", scalper: "02", scout: "03", operator: "04" } as c
 const ROLES = { entry: "01", exit: "02", stop: "03", kill: "04" } as const;
 
 export type CloidOwner = keyof typeof OWNERS;
-export type CloidRole = keyof typeof ROLES;
+type CloidRole = keyof typeof ROLES;
 export type Cloid = `0x${string}`;
 
-export interface CloidTag {
+interface CloidTag {
   owner: CloidOwner;
   role: CloidRole;
 }

@@ -8,7 +8,7 @@ import { parseAgentCloid } from "./agent-cloid";
 import type { PortFill } from "./hl-port";
 import type { Position } from "./types";
 
-export interface CloseSummary {
+interface CloseSummary {
   reason: NonNullable<Position["exitReason"]>;
   exitPriceUsd: number;
   closedPnlUsd: number;

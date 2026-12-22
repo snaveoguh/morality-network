@@ -28,7 +28,7 @@ const FIRST_FILL_LOOKBACK_MS = 24 * 60 * 60_000;
 
 export type EntryGate = { allowed: true } | { allowed: false; reason: string };
 
-export interface RiskGuardDeps {
+interface RiskGuardDeps {
   port: HlPort;
   store: RiskStore;
   alert: AlertSink;
@@ -38,7 +38,7 @@ export interface RiskGuardDeps {
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
 
-export function traderAccountAddress(config: TraderExecutionConfig): Address {
+function traderAccountAddress(config: TraderExecutionConfig): Address {
   return resolveHyperliquidAccountAddress(config, privateKeyToAccount(config.privateKey).address as Address);
 }
 

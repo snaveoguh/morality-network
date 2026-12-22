@@ -21,7 +21,7 @@ const REQUEST_TTL_MS = 30 * 60_000;
 /** A claim this old belonged to a worker that died part-way. */
 const RECLAIM_MS = 2 * 60_000;
 
-export interface CloseAllResult {
+interface CloseAllResult {
   flat: boolean;
   closed: string[];
   remaining: string[];

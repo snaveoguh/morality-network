@@ -6,7 +6,8 @@ import { netExternalFlow, type LedgerUpdate } from "../trading/equity-nav";
 import { DEFAULT_GUARDS, readGuards } from "../trading/guards";
 import { createRiskGuard, riskAccountKey } from "../trading/risk-guard";
 import type { TraderExecutionConfig } from "../trading/types";
-import { checkHeartbeats, recordHeartbeat, reportDowntime } from "../trading/watchdog";
+import { recordHeartbeat, reportDowntime } from "../trading/heartbeat";
+import { checkHeartbeats } from "../trading/watchdog";
 import { FakeExchange } from "./helpers/fake-exchange";
 import { MemoryRiskStore } from "./helpers/memory-risk-store";
 
