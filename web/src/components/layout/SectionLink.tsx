@@ -3,14 +3,30 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-type Props = Omit<React.ComponentProps<"a">, "href"> & { href: string };
+type Props = Omit<React.ComponentProps<typeof Link>, "href" | "onClick"> & { href: string };
 
-/** A nav link that may point at the front page or a section of it ("/#finds").
- *  Already on the front page it is a plain anchor: next/link ignores a second
- *  click on the same hash, and going back to "/" would jump to the old one. */
+/** A link to the front page or a section of it ("/#finds"). Already on the
+ *  front page, it scrolls there itself: next/link ignores a second click on
+ *  the same hash, and a plain anchor adds history entries Next doesn't know,
+ *  which leaves Back stuck. Next does track window.history.pushState. */
 export function SectionLink({ href, ...props }: Props) {
   const onFront = usePathname() === "/";
-  if (onFront && href === "/") return <a href="#top" {...props} />;
-  if (onFront && href.startsWith("/#")) return <a href={href.slice(1)} {...props} />;
-  return <Link href={href} {...props} />;
+
+  const onClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    const newTab = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
+    if (!onFront || newTab || (href !== "/" && !href.startsWith("/#"))) return;
+    e.preventDefault();
+    if (window.location.pathname + window.location.hash !== href) {
+      window.history.pushState(null, "", href);
+    }
+    const section = href === "/" ? null : document.getElementById(href.slice(2));
+    if (section) {
+      section.scrollIntoView();
+      section.focus({ preventScroll: true }); // so Tab carries on from here
+    } else {
+      window.scrollTo(0, 0);
+    }
+  };
+
+  return <Link href={href} onClick={onClick} {...props} />;
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FindCard, LeadFind } from "@/components/front/Finds";
 import { LeadForm, SignUpForm } from "@/components/front/FrontForms";
 import { LedgerFigures } from "@/components/front/LedgerFigures";
+import { SectionLink } from "@/components/layout/SectionLink";
 import { BRAND_NAME, SITE_URL, TAGLINE } from "@/lib/brand";
 import { pickFinds } from "@/lib/finds";
 
@@ -58,7 +59,7 @@ export default function FrontPage() {
         <SignUpForm />
       </section>
 
-      <section id="finds" aria-labelledby="finds-title" className="flex flex-col gap-[22px]">
+      <section id="finds" tabIndex={-1} aria-labelledby="finds-title" className="outline-none flex flex-col gap-[22px]">
         <h2 id="finds-title" className={H2}>
           More from the dig
         </h2>
@@ -89,9 +90,10 @@ export default function FrontPage() {
 
       <section
         id="dig"
+        tabIndex={-1}
         data-theme="light" // the panel stays cream in dark mode, so its inks do too
         aria-labelledby="dig-title"
-        className="flex flex-wrap gap-x-16 gap-y-7 rounded-2xl bg-[#f2ede2] p-[clamp(24px,4.4vw,56px)] text-[var(--ink)]"
+        className="outline-none flex flex-wrap gap-x-16 gap-y-7 rounded-2xl bg-[#f2ede2] p-[clamp(24px,4.4vw,56px)] text-[var(--ink)]"
       >
         <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-3.5">
           <h2 id="dig-title" className={H2}>
@@ -148,9 +150,9 @@ export default function FrontPage() {
         </p>
         <p className="text-pretty">
           Got something wrong?{" "}
-          <a href="#dig" className="underline underline-offset-2">
+          <SectionLink href="/#dig" className="underline underline-offset-2">
             Tell us
-          </a>{" "}
+          </SectionLink>{" "}
           and we’ll correct it in public.
         </p>
       </footer>

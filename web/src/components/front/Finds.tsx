@@ -46,7 +46,12 @@ function VisitLink({ visit }: { visit?: Receipt }) {
 export function LeadFind({ find, now }: { find: Find; now: Date }) {
   return (
     <article data-theme="dark" className="flex flex-wrap items-stretch overflow-hidden rounded-2xl bg-[#0d0d0d] text-[#f2ede2] [[data-theme=dark]_&]:bg-[#161618]">
-      <div className="flex min-w-0 flex-[1_1_340px] items-end justify-center px-6 pt-8">
+      {/* The turbine stands on the panel's bottom edge; the rest sit mid-panel. */}
+      <div
+        className={`flex min-w-0 flex-[1_1_340px] justify-center px-6 pt-8 ${
+          find.art === "jet-turbine" ? "items-end" : "items-center lg:pb-8"
+        }`}
+      >
         <FindArt art={find.art} />
       </div>
       <div className="flex min-w-0 flex-[1.15_1_340px] flex-col justify-center gap-5 px-[clamp(22px,4vw,56px)] py-[clamp(24px,4.4vw,60px)]">
