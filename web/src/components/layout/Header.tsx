@@ -7,6 +7,7 @@ import { BRAND_NAME, TAGLINE } from "@/lib/brand";
 import { CloseIcon, MoreIcon, SearchIcon } from "@/components/layout/icons";
 import { HeaderTicker } from "@/components/layout/HeaderTicker";
 import { HeaderSearch } from "@/components/layout/HeaderSearch";
+import { SectionLink } from "@/components/layout/SectionLink";
 
 // ============================================================================
 // HEADER
@@ -68,11 +69,11 @@ export function Header() {
     <>
       <header className="glass sticky top-0 z-50 !shadow-[0_1px_0_var(--glass-edge),0_8px_24px_rgba(16,16,20,0.06)]">
         <div className="mx-auto grid h-[56px] max-w-7xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-4 lg:h-[64px] lg:gap-x-4">
-          <Link href="/" aria-label={`${BRAND_NAME} home`} className="flex h-11 min-w-11 items-center text-[var(--ink)]">
+          <SectionLink href="/" aria-label={`${BRAND_NAME} home`} className="flex h-11 min-w-11 items-center text-[var(--ink)]">
             <span aria-hidden className="blackletter pb-1 text-[34px] leading-none lg:text-[38px]">
               pw
             </span>
-          </Link>
+          </SectionLink>
 
           <p className="font-news min-w-0 truncate text-base text-[var(--ink-light)] sm:text-[17px] lg:text-lg">
             {TAGLINE}
@@ -95,14 +96,14 @@ export function Header() {
               <div className="hidden items-center justify-end gap-2.5 lg:flex">
                 <nav aria-label="Main" className="mr-2 flex gap-6">
                   {NAV.map(({ href, label }) => (
-                    <Link
+                    <SectionLink
                       key={href}
                       href={href}
                       aria-current={href === pathname ? "page" : undefined}
                       className="flex min-h-11 items-center whitespace-nowrap text-[15px] font-medium text-[var(--ink)] hover:underline hover:underline-offset-4"
                     >
                       {label}
-                    </Link>
+                    </SectionLink>
                   ))}
                 </nav>
                 <div className="hidden xl:block">

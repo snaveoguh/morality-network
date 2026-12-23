@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ArchiveIcon,
@@ -9,6 +8,7 @@ import {
   MailIcon,
   MoreIcon,
 } from "@/components/layout/icons";
+import { SectionLink } from "@/components/layout/SectionLink";
 
 // Phone + tablet bottom tab bar: Today / Finds / Ledger / Send a lead / More.
 // Hidden at ≥1024, where the header carries the same links. Finds and Send a
@@ -29,23 +29,23 @@ export function TabBar() {
   return (
     <nav
       aria-label="Main"
-      className="glass fixed inset-x-0 bottom-0 z-50 pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="glass !bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] fixed inset-x-0 bottom-0 z-50 pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <div className="mx-auto grid h-[68px] max-w-3xl grid-cols-5">
         {TABS.map(({ href, label, Icon }) => {
           const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
           return (
-            <Link
+            <SectionLink
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
               className={`flex flex-col items-center justify-center gap-[5px] text-[11px] font-semibold transition-colors ${
-                active ? "text-[var(--ink)]" : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
+                active ? "text-[var(--ink)]" : "text-[var(--ink-light)] hover:text-[var(--ink)]"
               }`}
             >
               <Icon className="h-[22px] w-[22px]" />
               {label}
-            </Link>
+            </SectionLink>
           );
         })}
       </div>

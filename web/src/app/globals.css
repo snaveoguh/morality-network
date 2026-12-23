@@ -103,7 +103,11 @@
   --font-news: var(--font-newsreader);
 }
 
-html, body { overflow-x: hidden; max-width: 100vw; }
+/* clip, not hidden: hidden makes body a scroll container, which stops the
+   sticky header sticking. */
+html, body { overflow-x: clip; max-width: 100vw; }
+/* Keep jumped-to and focused things clear of the sticky header and ticker. */
+html { scroll-padding-top: 96px; }
 body { background: var(--paper); color: var(--ink); }
 
 /* ── Direction C type — Newsreader headlines, Inter body ── */
@@ -151,6 +155,7 @@ body { background: var(--paper); color: var(--ink); }
 
 /* Room for the phone tab bar so it never covers the last row of content */
 @media (max-width: 1023px) {
+  html { scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
   body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
 }
 

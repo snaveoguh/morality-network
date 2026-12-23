@@ -26,11 +26,26 @@ function Receipts({ items }: { items: Receipt[] }) {
   );
 }
 
+/** A button to the thing itself, when it is still online. */
+function VisitLink({ visit }: { visit?: Receipt }) {
+  if (!visit) return null;
+  return (
+    <a
+      href={visit.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="flex min-h-12 items-center self-start rounded-xl bg-[var(--ink)] px-[22px] text-base font-semibold text-[var(--paper)]"
+    >
+      {visit.label}
+    </a>
+  );
+}
+
 /** The day's find: black panel in both themes, art beside the words (above
  *  them on phone). */
 export function LeadFind({ find, now }: { find: Find; now: Date }) {
   return (
-    <article data-theme="dark" className="flex flex-wrap items-stretch overflow-hidden rounded-2xl bg-[#0d0d0d] text-[#f2ede2]">
+    <article data-theme="dark" className="flex flex-wrap items-stretch overflow-hidden rounded-2xl bg-[#0d0d0d] text-[#f2ede2] [[data-theme=dark]_&]:bg-[#161618]">
       <div className="flex min-w-0 flex-[1_1_340px] items-end justify-center px-6 pt-8">
         <FindArt art={find.art} />
       </div>
@@ -40,6 +55,7 @@ export function LeadFind({ find, now }: { find: Find; now: Date }) {
           {find.title}
         </h1>
         <p className="font-news text-pretty text-[clamp(19px,1.7vw,22px)] leading-[1.45] text-[#e0dacd]">{find.body}</p>
+        <VisitLink visit={find.visit} />
         <div>
           <Receipts items={find.receipts} />
         </div>
@@ -57,16 +73,7 @@ export function FindCard({ find }: { find: Find }) {
       </div>
       <h3 className="font-news text-balance text-[clamp(26px,2.5vw,32px)] font-medium leading-[1.12]">{find.title}</h3>
       <p className="text-pretty text-base leading-[1.55] text-[var(--ink-light)]">{find.body}</p>
-      {find.visit && (
-        <a
-          href={find.visit.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex min-h-12 items-center self-start rounded-xl bg-[var(--ink)] px-[22px] text-base font-semibold text-[var(--paper)]"
-        >
-          {find.visit.label}
-        </a>
-      )}
+      <VisitLink visit={find.visit} />
       <Receipts items={find.receipts} />
     </article>
   );

@@ -58,7 +58,7 @@ export default function FrontPage() {
         <SignUpForm />
       </section>
 
-      <section id="finds" aria-labelledby="finds-title" className="flex scroll-mt-20 flex-col gap-[22px]">
+      <section id="finds" aria-labelledby="finds-title" className="flex flex-col gap-[22px]">
         <h2 id="finds-title" className={H2}>
           More from the dig
         </h2>
@@ -91,7 +91,7 @@ export default function FrontPage() {
         id="dig"
         data-theme="light" // the panel stays cream in dark mode, so its inks do too
         aria-labelledby="dig-title"
-        className="flex scroll-mt-20 flex-wrap gap-x-16 gap-y-7 rounded-2xl bg-[#f2ede2] p-[clamp(24px,4.4vw,56px)] text-[var(--ink)]"
+        className="flex flex-wrap gap-x-16 gap-y-7 rounded-2xl bg-[#f2ede2] p-[clamp(24px,4.4vw,56px)] text-[var(--ink)]"
       >
         <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-3.5">
           <h2 id="dig-title" className={H2}>
@@ -133,7 +133,8 @@ export default function FrontPage() {
         </div>
       </section>
 
-      <footer className="flex flex-wrap justify-between gap-x-8 gap-y-2 text-sm text-[var(--ink-faint)]">
+      {/* lg:pr-16 keeps the text clear of the mascot in the bottom corner. */}
+      <footer className="flex flex-wrap justify-between gap-x-8 gap-y-2 text-sm text-[var(--ink-faint)] lg:pr-16">
         <p>
           Published by{" "}
           <a

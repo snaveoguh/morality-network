@@ -39,16 +39,17 @@ function useJsonForm(url: string, success: string) {
     }
   };
 
-  return { busy, note, onSubmit };
+  // Typing again clears the last message, so it never describes old input.
+  return { busy, note, form: { onSubmit, onInput: () => setNote("") } };
 }
 
 export function SignUpForm() {
-  const { busy, note, onSubmit } = useJsonForm(
+  const { busy, note, form } = useJsonForm(
     "/api/finds/subscribe",
     "You’re on the list. We’ll email you when the daily find starts.",
   );
   return (
-    <form onSubmit={onSubmit} className="flex min-w-0 max-w-[520px] flex-[1_1_320px] flex-col gap-2">
+    <form {...form} className="flex min-w-0 max-w-[520px] flex-[1_1_320px] flex-col gap-2">
       <label htmlFor="find-email" className="text-[15px] font-medium">
         Your email
       </label>
@@ -68,9 +69,9 @@ export function SignUpForm() {
 }
 
 export function LeadForm() {
-  const { busy, note, onSubmit } = useJsonForm("/api/leads", "Thank you. We’ve got it, and we’ll take a look.");
+  const { busy, note, form } = useJsonForm("/api/leads", "Thank you. We’ve got it, and we’ll take a look.");
   return (
-    <form onSubmit={onSubmit} className="flex min-w-0 flex-[1.2_1_320px] flex-col gap-2">
+    <form {...form} className="flex min-w-0 flex-[1.2_1_320px] flex-col gap-2">
       <label htmlFor="lead-what" className="text-[15px] font-medium">
         What happened?
       </label>
