@@ -3,22 +3,23 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  FeedIcon,
+  ArchiveIcon,
+  CalendarIcon,
   LedgerIcon,
+  MailIcon,
   MoreIcon,
-  SearchIcon,
-  SignalsIcon,
 } from "@/components/layout/icons";
 
-// Phone + tablet bottom tab bar: Feed / Search / Ledger / Signals / More.
-// Hidden at ≥1024, where the header carries search and the Menu link.
-// "Signals" is the Bearometer (buy / hold / sell signals) at /signals.
+// Phone + tablet bottom tab bar: Today / Finds / Ledger / Send a lead / More.
+// Hidden at ≥1024, where the header carries the same links. Finds and Send a
+// lead are sections of the front page. News, Bearometer and the rest are in
+// More; search is in the header.
 
 const TABS = [
-  { href: "/", label: "Feed", Icon: FeedIcon },
-  { href: "/search", label: "Search", Icon: SearchIcon },
+  { href: "/", label: "Today", Icon: CalendarIcon },
+  { href: "/#finds", label: "Finds", Icon: ArchiveIcon },
   { href: "/ledger", label: "Ledger", Icon: LedgerIcon },
-  { href: "/signals", label: "Signals", Icon: SignalsIcon },
+  { href: "/#dig", label: "Send a lead", Icon: MailIcon },
   { href: "/more", label: "More", Icon: MoreIcon },
 ] as const;
 

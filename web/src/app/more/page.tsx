@@ -11,6 +11,7 @@ import {
   ChatIcon,
   CoinIcon,
   DocIcon,
+  FeedIcon,
   GaugeIcon,
   GlassesIcon,
   LedgerIcon,
@@ -27,8 +28,7 @@ import {
 type Icon = (p: { className?: string }) => React.ReactElement;
 
 // ============================================================================
-// MORE — everything that isn't the feed, one tap away (pooter-brand rule:
-// "Keep it simple: a feed first"). The More tab on phone, "Menu" on desktop.
+// MORE — everything that isn't on the front page, one tap away. The More tab on phone, "Menu" on desktop.
 // Every route the old header and logo menu linked to is listed here.
 // ============================================================================
 
@@ -116,8 +116,9 @@ export default function MorePage() {
     <div className="mx-auto flex max-w-4xl flex-col gap-7 pb-8 pt-3">
       <h1 className="news-label text-[28px] leading-tight text-[var(--ink)]">More</h1>
 
-      <section className="flex flex-col gap-3" aria-label="Ledger and signals">
-        <SectionLabel>Ledger and signals</SectionLabel>
+      <section className="flex flex-col gap-3" aria-label="News, ledger and signals">
+        <SectionLabel>News, ledger and signals</SectionLabel>
+        <BigRow href="/news" title="News" note="Today’s stories and your day" icon={FeedIcon} />
         <BigRow href="/ledger" title="The Claim Ledger" note="Claims from PMQs" icon={LedgerIcon} />
         <BigRow href="/signals" title="Bearometer" note="Buy, hold or sell" icon={SignalsIcon} />
       </section>

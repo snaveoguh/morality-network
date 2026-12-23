@@ -23,7 +23,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-// Old-English blackletter — ONLY the "pooter world" wordmark and "pw" mark.
+// Old-English blackletter — ONLY the "pw" mark.
 const fraktur = UnifrakturCook({
   variable: "--font-fraktur",
   subsets: ["latin"],

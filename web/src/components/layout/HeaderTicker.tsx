@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { TickerStory } from "@/lib/impact";
 
@@ -16,34 +16,6 @@ import type { TickerStory } from "@/lib/impact";
 // ============================================================================
 
 const SECONDS_PER_STORY = 7;
-
-const LONDON_DATE = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Europe/London",
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-});
-const LONDON_ISO = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" });
-
-/** "Thu 29 Oct", in London time. */
-export function londonDate(now: Date = new Date()): { label: string; iso: string } {
-  return { label: LONDON_DATE.format(now).replace(",", ""), iso: LONDON_ISO.format(now) };
-}
-
-const noSubscribe = () => () => {};
-const dateSnapshot = () => {
-  const { label, iso } = londonDate();
-  return `${iso}|${label}`;
-};
-
-/** Today's London date on the client; null on the server and during
- *  hydration, so an ISR page cached before midnight can't show yesterday. */
-export function useLondonDate(): { label: string; iso: string } | null {
-  const snap = useSyncExternalStore(noSubscribe, dateSnapshot, () => null);
-  if (!snap) return null;
-  const [iso, label] = snap.split("|");
-  return { iso, label };
-}
 
 function StoryList({ stories, copy }: { stories: TickerStory[]; copy?: boolean }) {
   return (

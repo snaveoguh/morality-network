@@ -19,7 +19,7 @@ interface Section {
   body: React.ReactNode;
 }
 
-const LAST_UPDATED = "12 August 2026";
+const LAST_UPDATED = "22 December 2026";
 
 const SECTIONS: Section[] = [
   {
@@ -33,6 +33,13 @@ const SECTIONS: Section[] = [
             <strong>Email address.</strong> Used to sign you in (we email you a
             magic link) and for anything you explicitly subscribe to. Emails are
             sent through Resend, our email provider.
+          </li>
+          <li>
+            <strong>Leads you send us.</strong> What you write in the
+            &ldquo;Send a lead&rdquo; box, any link you add, and the time. We
+            don&rsquo;t ask who you are, and we don&rsquo;t publish leads as
+            sent. Leave out anything that identifies you if you want to stay
+            anonymous.
           </li>
           <li>
             <strong>Wallet addresses.</strong> Any address you link to your
