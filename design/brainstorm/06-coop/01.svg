@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A door with five keyholes in a row, each keyhole shaped like a standing person">
+<rect width="560" height="520" fill="#0d0d0d"/>
+<path fill="#8a8579" d="M92 22H468V498H440V50H120V498H92Z"/>
+<rect x="132" y="62" width="296" height="436" fill="#f2ede2"/>
+<defs><path id="p" fill="#0d0d0d" d="M-9 14A20 20 0 1 1 9 14L17 92H-17Z"/></defs>
+<use href="#p" transform="translate(170 236)"/>
+<use href="#p" transform="translate(225 236)"/>
+<use href="#p" transform="translate(280 236)"/>
+<use href="#p" transform="translate(335 236)"/>
+<use href="#p" transform="translate(390 236)"/>
+<path fill="#8a8579" d="M160 90H400V180H160ZM160 364H400V470H160Z"/>
+</svg>

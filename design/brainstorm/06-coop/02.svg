@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A gear wheel seen from above that is also a round table with eight people sitting at it as the teeth">
+<rect width="560" height="520" fill="#0d0d0d"/>
+<defs><g id="t"><path fill="#f2ede2" d="M-52 -128L-44 -218Q-42 -236 -24 -236H24Q42 -236 44 -218L52 -128Z"/><circle cy="-186" r="25" fill="#0d0d0d"/></g><rect id="s" x="-15" y="-106" width="30" height="40" fill="#f2ede2"/></defs>
+<g transform="translate(280 260)">
+<circle r="156" fill="#f2ede2"/>
+<use href="#t" transform="rotate(0)"/>
+<use href="#t" transform="rotate(45)"/>
+<use href="#t" transform="rotate(90)"/>
+<use href="#t" transform="rotate(135)"/>
+<use href="#t" transform="rotate(180)"/>
+<use href="#t" transform="rotate(225)"/>
+<use href="#t" transform="rotate(270)"/>
+<use href="#t" transform="rotate(315)"/>
+<circle r="132" fill="#0d0d0d"/>
+<circle r="120" fill="#8a8579"/>
+<use href="#s" transform="rotate(0)"/>
+<use href="#s" transform="rotate(45)"/>
+<use href="#s" transform="rotate(90)"/>
+<use href="#s" transform="rotate(135)"/>
+<use href="#s" transform="rotate(180)"/>
+<use href="#s" transform="rotate(225)"/>
+<use href="#s" transform="rotate(270)"/>
+<use href="#s" transform="rotate(315)"/>
+<circle r="34" fill="#0d0d0d"/>
+</g>
+</svg>

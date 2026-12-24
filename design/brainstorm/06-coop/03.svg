@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A rowing boat seen from above that is also an open eye, with ten oars as the eyelashes">
+<rect width="560" height="520" fill="#0d0d0d"/>
+<path fill="#f2ede2" d="M20 260Q150 130 280 130T540 260Q410 390 280 390T20 260Z"/>
+<path fill="#0d0d0d" d="M66 260Q170 154 280 154T494 260Q390 366 280 366T66 260Z"/>
+<path fill="#f2ede2" d="M88 260Q180 168 280 168T472 260Q380 352 280 352T88 260Z"/>
+<path fill="#8a8579" d="M146 215L174 199V321L146 305ZM414 215L386 199V321L414 305Z"/>
+<circle cx="280" cy="260" r="80" fill="#0d0d0d"/>
+<circle cx="308" cy="232" r="19" fill="#f2ede2"/>
+<defs><path id="o" fill="#8a8579" d="M-6 -36V-88Q-19 -96 -17 -112L-13 -152Q0 -160 13 -152L17 -112Q19 -96 6 -88V-36Z"/></defs>
+<use href="#o" transform="translate(130 232) rotate(-40)"/>
+<use href="#o" transform="translate(200 190) rotate(-20)"/>
+<use href="#o" transform="translate(280 172) rotate(0)"/>
+<use href="#o" transform="translate(360 190) rotate(20)"/>
+<use href="#o" transform="translate(430 232) rotate(40)"/>
+<use href="#o" transform="translate(130 288) rotate(220)"/>
+<use href="#o" transform="translate(200 330) rotate(200)"/>
+<use href="#o" transform="translate(280 348) rotate(180)"/>
+<use href="#o" transform="translate(360 330) rotate(160)"/>
+<use href="#o" transform="translate(430 288) rotate(140)"/>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A newspaper front page whose columns run down off the page and become walking legs">
+<rect width="560" height="520" fill="#0d0d0d"/>
+<rect x="118" y="20" width="324" height="196" fill="#f2ede2"/>
+<path fill="#0d0d0d" d="M138 40H422V82H138ZM290 98H422V116H290ZM290 134H422V152H290ZM290 170H380V188H290Z"/>
+<rect x="138" y="98" width="136" height="90" fill="#8a8579"/>
+<path fill="#f2ede2" d="M118 210H162V320L108 474H84L118 320Z"/><path fill="#8a8579" d="M81 474H109L132 487Q138 500 128 500H81Z"/>
+<path fill="#f2ede2" d="M174 210H218V320L182 440H158L174 320Z"/><path fill="#8a8579" d="M155 440H183L206 453Q212 466 202 466H155Z"/>
+<path fill="#f2ede2" d="M230 210H274V320L256 474H232L230 320Z"/><path fill="#8a8579" d="M229 474H257L280 487Q286 500 276 500H229Z"/>
+<path fill="#f2ede2" d="M286 210H330V320L330 440H306L286 320Z"/><path fill="#8a8579" d="M303 440H331L354 453Q360 466 350 466H303Z"/>
+<path fill="#f2ede2" d="M342 210H386V320L404 474H380L342 320Z"/><path fill="#8a8579" d="M377 474H405L428 487Q434 500 424 500H377Z"/>
+<path fill="#f2ede2" d="M398 210H442V320L478 440H454L398 320Z"/><path fill="#8a8579" d="M451 440H479L502 453Q508 466 498 466H451Z"/>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="An office swivel chair stretched into a bench with five equal seat backs on one stem">
+<rect width="560" height="520" fill="#0d0d0d"/>
+<defs><path id="b" fill="#f2ede2" d="M-44 230V92Q-44 60 -12 60H12Q44 60 44 92V230Z"/><circle id="c" r="17" fill="#f2ede2"/></defs>
+<use href="#b" transform="translate(84 0)"/>
+<use href="#b" transform="translate(182 0)"/>
+<use href="#b" transform="translate(280 0)"/>
+<use href="#b" transform="translate(378 0)"/>
+<use href="#b" transform="translate(476 0)"/>
+<path fill="#f2ede2" d="M40 244H520Q532 244 532 258V270Q532 290 512 290H48Q28 290 28 270V258Q28 244 40 244Z"/>
+<path fill="#8a8579" d="M236 290H324V308H296V400L420 442V462H400L296 428V462H264V428L160 462H140V442L264 400V308H236Z"/>
+<use href="#c" transform="translate(150 478)"/>
+<use href="#c" transform="translate(280 478)"/>
+<use href="#c" transform="translate(410 478)"/>
+</svg>

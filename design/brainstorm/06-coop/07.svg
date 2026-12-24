@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A house that is also a ballot box, with a marked ballot paper dropping into its roof like a chimney">
+<rect width="560" height="520" fill="#0d0d0d"/>
+<path fill="#8a8579" d="M130 210H430L510 340H50Z"/>
+<path fill="#0d0d0d" d="M178 262H382V280H178Z"/>
+<path fill="#f2ede2" d="M206 30H354V271H206Z"/>
+<path fill="#0d0d0d" d="M280 119L320 79L338 97L298 137L338 177L320 195L280 155L240 195L222 177L262 137L222 97L240 79Z"/>
+<path fill="#f2ede2" fill-rule="evenodd" d="M84 352H476V494H84ZM250 394V494H310V394ZM128 394V444H196V394ZM364 394V444H432V394Z"/>
+</svg>

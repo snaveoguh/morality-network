@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A crown whose five points are raised open hands">
+<rect width="560" height="520" fill="#0d0d0d"/>
+<defs><g id="h" fill="#f2ede2"><path d="M-17 -140L-46 20H46L17 -140Z"/><path d="M-34 -206H34V-172Q34 -132 0 -132T-34 -172Z"/><path fill="none" stroke="#f2ede2" stroke-width="15" stroke-linecap="round" d="M-26 -204L-34 -248M-9 -204L-11 -268M9 -204L11 -266M26 -204L34 -242M22 -152L45 -190"/></g></defs>
+<use href="#h" transform="translate(126 390) rotate(-13) scale(.9)"/>
+<use href="#h" transform="translate(200 390) rotate(-6)"/>
+<use href="#h" transform="translate(280 390) scale(1.1 1.18)"/>
+<use href="#h" transform="translate(360 390) rotate(6)"/>
+<use href="#h" transform="translate(434 390) rotate(13) scale(.9)"/>
+<path fill="#0d0d0d" d="M0 388H560V520H0Z"/>
+<rect x="84" y="376" width="392" height="24" fill="#f2ede2"/>
+<rect x="84" y="414" width="392" height="58" fill="#8a8579"/>
+</svg>
