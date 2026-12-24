@@ -16,6 +16,16 @@ import {
 import { AGENT_VAULT_ABI } from "@/lib/contracts";
 import type { TerminalTradingContext } from "@/lib/terminal-types";
 
+/** UTC so this agrees with the other timestamps on /markets, whatever the reader's zone. */
+function formatUtcTime(ts: number | string): string {
+  return `${new Date(ts).toISOString().slice(11, 16)} UTC`;
+}
+
+function formatUtcDateTime(ts: number | string): string {
+  const iso = new Date(ts).toISOString();
+  return `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
+}
+
 const TradingChart = dynamic(
   () => import("@/components/markets/TradingChart"),
   {
@@ -1351,7 +1361,7 @@ export function AgentMarketDashboard() {
           </span>
           <span>{activeVenues}</span>
           {data.account ? <span className="font-mono">{shortHex(data.account)}</span> : null}
-          <span>Updated {new Date(data.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+          <span>Updated {formatUtcTime(data.timestamp)}</span>
         </div>
 
         <p className="mt-6 text-[14px] text-[var(--ink-light)]">
@@ -1370,7 +1380,7 @@ export function AgentMarketDashboard() {
           {isFlat
             ? isStale
               ? "No open positions. The agent waits until at least two signal sources agree before it trades."
-              : `No open positions. Last trade closed ${new Date(allClosed[0]?.position.closedAt ?? 0).toLocaleString()}.`
+              : `No open positions. Last trade closed ${formatUtcDateTime(allClosed[0]?.position.closedAt ?? 0)}.`
             : `${allOpen.length} open position${allOpen.length === 1 ? "" : "s"}.`}
           {!data.dryRun && !data.readiness.liveReady && data.readiness.reasons.length > 0
             ? ` Not trading: ${data.readiness.reasons.join("; ")}.`
