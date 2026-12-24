@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A burning match whose head is an airship, the wooden stick running out between its tail fins">
+<rect width="560" height="520" fill="#0d0d0d"/>
+<path fill="#f2ede2" d="M414 14C424 92 526 150 526 262C526 356 452 408 372 408C280 408 214 350 214 268C214 216 244 186 262 146C274 172 282 186 300 194C296 122 350 70 414 14Z"/>
+<g transform="rotate(-36 370 262)">
+<path fill="#0d0d0d" d="M524 262C516 168 340 150 222 236L186 196H140L158 262L140 328H186L222 288C340 374 516 356 524 262Z"/>
+<rect x="-70" y="248" width="260" height="28" fill="#8a8579"/>
+<path fill="#8a8579" d="M510 262C502 182 340 166 226 250L180 210H156L174 262L156 314H180L226 274C340 358 502 342 510 262Z"/>
+<path fill="#0d0d0d" d="M174 259H226V265H174Z"/>
+<path fill="none" stroke="#0d0d0d" stroke-width="5" d="M226 256Q380 206 510 262M226 268Q380 318 510 262"/>
+<path fill="#0d0d0d" d="M324 318H416V362H324Z"/><path fill="#8a8579" d="M332 328H408L398 354H342Z"/>
+</g>
+</svg>

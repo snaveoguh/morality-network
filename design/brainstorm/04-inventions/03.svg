@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A pneumatic post tube bent into an at sign, with a message capsule shooting out of the open end">
+<rect width="560" height="520" fill="#0d0d0d"/>
+<g fill="none" stroke="#f2ede2" stroke-width="42">
+<circle cx="272" cy="256" r="66"/>
+<path d="M338 176V272C338 340 462 344 462 256A190 190 0 1 0 367 420.500"/>
+</g>
+<g fill="#8a8579"><rect x="262" y="34" width="20" height="64" rx="3" transform="rotate(-150 272 256)"/><rect x="262" y="34" width="20" height="64" rx="3" transform="rotate(-100 272 256)"/><rect x="262" y="34" width="20" height="64" rx="3" transform="rotate(-50 272 256)"/><rect x="262" y="34" width="20" height="64" rx="3" transform="rotate(0 272 256)"/><rect x="262" y="34" width="20" height="64" rx="3" transform="rotate(50 272 256)"/><rect x="262" y="34" width="20" height="64" rx="3" transform="rotate(150 272 256)"/></g>
+<g transform="rotate(-30 367 420.500)"><rect x="396" y="402" width="92" height="38" rx="16" fill="#f2ede2"/><rect x="408" y="396" width="14" height="50" rx="4" fill="#8a8579"/><rect x="462" y="396" width="14" height="50" rx="4" fill="#8a8579"/></g>
+</svg>

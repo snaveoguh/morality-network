@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A candlestick telephone as a lighthouse, its mouthpiece throwing a beam of light">
+<rect width="560" height="520" fill="#0d0d0d"/>
+<path fill="#f2ede2" d="M322 104L560 20V240L322 156Z"/>
+<path fill="#8a8579" d="M250 112L292 100L308 78V182L292 160L250 148Z"/>
+<rect x="150" y="122" width="60" height="16" fill="#8a8579"/>
+<path fill="#8a8579" d="M130 86Q130 74 144 74Q158 74 158 86L160 196L182 236H106L128 196Z"/>
+<path fill="#f2ede2" d="M196 100Q196 72 226 72Q256 72 256 100V166H196Z"/>
+<rect x="184" y="172" width="84" height="16" fill="#8a8579"/>
+<path fill="#f2ede2" d="M202 194H250L272 420H180Z"/>
+<path fill="#0d0d0d" d="M198 236H254L258 278H194ZM190 320H262L266 362H186Z"/>
+<path fill="#f2ede2" d="M176 420H276Q330 428 338 470H114Q122 428 176 420Z"/><rect x="100" y="476" width="252" height="18" fill="#8a8579"/>
+</svg>
