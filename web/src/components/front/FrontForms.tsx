@@ -42,9 +42,11 @@ function useJsonForm(url: string, success: string) {
   // Typing again clears the last message, so it never describes old input.
   const onInput = () => setNote("");
   // Browsers scroll only the caret into view, which can leave the rest of a
-  // field under the phone tab bar.
+  // field under the phone tab bar. Not for buttons: moving one between press
+  // and release makes the click miss.
   const onFocus = (e: React.FocusEvent<HTMLFormElement>) => {
     const field = e.target as HTMLElement;
+    if (!field.matches("input, textarea")) return;
     requestAnimationFrame(() => field.scrollIntoView({ block: "nearest" }));
   };
   return { busy, note, form: { onSubmit, onInput, onFocus } };
