@@ -1,0 +1,58 @@
+[
+  {
+    "file": "01.svg",
+    "title": "Just talk",
+    "idea": "A house whose outline is a speech bubble, with three square windows as the dots of someone still typing.",
+    "use": "Stories about homes that were announced and never built.",
+    "similar": "not searched"
+  },
+  {
+    "file": "02.svg",
+    "title": "Rolled back",
+    "idea": "A railway line rolled up like a carpet that is being taken away.",
+    "use": "Stories about railway lines that were promised and then cancelled or cut short.",
+    "similar": []
+  },
+  {
+    "file": "03.svg",
+    "title": "Bad break",
+    "idea": "A cable bridge whose tower is a wishbone with one leg snapped.",
+    "use": "Stories about bridges and crossings that were pledged and never finished.",
+    "similar": "not searched"
+  },
+  {
+    "file": "04.svg",
+    "title": "Quick fix",
+    "idea": "Two sticking plasters crossed to make a hospital, with the holes as its windows.",
+    "use": "Stories about new hospitals that were promised while old ones were patched up.",
+    "similar": "not searched"
+  },
+  {
+    "file": "05.svg",
+    "title": "Locked out",
+    "idea": "A school that is a padlock, with the school bell shut inside the shackle and a keyhole for a door.",
+    "use": "Stories about schools that were promised and never opened.",
+    "similar": []
+  },
+  {
+    "file": "06.svg",
+    "title": "Out of time",
+    "idea": "A cooling tower whose inside is an hourglass with all the sand at the bottom.",
+    "use": "Stories about power stations that were delayed until they were dropped.",
+    "similar": []
+  },
+  {
+    "file": "07.svg",
+    "title": "All smiles",
+    "idea": "A wide grin whose teeth are the tower blocks of a town, with one missing.",
+    "use": "Stories about new towns that were announced with a smile and never arrived.",
+    "similar": []
+  },
+  {
+    "file": "08.svg",
+    "title": "Fingers crossed",
+    "idea": "A hand crossing its fingers, where the two fingers are blocks of flats.",
+    "use": "Stories about housing pledges that were not kept, or a general picture for any broken promise.",
+    "similar": []
+  }
+]

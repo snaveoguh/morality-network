@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A cable bridge whose tower is a wishbone with one leg snapped">
+<rect width="560" height="520" fill="#0d0d0d"/>
+<path d="M280 105L224 352M280 105L336 352M280 118L178 352M280 118L382 352M280 131L132 352M280 131L428 352M280 144L86 352M280 144L474 352M280 157L40 352M280 157L520 352" stroke="#8a8579" stroke-width="9" fill="none"/>
+<rect x="24" y="346" width="512" height="26" fill="#8a8579"/>
+<path d="M280 34C304 34 314 54 308 78C302 104 310 124 326 158C350 208 366 254 372 300L352 322L346 304L322 330C314 276 298 226 280 194C256 238 236 316 236 400C236 440 230 486 204 488C178 488 176 452 178 420C182 316 206 222 234 158C250 124 258 104 252 78C246 54 256 34 280 34Z" fill="#f2ede2" stroke="#0d0d0d" stroke-width="10" paint-order="stroke"/>
+<path d="M328 366L350 342L358 360L380 338C384 366 388 394 384 422C382 454 382 488 356 488C330 486 326 440 326 400Z" fill="#f2ede2" stroke="#0d0d0d" stroke-width="10" paint-order="stroke" transform="translate(34 6) rotate(-16 356 420)"/>
+</svg>

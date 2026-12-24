@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A power station cooling tower that is an hourglass with the sand run out">
+<rect width="560" height="520" fill="#0d0d0d"/>
+<circle cx="234" cy="96" r="42" fill="#8a8579"/>
+<circle cx="296" cy="76" r="54" fill="#8a8579"/>
+<circle cx="352" cy="52" r="38" fill="#8a8579"/>
+<circle cx="400" cy="34" r="24" fill="#8a8579"/>
+<path d="M166 116H394C384 170 372 196 372 232C372 300 420 380 440 452H120C140 380 188 300 188 232C188 196 176 170 166 116Z" fill="#f2ede2"/>
+<path d="M196 142H364C352 206 290 206 290 246C290 290 374 350 398 426H162C186 350 270 290 270 246C270 206 208 206 196 142Z" fill="#0d0d0d"/>
+<path d="M162 426C168 407 173 398 180 386C220 380 250 344 280 334C310 344 340 380 380 386C387 398 392 407 398 426Z" fill="#8a8579"/>
+<path d="M120 448H142L128 500H106Z" fill="#f2ede2"/>
+<path d="M194 448H216L209 500H187Z" fill="#f2ede2"/>
+<path d="M269 448H291L291 500H269Z" fill="#f2ede2"/>
+<path d="M344 448H366L373 500H351Z" fill="#f2ede2"/>
+<path d="M418 448H440L454 500H432Z" fill="#f2ede2"/>
+</svg>
