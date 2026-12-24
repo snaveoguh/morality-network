@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A question mark whose dot is a ball of yarn and whose hook is the loose thread">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <path d="M168 176 C168 20 392 20 392 166 C392 262 280 250 280 350" fill="none" stroke="#f2ede2" stroke-width="34" stroke-linecap="round"/>
+  <circle cx="280" cy="406" r="82" fill="#f2ede2"/>
+  <g fill="none" stroke="#0d0d0d" stroke-width="9" stroke-linecap="round">
+    <path d="M214 380 Q262 330 330 352"/><path d="M212 408 Q268 350 344 376"/><path d="M218 436 Q276 376 350 402"/>
+    <path d="M262 474 Q258 440 290 412"/><path d="M290 476 Q286 446 316 418"/><path d="M318 464 Q316 446 340 428"/>
+  </g>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A spade whose blade is an open envelope, its flap forming the digging point">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <g transform="rotate(20 280 260) translate(6 0)">
+    <path d="M222 22 H338 L310 92 H250 Z M252 42 L264 74 H296 L308 42 Z" fill="#8a8579" fill-rule="evenodd"/>
+    <rect x="266" y="88" width="28" height="160" fill="#8a8579"/>
+    <rect x="180" y="222" width="200" height="156" fill="#f2ede2"/>
+    <path d="M174 216 L280 324 L386 216" fill="none" stroke="#0d0d0d" stroke-width="12"/>
+    <path d="M180 390 H380 L280 496 Z" fill="#f2ede2"/>
+  </g>
+</svg>

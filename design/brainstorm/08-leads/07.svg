@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A bird pulling a loose line of text up out of a page like a worm">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <g fill="none" stroke="#8a8579" stroke-width="20" stroke-linecap="round">
+    <path d="M230 414 H500 M60 452 H500 M60 490 H350"/>
+    <path d="M356 340 V404 M396 340 V404" stroke-width="12"/>
+  </g>
+  <path d="M60 414 H96 C150 414 128 330 168 270 L214 196" fill="none" stroke="#f2ede2" stroke-width="20" stroke-linecap="round"/>
+  <path d="M196 188 L262 128 C286 70 366 66 388 128 C404 176 470 214 520 330 L452 318 C420 372 316 376 284 306 C262 262 264 220 262 184 Z" fill="#f2ede2"/>
+  <circle cx="312" cy="134" r="11" fill="#0d0d0d"/>
+  <path d="M352 214 C348 276 392 300 452 306" fill="none" stroke="#0d0d0d" stroke-width="12" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A trail of footprints, each one an exclamation mark">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <defs><path id="p" d="M-38 -48 C-38 -94 38 -94 38 -48 C38 -16 24 6 19 36 Q0 46 -19 36 C-24 6 -38 -16 -38 -48 Z M-23 72 a23 23 0 1 0 46 0 a23 23 0 1 0 -46 0 Z"/></defs>
+  <g>
+    <use href="#p" transform="translate(121 380) rotate(38)" fill="#8a8579"/>
+    <use href="#p" transform="translate(286 351) rotate(38)" fill="#8a8579"/>
+    <use href="#p" transform="translate(274 185) rotate(38)" fill="#f2ede2"/>
+    <use href="#p" transform="translate(439 156) rotate(38)" fill="#f2ede2"/>
+  </g>
+</svg>

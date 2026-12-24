@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A pencil that is also a sewing needle, with thread running through its eye">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <g transform="rotate(42 280 260)">
+    <path d="M236 372 V58 A44 44 0 0 1 324 58 V372 L292 446 H268 Z M269 62 V128 A11 11 0 0 0 291 128 V62 A11 11 0 0 0 269 62 Z" fill="#f2ede2" fill-rule="evenodd"/>
+    <path d="M264 456 H296 L280 494 Z" fill="#f2ede2"/>
+    <path d="M236 372 L258 350 L280 372 L302 350 L324 372" fill="none" stroke="#0d0d0d" stroke-width="10"/>
+  </g>
+  <path d="M388 140 C300 20 130 40 92 130 C60 210 180 250 196 172 C206 116 110 110 60 190 C30 250 60 300 40 350" fill="none" stroke="#8a8579" stroke-width="15" stroke-linecap="round"/>
+</svg>

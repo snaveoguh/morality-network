@@ -1,0 +1,60 @@
+[
+  {
+    "file": "01.svg",
+    "title": "Loose thread letter",
+    "idea": "One continuous thread zigzags into an envelope and comes undone at the corner.",
+    "use": "Header of the lead form, next to \"Send us the thread and we'll pull it.\"",
+    "similar": "not searched"
+  },
+  {
+    "file": "02.svg",
+    "title": "Ball of questions",
+    "idea": "A question mark's hook is loose yarn and its dot is the ball it came from.",
+    "use": "Help text or the \"what do you want us to look into?\" field on the form.",
+    "similar": "not searched"
+  },
+  {
+    "file": "03.svg",
+    "title": "Good nose",
+    "idea": "A sealed envelope is a dog's face, with its nose at the point of the flap.",
+    "use": "Main picture for the lead form, or the thank-you screen after a lead is sent.",
+    "similar": [
+      "https://creativemarket.com/jongcreative/291373117-Dog-Message-Letter-Envelope-Logo"
+    ]
+  },
+  {
+    "file": "04.svg",
+    "title": "Letter spade",
+    "idea": "An open envelope hangs flap-down as the blade of a spade, so a letter does the digging.",
+    "use": "The \"Send us a lead\" button card, or the sign-off of the daily email.",
+    "similar": []
+  },
+  {
+    "file": "05.svg",
+    "title": "Morning post",
+    "idea": "The sun rises out of an open envelope.",
+    "use": "Header of the daily email and its sign-up box.",
+    "similar": "not searched"
+  },
+  {
+    "file": "06.svg",
+    "title": "Follow it up",
+    "idea": "A trail of footprints in which every print is an exclamation mark.",
+    "use": "Progress or \"what happens next\" section after a reader sends a lead.",
+    "similar": "not searched"
+  },
+  {
+    "file": "07.svg",
+    "title": "Pull the line",
+    "idea": "A bird tugs one loose line of text out of a page as if it were a worm.",
+    "use": "Daily email section where a reader's lead became a story.",
+    "similar": []
+  },
+  {
+    "file": "08.svg",
+    "title": "Threaded pencil",
+    "idea": "A pencil has a needle's eye, with thread running through it.",
+    "use": "The writing box on the form, or a call for readers to add what they know.",
+    "similar": "not searched"
+  }
+]

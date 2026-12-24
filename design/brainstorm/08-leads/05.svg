@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A sun rising out of an open envelope">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <g fill="#8a8579">
+    <path id="r" d="M268 148 L280 50 L292 148 Z"/>
+    <use href="#r" transform="rotate(-75 280 268)"/>
+    <use href="#r" transform="rotate(-50 280 268)"/>
+    <use href="#r" transform="rotate(-25 280 268)"/>
+    <use href="#r" transform="rotate(25 280 268)"/>
+    <use href="#r" transform="rotate(50 280 268)"/>
+    <use href="#r" transform="rotate(75 280 268)"/>
+  </g>
+  <circle cx="280" cy="268" r="96" fill="#f2ede2"/>
+  <path d="M96 268 L280 390 L464 268 V470 H96 Z" fill="#f2ede2" stroke="#0d0d0d" stroke-width="14"/>
+</svg>

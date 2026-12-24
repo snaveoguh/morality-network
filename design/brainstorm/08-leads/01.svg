@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="An envelope made from one long thread, coming loose at the corner">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <path d="M90 100 H470 a11 11 0 0 1 0 22 H90 a11 11 0 0 0 0 22 H470 a11 11 0 0 1 0 22 H90 a11 11 0 0 0 0 22 H470 a11 11 0 0 1 0 22 H90 a11 11 0 0 0 0 22 H470 a11 11 0 0 1 0 22 H90 a11 11 0 0 0 0 22 H470 a11 11 0 0 1 0 22 H90 a11 11 0 0 0 0 22 H470 a11 11 0 0 1 0 22 H90 a11 11 0 0 0 0 22 H330 C400 364 420 400 380 425 C335 452 310 400 355 395 C420 388 430 460 520 455" fill="none" stroke="#f2ede2" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M70 88 L280 266 L490 88" fill="none" stroke="#0d0d0d" stroke-width="20"/>
+</svg>

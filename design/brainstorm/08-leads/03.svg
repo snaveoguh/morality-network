@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A friendly dog whose face is a sealed envelope, with its nose at the point of the flap">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <rect x="140" y="110" width="280" height="300" rx="26" fill="#f2ede2"/>
+  <path d="M146 116 L280 282 L414 116 M280 282 L150 402 M280 282 L410 402" fill="none" stroke="#0d0d0d" stroke-width="12"/>
+  <path id="e" d="M168 96 C96 84 56 150 58 236 C60 306 122 318 136 262 C148 214 150 166 190 126 Z" fill="#8a8579" stroke="#0d0d0d" stroke-width="10"/>
+  <use href="#e" transform="matrix(-1 0 0 1 560 0)"/>
+  <circle cx="236" cy="166" r="15" fill="#0d0d0d"/><circle cx="324" cy="166" r="15" fill="#0d0d0d"/>
+  <path d="M232 262 Q280 236 328 262 Q326 304 280 318 Q234 304 232 262 Z" fill="#0d0d0d"/>
+  <path d="M252 408 H308 V446 A28 28 0 0 1 252 446 Z" fill="#8a8579"/>
+</svg>
