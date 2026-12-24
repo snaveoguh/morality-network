@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A mechanical digger whose bucket is a lamp, lighting up a page buried underground">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <path fill="#8a8579" d="M0 400H560V520H0Z"/>
+  <g transform="translate(34 -6) scale(.84)">
+    <path fill="#f2ede2" d="M362 214H522L578 626H234Z"/>
+    <path fill="none" stroke="#8a8579" stroke-width="32" d="M170 340L252 76L436 130"/>
+    <circle cx="252" cy="76" r="29" fill="#8a8579"/><circle cx="252" cy="76" r="11" fill="#0d0d0d"/>
+    <path fill="#8a8579" d="M404 112H480L536 214H348Z"/>
+    <path fill="#8a8579" fill-rule="evenodd" d="M20 240H132L162 308H214V382H20ZM42 262V320H136L116 262Z"/>
+    <path fill="#8a8579" d="M48 394H192A37 37 0 0 1 192 468H48A37 37 0 0 1 48 394Z"/>
+    <g fill="#0d0d0d"><circle cx="50" cy="431" r="16"/><circle cx="120" cy="431" r="16"/><circle cx="190" cy="431" r="16"/></g>
+  </g>
+  <path fill="#0d0d0d" d="M284 408H484V430H284ZM284 444H376V500H284ZM392 444H484V456H392ZM392 466H484V478H392ZM392 488H484V500H392Z"/>
+</svg>

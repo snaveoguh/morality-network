@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="The number 404 with a ladder climbing out of the zero, which is a hole">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <path id="four" fill="#f2ede2" fill-rule="evenodd" d="M98 150H152V326H180V374H152V430H98V374H14V326ZM98 236L62 326H98Z"/>
+  <use href="#four" x="366"/>
+  <ellipse cx="280" cy="290" rx="90" ry="140" fill="#8a8579"/>
+  <ellipse cx="280" cy="290" rx="58" ry="100" fill="#0d0d0d"/>
+  <path fill="#f2ede2" d="M240 36H255V354L240 340ZM305 36H320V340L305 354ZM255 66H305V81H255ZM255 116H305V131H255ZM255 166H305V181H255ZM255 216H305V231H255ZM255 266H305V281H255ZM255 316H305V331H255Z"/>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A rising sun whose rays are spades, above ground made of lines of newsprint">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <defs><path id="s" d="M272 300H288V206H320V150Q320 108 280 76Q240 108 240 150V206H272Z"/></defs>
+  <g fill="#f2ede2">
+    <path d="M196 366A84 84 0 0 1 364 366Z"/>
+    <use href="#s"/>
+    <use href="#s" transform="rotate(-30 280 366)"/><use href="#s" transform="rotate(30 280 366)"/>
+    <use href="#s" transform="rotate(-60 280 366)"/><use href="#s" transform="rotate(60 280 366)"/>
+  </g>
+  <path fill="#8a8579" d="M20 378H540V416H20ZM20 432H270V446H20ZM290 432H540V446H290ZM20 462H270V476H20ZM290 462H540V476H290ZM20 492H190V506H20ZM290 492H480V506H290Z"/>
+</svg>

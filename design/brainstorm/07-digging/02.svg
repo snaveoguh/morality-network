@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="An eye whose pupil is a spade">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <path fill="#f2ede2" d="M20 260Q150 90 280 90T540 260Q410 430 280 430T20 260Z"/>
+  <circle cx="280" cy="260" r="142" fill="#0d0d0d"/>
+  <path fill="#f2ede2" fill-rule="evenodd" d="M242 142H318L294 180V248H332V304Q332 350 280 380Q228 350 228 304V248H266V180ZM265 155L276 172H284L295 155Z"/>
+</svg>

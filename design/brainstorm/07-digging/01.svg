@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A spade whose blade is the front page of a newspaper">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <path fill="#8a8579" fill-rule="evenodd" d="M215 24H345L306 104V190H254V104ZM249 48L272 86H288L311 48Z"/>
+  <path fill="#f2ede2" d="M150 176H410V350Q410 440 280 504Q150 440 150 350Z"/>
+  <g fill="#0d0d0d">
+    <path d="M174 200H386V238H174Z"/>
+    <path d="M174 256H272V346H174Z"/>
+    <path id="l" d="M288 256H386V268H288Z"/>
+    <use href="#l" y="26"/><use href="#l" y="52"/><use href="#l" y="78"/>
+    <path d="M176 364H384L380 376H180ZM188 390H372L362 402H198ZM214 416H346L328 428H232Z"/>
+  </g>
+</svg>

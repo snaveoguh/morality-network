@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A gravestone that is a filing cabinet with three drawers">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <path fill="#f2ede2" d="M150 480V150A130 130 0 0 1 410 150V480Z"/>
+  <g fill="#0d0d0d">
+    <path d="M269 46H291V76H319V98H291V160H269V98H241V76H269Z"/>
+    <path id="d" d="M150 182H410V192H150ZM230 218H330V234Q330 256 308 256H252Q230 256 230 234Z"/>
+    <use href="#d" y="96"/><use href="#d" y="192"/>
+  </g>
+  <path fill="#8a8579" d="M0 520V500Q280 440 560 500V520Z"/>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A carrot in the ground whose root is a pen nib">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <path fill="#8a8579" d="M0 180H560V520H0Z"/>
+  <path id="leaf" fill="#f2ede2" d="M280 176Q236 96 280 14Q324 96 280 176Z"/>
+  <use href="#leaf" transform="rotate(-32 280 176)"/><use href="#leaf" transform="rotate(32 280 176)"/>
+  <use href="#leaf" transform="rotate(-64 280 176)"/><use href="#leaf" transform="rotate(64 280 176)"/>
+  <path fill="#f2ede2" d="M216 164H344Q392 168 388 218Q376 350 280 506Q184 350 172 218Q168 168 216 164Z"/>
+  <path fill="#0d0d0d" d="M274 290H286V496L280 506L274 496Z"/>
+  <circle cx="280" cy="280" r="27" fill="#0d0d0d"/>
+</svg>

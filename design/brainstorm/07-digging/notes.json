@@ -1,0 +1,10 @@
+[
+  {"file":"01.svg","title":"Front page spade","idea":"The blade of a spade is a newspaper front page.","use":"Main site image and social profile art.","similar":[]},
+  {"file":"02.svg","title":"Digging eye","idea":"The pupil of a wide-open eye is a spade.","use":"Social profile art or a small mark beside research features.","similar":"not searched"},
+  {"file":"03.svg","title":"Page beam","idea":"The beam from a torch is a newspaper page.","use":"Search page or its no-results state.","similar":"not searched"},
+  {"file":"04.svg","title":"Root nib","idea":"A carrot growing in the ground has a pen nib for a root.","use":"Empty state for original articles and drafts.","similar":"not searched"},
+  {"file":"05.svg","title":"Gravestone cabinet","idea":"A gravestone is a filing cabinet with three drawers.","use":"Archive section header or empty archive state.","similar":[]},
+  {"file":"06.svg","title":"Digger lamp","idea":"The bucket of a digger is a lamp whose light reveals a page buried underground.","use":"Main site image or wide social banner.","similar":["https://patents.justia.com/patent/D536475","https://cafelamoda.com/be/products/p43681710","https://gizmodo.com/industrial-desk-lamp-perfectly-complements-your-constru-5979024"]},
+  {"file":"07.svg","title":"Way out of the hole","idea":"The zero in 404 is a dug hole with a ladder climbing out of it.","use":"Error page for a missing address.","similar":"not searched"},
+  {"file":"08.svg","title":"Spade sunrise","idea":"Five spades are the rays of a sun rising over ground made of newsprint lines.","use":"Daily brief header or social banner.","similar":"not searched"}
+]
