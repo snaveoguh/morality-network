@@ -108,10 +108,9 @@
 html, body { overflow-x: clip; max-width: 100vw; }
 /* Keep jumped-to and focused things clear of the sticky header and ticker. On
    page content only: scroll-padding on html also moves the page whenever
-   something inside the header takes focus. */
-@layer base {
-  main :is(a, button, input, textarea, select, summary, [id]) { scroll-margin-top: 96px; }
-}
+   something inside the header takes focus. Unlayered on purpose: it beats the
+   older, too-small scroll-mt-* classes on Terms, Privacy and Architecture. */
+main :is(a, button, input, textarea, select, summary, [id]) { scroll-margin-top: 96px; }
 body { background: var(--paper); color: var(--ink); }
 
 /* ── Direction C type — Newsreader headlines, Inter body ── */
