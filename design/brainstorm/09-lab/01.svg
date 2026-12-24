@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="Two laboratory flasks joined neck to neck to make an hourglass">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <defs>
+    <path id="flask" d="M246 260V312L144 452Q126 490 164 490H396Q434 490 416 452L314 312V260Z"/>
+  </defs>
+  <g fill="#f2ede2">
+    <use href="#flask"/>
+    <use href="#flask" transform="rotate(180 280 260)"/>
+  </g>
+  <path fill="#0d0d0d" d="M268 200L200 108H360L292 200V318L394 458Q398 468 388 468H172Q162 468 166 458L268 318Z"/>
+  <path fill="#0d0d0d" d="M166 62Q162 52 172 52H388Q398 52 394 62L360 109H200Z"/>
+  <path fill="#8a8579" d="M200 108H360L292 200V260H268V200Z"/>
+  <path fill="#8a8579" d="M275 255H285V390L388 468H172L275 390Z"/>
+  <rect x="216" y="232" width="128" height="24" rx="8" fill="#f2ede2"/>
+  <rect x="216" y="264" width="128" height="24" rx="8" fill="#f2ede2"/>
+</svg>

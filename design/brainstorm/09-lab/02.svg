@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A piggy bank whose body is a round laboratory flask lying on its side, half full">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <g fill="#f2ede2">
+    <circle cx="316" cy="250" r="146"/>
+    <path d="M200 206H92V294H200Z"/>
+    <rect x="66" y="192" width="34" height="116" rx="12"/>
+    <path d="M204 170Q186 120 200 88Q248 92 282 122Z"/>
+    <rect x="226" y="350" width="50" height="100" rx="8"/>
+    <rect x="356" y="350" width="50" height="100" rx="8"/>
+  </g>
+  <path fill="none" stroke="#f2ede2" stroke-width="16" stroke-linecap="round" d="M456 232C500 232 512 180 482 176C456 174 462 220 508 214"/>
+  <path fill="#8a8579" d="M196 274H436A122 122 0 0 1 196 274Z"/>
+  <circle cx="222" cy="214" r="13" fill="#0d0d0d"/>
+  <rect x="290" y="126" width="84" height="16" rx="8" fill="#0d0d0d"/>
+</svg>

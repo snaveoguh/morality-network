@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A snail whose shell is a coiled clock mainspring">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <path fill="#8a8579" d="M56 440C120 440 130 396 200 396H380C430 396 432 340 432 280C432 246 450 226 478 226C510 226 524 250 522 284C518 350 510 440 420 440Z"/>
+  <g stroke="#8a8579" stroke-width="13" stroke-linecap="round">
+    <path d="M466 236L446 158"/>
+    <path d="M492 236L508 158"/>
+  </g>
+  <circle cx="446" cy="156" r="14" fill="#8a8579"/>
+  <circle cx="508" cy="156" r="14" fill="#8a8579"/>
+  <circle cx="254" cy="234" r="180" fill="#0d0d0d"/>
+  <path fill="none" stroke="#f2ede2" stroke-width="24" d="M212 234A48 48 0 0 0 308 234A68 68 0 0 0 172 234A88 88 0 0 0 348 234A108 108 0 0 0 132 234A128 128 0 0 0 388 234A148 148 0 0 0 92 234A162 162 0 0 0 254 396H400"/>
+  <circle cx="250" cy="234" r="31" fill="#f2ede2"/>
+  <rect x="238" y="222" width="24" height="24" fill="#0d0d0d"/>
+</svg>

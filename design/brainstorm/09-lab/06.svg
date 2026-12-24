@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="An open eye whose lashes are gear teeth and whose iris is a cog">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <defs>
+    <path id="lash" d="M254 160L262 92H298L306 160Z"/>
+    <rect id="tooth" x="265" y="172" width="30" height="176" rx="4"/>
+  </defs>
+  <g fill="#f2ede2">
+    <path d="M60 270A252 252 0 0 1 500 270A252 252 0 0 1 60 270Z"/>
+    <use href="#lash" transform="rotate(-45 280 393)"/>
+    <use href="#lash" transform="rotate(-30 280 393)"/>
+    <use href="#lash" transform="rotate(-15 280 393)"/>
+    <use href="#lash"/>
+    <use href="#lash" transform="rotate(15 280 393)"/>
+    <use href="#lash" transform="rotate(30 280 393)"/>
+    <use href="#lash" transform="rotate(45 280 393)"/>
+  </g>
+  <g fill="#0d0d0d" transform="translate(0 10)">
+    <circle cx="280" cy="260" r="70"/>
+    <use href="#tooth"/>
+    <use href="#tooth" transform="rotate(45 280 260)"/>
+    <use href="#tooth" transform="rotate(90 280 260)"/>
+    <use href="#tooth" transform="rotate(135 280 260)"/>
+  </g>
+  <circle cx="280" cy="270" r="44" fill="#8a8579"/>
+  <circle cx="280" cy="270" r="20" fill="#0d0d0d"/>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A butterfly whose wings are the bow of a key">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <defs>
+    <path id="wings" fill-rule="evenodd" d="M262 236C230 120 130 40 66 76C8 110 40 250 130 262C90 290 100 372 160 380C216 386 250 330 262 280ZM214 206C190 150 130 104 100 120C72 136 100 206 150 216Q190 222 214 206ZM216 288C190 276 146 290 144 316C144 344 176 350 192 334Q210 316 216 288Z"/>
+  </defs>
+  <g fill="#f2ede2">
+    <use href="#wings"/>
+    <use href="#wings" transform="translate(560 0) scale(-1 1)"/>
+  </g>
+  <path fill="#8a8579" d="M258 170Q258 148 280 148T302 170V492H258V480H200V452H222V438H200V410H258Z"/>
+  <path fill="none" stroke="#8a8579" stroke-width="10" stroke-linecap="round" d="M272 154Q264 100 232 78M288 154Q296 100 328 78"/>
+</svg>

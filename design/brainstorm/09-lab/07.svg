@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="An open padlock whose keyhole is a laboratory flask">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <path fill="none" stroke="#8a8579" stroke-width="40" d="M372 240V128A88 88 0 0 0 196 128V166"/>
+  <rect x="116" y="220" width="328" height="272" rx="34" fill="#f2ede2"/>
+  <path fill="#0d0d0d" d="M256 310V352L186 446Q178 468 200 468H360Q382 468 374 446L304 352V310Z"/>
+  <circle cx="280" cy="284" r="38" fill="#0d0d0d"/>
+  <path fill="#8a8579" d="M246 390H314L358 448Q360 454 354 454H206Q200 454 202 448Z"/>
+  <g fill="#0d0d0d">
+    <circle cx="262" cy="428" r="11"/>
+    <circle cx="300" cy="416" r="8"/>
+  </g>
+</svg>

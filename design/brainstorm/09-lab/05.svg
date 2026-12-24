@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="An acorn whose cap has a coin slot, like a money box">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <path fill="#f2ede2" d="M142 236H418C418 350 350 420 292 446L280 484L268 446C210 420 142 350 142 236Z"/>
+  <path fill="#8a8579" d="M262 88Q262 50 236 30L268 18Q298 46 298 88Z"/>
+  <path fill="#8a8579" d="M108 236C108 140 180 82 280 82S452 140 452 236Q452 252 436 252H124Q108 252 108 236Z"/>
+  <rect x="196" y="152" width="168" height="28" rx="14" fill="#0d0d0d"/>
+</svg>

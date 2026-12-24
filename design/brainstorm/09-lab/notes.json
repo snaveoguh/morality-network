@@ -1,0 +1,62 @@
+[
+  {
+    "file": "01.svg",
+    "title": "Slow experiment",
+    "idea": "Two lab flasks joined neck to neck make an hourglass.",
+    "use": "Main picture for the Lab page or its introduction on long, slow work.",
+    "similar": [
+      "https://stock.adobe.com/images/vector-logo-with-an-abstract-image-of-an-hourglass-in-a-linear-style/1471570535"
+    ]
+  },
+  {
+    "file": "02.svg",
+    "title": "Flask pig",
+    "idea": "A round flask on its side, half full, is the body of a piggy bank.",
+    "use": "Section on the small trading experiment and the money set aside for it.",
+    "similar": "not searched"
+  },
+  {
+    "file": "03.svg",
+    "title": "Mainspring snail",
+    "idea": "A coiled clock mainspring is the shell of a snail.",
+    "use": "Section on long, slow bets that take time to unwind.",
+    "similar": [
+      "https://unsplash.com/illustrations/a-cartoon-snail-with-a-wheel-for-a-shell-TlqTVqMQA6g"
+    ]
+  },
+  {
+    "file": "04.svg",
+    "title": "Pipette chart",
+    "idea": "Five lab pipettes hung at uneven heights read as a candlestick chart.",
+    "use": "Section on market signals, shown as samples to be tested and not as advice.",
+    "similar": []
+  },
+  {
+    "file": "05.svg",
+    "title": "Acorn bank",
+    "idea": "The cap of an acorn has the coin slot of a money box.",
+    "use": "Small picture for notes on saving and patience.",
+    "similar": "not searched"
+  },
+  {
+    "file": "06.svg",
+    "title": "Cog eye",
+    "idea": "An open eye has gear teeth for lashes and a cog for an iris.",
+    "use": "Section explaining how the machines work and what they look at.",
+    "similar": "not searched"
+  },
+  {
+    "file": "07.svg",
+    "title": "Open lock",
+    "idea": "The keyhole of an open padlock is a lab flask.",
+    "use": "Note that the experiments and their results are open for anyone to see.",
+    "similar": "not searched"
+  },
+  {
+    "file": "08.svg",
+    "title": "Key butterfly",
+    "idea": "The bow of a key becomes the wings of a butterfly.",
+    "use": "Section on software agents, small things sent out to work on their own.",
+    "similar": "not searched"
+  }
+]
