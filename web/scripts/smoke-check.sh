@@ -68,6 +68,7 @@ echo "target: ${BASE_URL}"
 echo ""
 
 check_page "/" "200" "home"
+check_page "/news" "200" "news page"
 check_page "/proposals" "200" "proposals page"
 check_page "/leaderboard" "200" "leaderboard page"
 check_json_shape "/api/feed" "items" "" "feed api"

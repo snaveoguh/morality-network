@@ -23,7 +23,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-// Old-English blackletter — ONLY the "pooter world" wordmark and "pw" mark.
+// Old-English blackletter — ONLY the "pw" mark.
 const fraktur = UnifrakturCook({
   variable: "--font-fraktur",
   subsets: ["latin"],
@@ -96,7 +96,7 @@ export default function RootLayout({
   return (
     <html lang="en" data-theme="light" suppressHydrationWarning>
       <body
-        className={`${inter.variable} ${geistMono.variable} ${fraktur.variable} ${archivo.variable} ${interTight.variable} ${newsreader.variable} min-h-screen overflow-x-hidden bg-[var(--paper)] font-sans text-[var(--ink)] antialiased`}
+        className={`${inter.variable} ${geistMono.variable} ${fraktur.variable} ${archivo.variable} ${interTight.variable} ${newsreader.variable} min-h-screen bg-[var(--paper)] font-sans text-[var(--ink)] antialiased`}
       >
         <ThemeProvider>
         <Providers>

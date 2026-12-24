@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Sticky banner shown only on Vercel Preview deployments (dev.pooter.world).
+ * Banner shown only on Vercel Preview deployments (dev.pooter.world).
  * Warns users that trading is disabled and points them to production.
  */
 export function DevBanner() {
@@ -11,7 +11,7 @@ export function DevBanner() {
   if (!isPreview) return null;
 
   return (
-    <div className="sticky top-0 z-[9999] flex items-center justify-center gap-2 bg-amber-500 px-4 py-1.5 text-center text-xs font-semibold text-black sm:text-sm">
+    <div className="flex items-center justify-center gap-2 bg-amber-500 px-4 py-1.5 text-center text-xs font-semibold text-black sm:text-sm">
       <span className="opacity-70">DEV</span>
       <span>
         This is a preview environment. No live trades running.{" "}
