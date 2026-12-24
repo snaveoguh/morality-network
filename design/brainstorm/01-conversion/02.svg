@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A row of upright missiles joined by pipes to make a household radiator">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <defs>
+    <path id="m" d="M0 130C22 156 28 184 28 210V376L34 402V450H14V432H-14V450H-34V402L-28 376V210C-28 184 -22 156 0 130Z"/>
+    <path id="v" d="M0 104C-26 82 26 58 0 36"/>
+  </defs>
+  <g fill="none" stroke="#8a8579" stroke-width="14" stroke-linecap="round">
+    <use href="#v" x="172"/><use href="#v" x="280"/><use href="#v" x="388"/>
+  </g>
+  <path fill="#8a8579" d="M24 354H88V382H52V520H24ZM12 306H64V334H12ZM30 330H46V358H30ZM472 354H536V520H508V382H472Z"/>
+  <path fill="#f2ede2" d="M100 218H460V244H100ZM100 354H460V382H100Z"/>
+  <g fill="#f2ede2">
+    <use href="#m" transform="translate(100)"/>
+    <use href="#m" transform="translate(172)"/>
+    <use href="#m" transform="translate(244)"/>
+    <use href="#m" transform="translate(316)"/>
+    <use href="#m" transform="translate(388)"/>
+    <use href="#m" transform="translate(460)"/>
+  </g>
+</svg>

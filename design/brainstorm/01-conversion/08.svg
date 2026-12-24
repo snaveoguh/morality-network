@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A tank whose gun barrel is the spout of a watering can, sprinkling water">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <g fill="#8a8579">
+    <path d="M74 372H366A47 47 0 0 1 366 466H74A47 47 0 0 1 74 372Z"/>
+    <path d="M452 226l10 26a10 10 0 1 1 -20 0ZM492 206l10 26a10 10 0 1 1 -20 0ZM532 186l10 26a10 10 0 1 1 -20 0Z" transform="translate(0 40)"/>
+    <path d="M452 226l10 26a10 10 0 1 1 -20 0ZM492 206l10 26a10 10 0 1 1 -20 0Z" transform="translate(20 110)"/>
+  </g>
+  <g fill="#0d0d0d"><circle cx="82" cy="419" r="28"/><circle cx="151" cy="419" r="28"/><circle cx="220" cy="419" r="28"/><circle cx="289" cy="419" r="28"/><circle cx="358" cy="419" r="28"/></g>
+  <path fill="none" stroke="#f2ede2" stroke-width="20" d="M124 290C20 280 24 130 140 130C190 130 226 160 238 206"/>
+  <g fill="#f2ede2">
+    <path d="M34 360L62 318H380L412 360Z"/>
+    <path d="M112 308L130 200H290L318 308Z"/>
+    <path d="M292 236L428 148L442 170L306 270Z"/>
+    <path d="M418 150L444 92L512 196L448 184Z"/>
+  </g>
+</svg>

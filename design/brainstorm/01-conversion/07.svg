@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A rifle cartridge lying on its side as a passenger tram on rails">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <g fill="#8a8579">
+    <path d="M394 194H416C472 202 520 226 544 258C520 290 472 314 416 322H394Z"/>
+    <circle cx="116" cy="366" r="26"/><circle cx="178" cy="366" r="26"/><circle cx="256" cy="366" r="26"/><circle cx="318" cy="366" r="26"/>
+    <path d="M0 398H560V412H0Z"/>
+  </g>
+  <path fill="#f2ede2" d="M20 170H46V186H62V170H336L364 194H388V322H364L336 346H62V330H46V346H20Z"/>
+  <g fill="#0d0d0d">
+    <path d="M84 200H132V260H84ZM146 200H194V260H146ZM208 200H256V328H208ZM270 200H318V260H270Z"/>
+    <path d="M418 222C450 228 476 238 496 254H418Z"/>
+  </g>
+</svg>
