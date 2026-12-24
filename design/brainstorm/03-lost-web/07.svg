@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A pointing hand cursor pushing up out of a grave mound">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <g fill="#f2ede2">
+    <rect x="196" y="36" width="58" height="330" rx="29"/><rect x="264" y="172" width="54" height="200" rx="27"/><rect x="328" y="188" width="54" height="200" rx="27"/><rect x="392" y="208" width="50" height="150" rx="25"/>
+    <path d="M196 300H442V350C442 400 420 430 410 520H224C214 440 190 420 160 372L116 306C96 270 132 246 160 272L196 312Z"/>
+  </g>
+  <path d="M20 520C60 430 150 400 290 400S510 430 540 520Z" fill="#8a8579"/>
+</svg>

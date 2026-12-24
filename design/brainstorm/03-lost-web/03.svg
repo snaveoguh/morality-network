@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A broken chain link whose snapped ends are bone ends">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <defs><g id="h"><path d="M238 196H152A64 64 0 0 0 152 324H238" fill="none" stroke="#f2ede2" stroke-width="46"/>
+    <g fill="#f2ede2"><circle cx="240" cy="176" r="25"/><circle cx="240" cy="216" r="25"/><circle cx="240" cy="304" r="25"/><circle cx="240" cy="344" r="25"/></g></g></defs>
+  <g transform="rotate(-45 280 260)"><use href="#h"/><use href="#h" transform="rotate(180 280 260)"/></g>
+</svg>

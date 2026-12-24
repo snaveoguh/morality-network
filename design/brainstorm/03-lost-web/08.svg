@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A fish skeleton that is also a loading bar, its ribs filling up block by block">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <path d="M40 160L128 232V288L40 360L62 260Z" fill="#f2ede2"/>
+  <path d="M110 252H400V268H110Z" fill="#f2ede2"/>
+  <defs><rect id="b" y="176" width="32" height="168" rx="6"/></defs>
+  <g fill="#f2ede2"><use href="#b" x="146"/><use href="#b" x="192"/><use href="#b" x="238"/></g>
+  <g fill="#8a8579"><use href="#b" x="284"/><use href="#b" x="330"/></g>
+  <path d="M378 160H410C470 160 510 200 532 260C510 320 470 360 410 360H378Z" fill="#f2ede2"/>
+  <circle cx="444" cy="236" r="20" fill="#0d0d0d"/>
+</svg>

@@ -1,0 +1,60 @@
+[
+  {
+    "file": "01.svg",
+    "title": "Cursor spade",
+    "idea": "A mouse cursor arrow turned point down becomes the blade of a spade cutting into the ground.",
+    "use": "Lead image for any story that digs up a vanished page or old website.",
+    "similar": []
+  },
+  {
+    "file": "02.svg",
+    "title": "Page not here",
+    "idea": "A browser window has a coffin-shaped hole where its page should be.",
+    "use": "Stories about deleted pages and websites that were shut down.",
+    "similar": []
+  },
+  {
+    "file": "03.svg",
+    "title": "Dead link",
+    "idea": "The web link symbol has snapped, and each broken end is the knuckle of a bone.",
+    "use": "Stories about dead links and sources that no longer open.",
+    "similar": "not searched"
+  },
+  {
+    "file": "04.svg",
+    "title": "Still loading",
+    "idea": "Eight gravestones stand in a ring as a loading spinner, with three faded to grey.",
+    "use": "Stories about services that never came back, or as a loading picture on the site.",
+    "similar": []
+  },
+  {
+    "file": "05.svg",
+    "title": "Last webcam",
+    "idea": "A wilting flower has a camera lens for a face and a plug for a root.",
+    "use": "Stories about early webcams and live feeds that went dark.",
+    "similar": "not searched"
+  },
+  {
+    "file": "06.svg",
+    "title": "Mouse scarab",
+    "idea": "A computer mouse seen from above grows six legs and becomes a scarab beetle.",
+    "use": "Stories that treat old internet culture as archaeology.",
+    "similar": [
+      "https://www.trendhunter.com/trends/beetle-acoustic-panels"
+    ]
+  },
+  {
+    "file": "07.svg",
+    "title": "Back from the grave",
+    "idea": "The pointing hand cursor pushes up out of a grave mound.",
+    "use": "Stories about deleted posts that resurfaced.",
+    "similar": "not searched"
+  },
+  {
+    "file": "08.svg",
+    "title": "Fossil loading bar",
+    "idea": "The ribs of a fish skeleton are the blocks of a loading bar that stopped partway.",
+    "use": "Stories about abandoned downloads, unfinished projects and forgotten file sites.",
+    "similar": "not searched"
+  }
+]

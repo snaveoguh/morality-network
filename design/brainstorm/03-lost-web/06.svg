@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A computer mouse seen from above as a scarab beetle with six legs">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <path d="M280 110C280 60 330 70 330 0" fill="none" stroke="#8a8579" stroke-width="16"/>
+  <defs><g id="l" fill="none" stroke="#f2ede2" stroke-width="24" stroke-linejoin="miter"><path d="M210 210L122 172L104 82"/><path d="M200 300H84L52 352"/><path d="M212 376L128 410L116 494"/></g></defs>
+  <use href="#l"/><use href="#l" transform="matrix(-1 0 0 1 560 0)"/>
+  <path d="M280 104C366 104 396 164 396 240V340C396 430 346 480 280 480S164 430 164 340V240C164 164 194 104 280 104Z" fill="#f2ede2" stroke="#0d0d0d" stroke-width="14"/>
+  <path d="M280 104V480M164 250Q280 214 396 250" fill="none" stroke="#0d0d0d" stroke-width="12"/>
+  <rect x="258" y="136" width="44" height="76" rx="22" fill="#8a8579" stroke="#0d0d0d" stroke-width="12"/>
+</svg>

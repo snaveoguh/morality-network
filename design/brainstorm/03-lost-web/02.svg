@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A browser window with a coffin-shaped hole where the page should be">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <path d="M50 118V70A30 30 0 0 1 80 40H480A30 30 0 0 1 510 70V118Z" fill="#8a8579"/>
+  <g fill="#0d0d0d"><circle cx="94" cy="79" r="14"/><circle cx="138" cy="79" r="14"/><circle cx="182" cy="79" r="14"/></g>
+  <path fill-rule="evenodd" d="M50 130H510V450A30 30 0 0 1 480 480H80A30 30 0 0 1 50 450ZM240 156L194 238L232 456H328L366 238L320 156Z" fill="#f2ede2"/>
+</svg>
