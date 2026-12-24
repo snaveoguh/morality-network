@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A pair of quote marks whose round ends are two tape reels, joined by a run of tape">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <rect x="152" y="426" width="260" height="16" fill="#8a8579"/>
+  <g transform="translate(152 330)"><path d="M-80 0C-80-100-20-165 70-175V-132C22-122-4-104-8-79A80 80 0 1 1-80 0Z" transform="scale(1.4)" fill="#f2ede2"/><g fill="#0d0d0d"><circle r="16"/><circle cy="-62" r="27" transform="rotate(0)"/><circle cy="-62" r="27" transform="rotate(72)"/><circle cy="-62" r="27" transform="rotate(144)"/><circle cy="-62" r="27" transform="rotate(216)"/><circle cy="-62" r="27" transform="rotate(288)"/></g></g>
+  <g transform="translate(412 330)"><path d="M-80 0C-80-100-20-165 70-175V-132C22-122-4-104-8-79A80 80 0 1 1-80 0Z" transform="scale(1.4)" fill="#f2ede2"/><g fill="#0d0d0d"><circle r="16"/><circle cy="-62" r="27" transform="rotate(0)"/><circle cy="-62" r="27" transform="rotate(72)"/><circle cy="-62" r="27" transform="rotate(144)"/><circle cy="-62" r="27" transform="rotate(216)"/><circle cy="-62" r="27" transform="rotate(288)"/></g></g>
+</svg>

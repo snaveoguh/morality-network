@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A mouth whose upper lip is an open book">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <defs><g id="p"><path d="M274 142C222 56 108 64 22 262C110 226 214 236 274 292Z" fill="#f2ede2"/><path d="M132 162C176 146 216 154 246 178M104 202C162 184 212 192 246 218" fill="none" stroke="#0d0d0d" stroke-width="14"/></g></defs>
+  <use href="#p"/>
+  <use href="#p" transform="matrix(-1 0 0 1 560 0)"/>
+  <path d="M22 280C84 408 176 458 280 458S476 408 538 280C456 318 356 344 280 344S104 318 22 280Z" fill="#8a8579"/>
+</svg>

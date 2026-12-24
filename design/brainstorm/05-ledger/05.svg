@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="An open mouth with a long lined paper roll for a tongue">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <path d="M30 160C100 90 180 30 230 30C255 30 268 44 280 54C292 44 305 30 330 30C380 30 460 90 530 160C470 260 380 310 280 310C180 310 90 260 30 160Z" fill="#f2ede2"/>
+  <path d="M96 160C170 110 220 100 280 100C340 100 390 110 464 160C410 225 350 250 280 250C210 250 150 225 96 160Z" fill="#0d0d0d"/>
+  <path d="M176 200A40 40 0 0 1 216 160H344A40 40 0 0 1 384 200V490H176Z" fill="#0d0d0d"/>
+  <path d="M190 200A28 28 0 0 1 218 172H342A28 28 0 0 1 370 200V470L355 490L340 470L325 490L310 470L295 490L280 470L265 490L250 470L235 490L220 470L205 490L190 470Z" fill="#f2ede2"/>
+  <g fill="#8a8579"><rect x="216" y="222" width="128" height="16"/><rect x="216" y="264" width="86" height="16"/><rect x="216" y="306" width="128" height="16"/><rect x="216" y="348" width="106" height="16"/><rect x="216" y="390" width="128" height="16"/><rect x="216" y="432" width="64" height="16"/></g>
+</svg>

@@ -1,0 +1,58 @@
+[
+  {
+    "file": "01.svg",
+    "title": "On the record",
+    "idea": "A vinyl record has a speech-bubble tail, so what was said is literally on the record.",
+    "use": "The main picture for the Claim Ledger page and its share image.",
+    "similar": []
+  },
+  {
+    "file": "02.svg",
+    "title": "Words through time",
+    "idea": "Two speech bubbles meet tail to tail as an hourglass, with lines of words above and a heap of sand below.",
+    "use": "For claims that are waiting to be checked later.",
+    "similar": []
+  },
+  {
+    "file": "03.svg",
+    "title": "Measured words",
+    "idea": "A speech bubble is the case of a tape measure, with the tape pulled out from its foot.",
+    "use": "For an explainer on how claims are checked.",
+    "similar": []
+  },
+  {
+    "file": "04.svg",
+    "title": "Quote reels",
+    "idea": "The round ends of a pair of quote marks are two tape reels with tape running between them.",
+    "use": "For quote cards and word-for-word transcripts.",
+    "similar": []
+  },
+  {
+    "file": "05.svg",
+    "title": "Paper tongue",
+    "idea": "An open mouth has a long printed paper roll for a tongue.",
+    "use": "For the weekly list of what was said at Prime Minister's Questions.",
+    "similar": "not searched"
+  },
+  {
+    "file": "06.svg",
+    "title": "Speaking in ink",
+    "idea": "A microphone narrows into a pen nib that is writing a line.",
+    "use": "For the note that explains how spoken words become written entries.",
+    "similar": "not searched"
+  },
+  {
+    "file": "07.svg",
+    "title": "Twelve microphones",
+    "idea": "One microphone repeated twelve times in a ring marks the hours of a clock.",
+    "use": "For the timeline or schedule of recorded sessions.",
+    "similar": "not searched"
+  },
+  {
+    "file": "08.svg",
+    "title": "Book lips",
+    "idea": "The upper lip of a mouth is an open book, with the gutter as the dip in the lip.",
+    "use": "For the archive of past sessions.",
+    "similar": "not searched"
+  }
+]

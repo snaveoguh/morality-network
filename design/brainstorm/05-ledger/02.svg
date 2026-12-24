@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="Two speech bubbles meeting tail to tail to make an hourglass, with lines of words above and a heap of sand below">
+  <rect width="560" height="520" fill="#0d0d0d"/>
+  <defs><path id="b" d="M184 24H376A92 92 0 0 1 376 208H338C330 236 308 254 280 266C262 250 246 232 238 208H184A92 92 0 0 1 184 24Z"/></defs>
+  <use href="#b" fill="#f2ede2"/>
+  <use href="#b" fill="#f2ede2" transform="rotate(180 280 260)"/>
+  <g fill="#0d0d0d"><rect x="160" y="68" width="240" height="20"/><rect x="160" y="106" width="240" height="20"/><rect x="160" y="144" width="150" height="20"/></g>
+  <path d="M280 344L404 460H156Z" fill="#8a8579"/>
+</svg>
