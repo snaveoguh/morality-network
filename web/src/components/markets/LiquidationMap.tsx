@@ -4,7 +4,11 @@ import { Fragment, useState } from "react";
 import {
   formatPrice,
   formatUsdCompact,
-  LEVERAGE_MIX,
+  LEVERAGE_MIXES,
+  VARIANT_LABEL,
+  type ClusterSensitivity,
+  type LeverageWeight,
+  type VariantKey,
 } from "@/lib/liquidation-map";
 import type { LiquidationMapEntry, LiquidationMapSnapshot } from "@/lib/liquidation-map-data";
 import type { PriceLevel } from "@/lib/price-levels";
@@ -32,19 +36,81 @@ function formatUtc(ts: number): string {
   return `${d.getUTCDate()} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${hh}:${mm} UTC`;
 }
 
-function Bar({ usd, max, hatched }: { usd: number; max: number; hatched: boolean }) {
-  const pct = max > 0 ? (usd / max) * 100 : 0;
-  if (pct <= 0) return <span className="h-full" />;
+function mixText(mix: readonly LeverageWeight[]): string {
+  return mix.map((m) => `${m.leverage}x ${Math.round(m.weight * 100)}%`).join(", ");
+}
+
+/** "$38–71m": a range in one unit, or "$54m" when both ends round the same. */
+function usdRange([lo, hi]: [number, number]): string {
+  const a = formatUsdCompact(lo);
+  const b = formatUsdCompact(hi);
+  if (a === b) return a;
+  const unit = (x: string) => x.match(/[a-z]+$/)?.[0] ?? "";
+  return unit(a) === unit(b) ? `${a.replace(/[a-z]+$/, "")}–${b.slice(1)}` : `${a}–${b}`;
+}
+
+/** Central estimate as the bar; the thin outline spans min–max across the four assumptions. */
+function Bar({
+  usd,
+  max,
+  hatched,
+  range,
+}: {
+  usd: number;
+  max: number;
+  hatched: boolean;
+  range: [number, number];
+}) {
+  const pct = (v: number) => (max > 0 ? (v / max) * 100 : 0);
+  const [lo, hi] = range;
   return (
-    <span
-      className="h-full rounded-full"
-      style={{
-        width: `${pct}%`,
-        minWidth: 6,
-        background: hatched ? HATCH : INK,
-        boxShadow: hatched ? `inset 0 0 0 1.5px ${INK}` : undefined,
-      }}
-    />
+    <span className="relative h-full w-full">
+      {hi > 0 && hi > lo && (
+        <span
+          aria-hidden
+          className="absolute inset-y-[-2px] rounded-full border border-[var(--ink-faint)]"
+          style={{ left: `${pct(lo)}%`, width: `max(${pct(hi) - pct(lo)}%, 4px)` }}
+        />
+      )}
+      {usd > 0 && (
+        <span
+          className="absolute inset-y-0 left-0 rounded-full"
+          style={{
+            width: `${pct(usd)}%`,
+            minWidth: 6,
+            background: hatched ? HATCH : INK,
+            boxShadow: hatched ? `inset 0 0 0 1.5px ${INK}` : undefined,
+          }}
+        />
+      )}
+    </span>
+  );
+}
+
+function SensitivityNote({ s, step }: { s: ClusterSensitivity; step: number }) {
+  const who = s.side === "long" ? "longs" : "shorts";
+  const span = `${formatPrice(s.central.lo, step)}–${formatPrice(s.central.hi, step)}`;
+  if (s.narrow) {
+    return (
+      <p>
+        <strong>Narrow for {who}.</strong> All four assumptions put the biggest cluster at {span}, sized{" "}
+        {usdRange(s.usdRange)}. A narrow range around guessed inputs is a finding in itself: the
+        leverage and margin-tier guesses don&rsquo;t decide this cluster. The entry-price assumption
+        does, and this check holds it fixed.
+      </p>
+    );
+  }
+  const moved = (Object.keys(s.topByVariant) as VariantKey[]).map((k) => {
+    const t = s.topByVariant[k];
+    const same = t && t.lo === s.central.lo && t.hi === s.central.hi;
+    return `${VARIANT_LABEL[k]}: ${!t ? "none" : same ? "same place" : `${formatPrice(t.lo, step)}–${formatPrice(t.hi, step)}`}`;
+  });
+  return (
+    <p>
+      <strong>{s.sameLocation ? "Size depends on the guess" : "Location depends on the guess"} for {who}.</strong>{" "}
+      The {span} window holds {usdRange(s.usdRange)} across the four assumptions.
+      {!s.sameLocation && ` Biggest cluster instead with the ${moved.join("; ")}.`}
+    </p>
   );
 }
 
@@ -75,24 +141,33 @@ function Chart({ entry }: { entry: LiquidationMapEntry }) {
   const step = map.bucketSize;
   const shorts = map.buckets.filter((b) => b.hi > map.price);
   const longs = map.buckets.filter((b) => b.lo <= map.price);
-  const max = Math.max(0, ...map.buckets.map((b) => Math.max(b.longUsd, b.shortUsd)));
+  const rangeAt = new Map(map.buckets.map((b, i) => [b.lo, entry.ranges[i]]));
+  const max = Math.max(
+    0,
+    ...map.buckets.map((b) => Math.max(b.longUsd, b.shortUsd)),
+    ...entry.ranges.map((r) => Math.max(r.longMax, r.shortMax)),
+  );
 
   const levelsIn = (lo: number, hi: number, kind: PriceLevel["kind"]) =>
     entry.levels.filter((l) => l.kind === kind && l.price >= lo && l.price < hi);
 
-  const row = (lo: number, usd: number, hatched: boolean, key: string) => (
+  const row = (lo: number, usd: number, hatched: boolean, key: string) => {
+    const r = rangeAt.get(lo);
+    const range: [number, number] = !r ? [usd, usd] : hatched ? [r.shortMin, r.shortMax] : [r.longMin, r.longMax];
+    return (
     <div key={key} className="grid h-4 grid-cols-[72px_1fr_44px] items-center gap-3 @xl:grid-cols-[88px_1fr_52px]">
       <span className="numeral text-right text-[11px] font-semibold text-[var(--ink-light)] @xl:text-[12px]">
         {formatPrice(lo, step)}
       </span>
       <span className="flex h-2.5 items-stretch">
-        <Bar usd={usd} max={max} hatched={hatched} />
+        <Bar usd={usd} max={max} hatched={hatched} range={range} />
       </span>
       <span className="numeral text-[11px] text-[var(--ink)] @xl:text-[12px]">
         {usd >= max * 0.02 && usd > 0 ? formatUsdCompact(usd) : ""}
       </span>
     </div>
-  );
+    );
+  };
 
   return (
     <figure aria-label={`Estimated ${entry.label} liquidations by price level`} className="flex flex-col gap-[3px]">
@@ -104,6 +179,10 @@ function Chart({ entry }: { entry: LiquidationMapEntry }) {
         <span className="inline-flex items-center gap-1.5">
           <span aria-hidden className="inline-block h-2.5 w-5 rounded-full" style={{ background: INK }} />
           Longs: liquidated if price falls
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden className="inline-block h-3 w-5 rounded-full border border-[var(--ink-faint)]" />
+          Range across four assumptions
         </span>
         <span className="text-[var(--ink-faint)]">{formatPrice(step, step)} bands</span>
       </figcaption>
@@ -217,16 +296,42 @@ export function LiquidationMap({ snapshot }: { snapshot: LiquidationMapSnapshot 
             <div className="card card-pad">
               <h3 className="text-[13px] font-semibold text-[var(--ink)]">Biggest clusters</h3>
               <div className="mt-3 flex flex-col gap-2.5">
-                {[...above, ...below].map((c) => (
+                {[...above, ...below].map((c) => {
+                  const sens = entry.sensitivity.find(
+                    (x) => x.side === c.side && x.central.lo === c.lo && x.central.hi === c.hi,
+                  );
+                  return (
                   <div key={`${c.side}${c.lo}`} className="rounded-2xl bg-[var(--paper-tint)] p-4">
-                    <p className="numeral text-[26px] text-[var(--ink)]">≈{formatUsdCompact(c.usd)}</p>
+                    <p className="numeral text-[26px] text-[var(--ink)]">
+                      {sens ? usdRange(sens.usdRange) : `≈${formatUsdCompact(c.usd)}`}
+                    </p>
                     <p className="mt-1 text-[12px] leading-snug text-[var(--ink-light)]">
                       {c.side === "short" ? "▲ Shorts" : "▼ Longs"} between{" "}
                       <span className="numeral text-[13px] text-[var(--ink)]">{formatPrice(c.lo, step)}</span> and{" "}
                       <span className="numeral text-[13px] text-[var(--ink)]">{formatPrice(c.hi, step)}</span>
+                      {sens ? ` · central ≈${formatUsdCompact(c.usd)}` : ""}
                     </p>
                   </div>
+                  );
+                })}
+              </div>
+              <p className="mt-3 text-[12px] leading-snug text-[var(--ink-faint)]">
+                Read these as ordinal (more here than there), not as dollar amounts.
+              </p>
+            </div>
+          )}
+
+          {entry.sensitivity.length > 0 && (
+            <div className="card card-pad">
+              <h3 className="text-[13px] font-semibold text-[var(--ink)]">Mix sensitivity</h3>
+              <div className="mt-2 flex flex-col gap-2 text-[12px] leading-snug text-[var(--ink-light)]">
+                {entry.sensitivity.map((s) => (
+                  <SensitivityNote key={s.side} s={s} step={step} />
                 ))}
+                <p className="text-[var(--ink-faint)]">
+                  How much the map depends on the leverage and margin-tier guesses. Not a confidence
+                  interval: it says nothing about whether any of the guesses is right.
+                </p>
               </div>
             </div>
           )}
@@ -279,20 +384,48 @@ export function LiquidationMap({ snapshot }: { snapshot: LiquidationMapSnapshot 
               and close.
             </li>
             <li>
-              Leverage mix (assumed):{" "}
-              {LEVERAGE_MIX.map((m) => `${m.leverage}x ${Math.round(m.weight * 100)}%`).join(", ")}.
+              Leverage mix (assumed, the same for every asset): {mixText(LEVERAGE_MIXES.central)}.
               Leverage above the asset&rsquo;s maximum on Hyperliquid counts at the maximum (
-              {entry.map.mix.map((m) => `${m.leverage}x ${Math.round(m.weight * 100)}%`).join(", ")}{" "}
-              for {entry.label}).
+              {mixText(entry.map.mix)} for {entry.label}). The outlines and the &ldquo;Mix
+              sensitivity&rdquo; card rerun the map with a lower mix ({mixText(entry.variantMixes.mixLow)}), a
+              higher mix ({mixText(entry.variantMixes.mixHigh)}), and the central mix at the
+              largest-position margin tiers. All are capped at {entry.label}&rsquo;s maximum.
             </li>
             <li>
-              Liquidation price uses isolated margin with maintenance margin at half the initial
-              margin at max leverage ({(entry.map.maintenanceMarginRate * 100).toFixed(2)}% for{" "}
-              {entry.label}). Fees, funding, cross margin and tiered margin are ignored.
+              Liquidation price uses isolated margin. Maintenance margin is half the initial margin of
+              the position&rsquo;s margin tier: {(entry.map.maintenanceMarginRate * 100).toFixed(2)}% in{" "}
+              {entry.label}&rsquo;s first tier
+              {entry.marginTiers.length > 1
+                ? `, ${entry.marginTiers
+                    .slice(1)
+                    .map((t) => `${(100 / (2 * t.maxLeverage)).toFixed(2)}% above ${formatUsdCompact(t.lowerBound)}`)
+                    .join(", ")}`
+                : ""}
+              . We can&rsquo;t see position sizes, so the central map uses the first tier and the tier
+              scenario uses the highest tier each leverage allows. Funding paid since each entry hour
+              is included, from Hyperliquid&rsquo;s hourly history (
+              {(entry.map.fundingOverLookback * 100).toFixed(3)}% over 7 days for {entry.label}). Fees,
+              cross margin, partial liquidation, auto-deleveraging and the HLP backstop are ignored.
             </li>
             <li>
               Positions whose liquidation price has already been reached since entry are treated as
-              closed, and the rest are scaled up to today&rsquo;s open interest.
+              closed, and the rest are scaled up to today&rsquo;s open interest. High-leverage
+              positions get removed first, so the surviving book is less levered than the assumed
+              mix (longs now: {mixText(entry.map.effectiveMix.long)}). Those removed positions are the
+              ones that would feed the next cascade, so this step makes the map look safer than the
+              real book. Because of the rescale, the total always equals open interest. The total
+              can&rsquo;t be wrong; only where it sits can.
+            </li>
+            <li>
+              Both sides use the same entry prices and leverage. So the difference between longs and
+              shorts comes from the price path (which positions it already liquidated) and from
+              funding. It is not a measure of how traders are actually positioned. After a fall, the
+              map will tend to show shorts above and longs below whatever traders actually hold.
+            </li>
+            <li>
+              Margin tiers and funding mostly pull liquidations closer; removing liquidated positions
+              pushes them further away. Which way the map is wrong overall is unknown, which is why
+              it shows a range.
             </li>
             <li>
               Support and resistance: an hour whose high (or low) is the highest (or lowest) of the
@@ -307,7 +440,8 @@ export function LiquidationMap({ snapshot }: { snapshot: LiquidationMapSnapshot 
           </ul>
         </details>
         <p className="mt-3 text-[11px] text-[var(--ink-faint)]">
-          Source: Hyperliquid public API (open interest, mark price, funding, 1h candles), fetched{" "}
+          Source: Hyperliquid public API (open interest, mark price, margin tables, hourly funding, 1h
+          candles), fetched{" "}
           {formatUtc(snapshot.fetchedAt)} · updates every 5 minutes. Signals and data, not financial advice.
         </p>
       </div>

@@ -19,18 +19,30 @@
  * 3. Leverage. Each entry is spread across LEVERAGE_MIX. Leverage above the
  *    venue's max for that asset is clamped to the max (its weight moves
  *    there).
- * 4. Liquidation price (isolated margin, fees and funding ignored):
- *      long  = entry × (1 − 1/L + mmr)
- *      short = entry × (1 + 1/L − mmr)
- *    where mmr is the maintenance margin rate. Hyperliquid sets it to half
- *    the initial margin at max leverage: mmr = 1 / (2 × maxLeverage).
- *    Larger positions use tiered margin; we ignore tiers.
+ * 4. Liquidation price (isolated margin, fees ignored):
+ *      long  = entry × (1 − 1/L + mmr + F)
+ *      short = entry × (1 + 1/L − mmr + F)
+ *    where mmr is the maintenance margin rate and F is the funding rate
+ *    summed from the entry hour to now (Hyperliquid's hourly history).
+ *    Positive funding is paid by longs, so it eats long margin (liq moves
+ *    up, closer) and adds to short margin (liq moves up, further); negative
+ *    funding does the reverse. Both sides shift by the same +F × entry.
+ *    Hyperliquid sets mmr to half the initial margin of the position's
+ *    margin tier: mmr = 1 / (2 × tierMaxLeverage). Tiers depend on position
+ *    size, which we do not see. "base" uses the first tier (small
+ *    positions); "largest-allowed" gives each leverage the highest-margin
+ *    tier that still permits it (the largest positions it could be), which
+ *    pulls liquidations closer. Tier deductions are ignored.
  * 5. Survivors. A position whose liquidation price has already been
  *    touched since its entry candle (later candle low ≤ long liq, or high
  *    ≥ short liq), or is on the wrong side of the current price, is assumed
  *    already closed and dropped. Each side is then rescaled so the
  *    surviving positions add up to today's OI, because OI only counts open
- *    positions.
+ *    positions. The cull removes high leverage first, so the surviving
+ *    book is less levered than the assumed mix (reported as effectiveMix)
+ *    and the map understates how close the next cascade is. The rescale
+ *    also means the total always equals OI, so the total can never be
+ *    wrong: only the placement can.
  * 6. Buckets. Liquidation notional is summed into fixed price buckets
  *    within ±rangePct of the current price; the rest is reported as
  *    "beyond range".
@@ -65,6 +77,22 @@ export const LEVERAGE_MIX: readonly LeverageWeight[] = [
   { leverage: 100, weight: 0.05 },
 ];
 
+/** One step of Hyperliquid's margin table, lowest notional first. */
+export interface MarginTier {
+  /** Position notional (USD) where this tier starts. */
+  lowerBound: number;
+  maxLeverage: number;
+}
+
+export interface FundingPoint {
+  /** ms */
+  time: number;
+  /** Hourly rate as a fraction; positive means longs pay shorts. */
+  rate: number;
+}
+
+export type TierMode = "base" | "largest-allowed";
+
 export interface LiquidationInput {
   coin: string;
   /** Current mark price. */
@@ -75,6 +103,10 @@ export interface LiquidationInput {
   maxLeverage: number;
   /** Oldest first. */
   candles: Candle[];
+  /** Margin table; defaults to a single tier at maxLeverage. */
+  marginTiers?: MarginTier[];
+  /** Hourly funding history covering the candles; none = funding ignored. */
+  funding?: FundingPoint[];
 }
 
 export interface LiquidationOptions {
@@ -85,6 +117,8 @@ export interface LiquidationOptions {
   /** Widen the bucket step until the range has at most this many buckets. Default 50. */
   maxBuckets?: number;
   mix?: readonly LeverageWeight[];
+  /** Which margin tier each leverage is assumed to sit in. Default "base". */
+  tierMode?: TierMode;
 }
 
 export interface LiquidationBucket {
@@ -115,7 +149,13 @@ export interface LiquidationMap {
   beyondRange: { longUsd: number; shortUsd: number };
   /** Mix after clamping to max leverage. */
   mix: LeverageWeight[];
+  /** Share of surviving notional at each leverage, after the cull. */
+  effectiveMix: { long: LeverageWeight[]; short: LeverageWeight[] };
+  /** Base-tier maintenance margin rate. */
   maintenanceMarginRate: number;
+  tierMode: TierMode;
+  /** Funding summed over the whole lookback, as a fraction (0 if none given). */
+  fundingOverLookback: number;
   lookback: { from: number; to: number; candles: number };
 }
 
@@ -156,12 +196,42 @@ export function clampMix(mix: readonly LeverageWeight[], maxLeverage: number): L
     .map(([leverage, weight]) => ({ leverage, weight: Number(weight.toFixed(9)) }));
 }
 
-export function longLiqPrice(entry: number, leverage: number, mmr: number): number {
-  return entry * (1 - 1 / leverage + mmr);
+/** `funding` is the rate summed since entry; positive means longs paid. */
+export function longLiqPrice(entry: number, leverage: number, mmr: number, funding = 0): number {
+  return entry * (1 - 1 / leverage + mmr + funding);
 }
 
-export function shortLiqPrice(entry: number, leverage: number, mmr: number): number {
-  return entry * (1 + 1 / leverage - mmr);
+export function shortLiqPrice(entry: number, leverage: number, mmr: number, funding = 0): number {
+  return entry * (1 + 1 / leverage - mmr + funding);
+}
+
+/**
+ * Maintenance margin rate for a position at `leverage`. "base": the first
+ * tier. "largest-allowed": the highest-margin tier whose max leverage still
+ * permits `leverage` — the largest such a position could be.
+ */
+export function maintenanceRate(tiers: MarginTier[], leverage: number, mode: TierMode): number {
+  if (mode === "base") return 1 / (2 * tiers[0].maxLeverage);
+  const allowed = tiers.filter((t) => t.maxLeverage >= leverage);
+  const tierMax = allowed.length ? Math.min(...allowed.map((t) => t.maxLeverage)) : tiers[0].maxLeverage;
+  return 1 / (2 * tierMax);
+}
+
+/** For each candle open time, funding summed from that time to the end. */
+export function fundingSince(funding: FundingPoint[], times: number[]): number[] {
+  const sorted = [...funding].filter((f) => Number.isFinite(f.rate)).sort((a, b) => a.time - b.time);
+  const suffix = new Array<number>(sorted.length + 1).fill(0);
+  for (let i = sorted.length - 1; i >= 0; i--) suffix[i] = suffix[i + 1] + sorted[i].rate;
+  return times.map((t) => {
+    let lo = 0;
+    let hi = sorted.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (sorted[mid].time < t) lo = mid + 1;
+      else hi = mid;
+    }
+    return suffix[lo];
+  });
 }
 
 export function buildLiquidationMap(
@@ -172,7 +242,13 @@ export function buildLiquidationMap(
   const rangePct = opts.rangePct ?? 0.12;
   const bucketPct = opts.bucketPct ?? 0.005;
   const mix = clampMix(opts.mix ?? LEVERAGE_MIX, maxLeverage);
-  const mmr = 1 / (2 * maxLeverage);
+  const tierMode = opts.tierMode ?? "base";
+  const tiers =
+    input.marginTiers && input.marginTiers.length
+      ? [...input.marginTiers].sort((a, b) => a.lowerBound - b.lowerBound)
+      : [{ lowerBound: 0, maxLeverage }];
+  const mmr = maintenanceRate(tiers, maxLeverage, "base");
+  const mmrByLev = new Map(mix.map((m) => [m.leverage, maintenanceRate(tiers, m.leverage, tierMode)]));
   const oiUsd = openInterest * price;
 
   const candles = input.candles.filter(
@@ -199,11 +275,15 @@ export function buildLiquidationMap(
     maxHighAfter[i] = Math.max(maxHighAfter[i + 1], candles[i + 1].h);
   }
 
+  const fundingByCandle = input.funding?.length
+    ? fundingSince(input.funding, candles.map((k) => k.t))
+    : new Array<number>(n).fill(0);
+
   const totalVol = candles.reduce((s, k) => s + k.v * ((k.h + k.l + k.c) / 3), 0);
 
   // Surviving (liq price, raw weight) pairs per side, rescaled after.
-  const longs: Array<[number, number]> = [];
-  const shorts: Array<[number, number]> = [];
+  const longs: Array<[number, number, number]> = [];
+  const shorts: Array<[number, number, number]> = [];
   let longMass = 0;
   let shortMass = 0;
 
@@ -212,16 +292,18 @@ export function buildLiquidationMap(
       const k = candles[i];
       const entry = (k.h + k.l + k.c) / 3;
       const w = (k.v * entry) / totalVol;
+      const f = fundingByCandle[i];
       for (const { leverage, weight } of mix) {
         const ww = w * weight;
-        const lp = longLiqPrice(entry, leverage, mmr);
+        const m = mmrByLev.get(leverage) ?? mmr;
+        const lp = longLiqPrice(entry, leverage, m, f);
         if (lp < price && minLowAfter[i] > lp) {
-          longs.push([lp, ww]);
+          longs.push([lp, ww, leverage]);
           longMass += ww;
         }
-        const sp = shortLiqPrice(entry, leverage, mmr);
+        const sp = shortLiqPrice(entry, leverage, m, f);
         if (sp > price && maxHighAfter[i] < sp) {
-          shorts.push([sp, ww]);
+          shorts.push([sp, ww, leverage]);
           shortMass += ww;
         }
       }
@@ -240,6 +322,12 @@ export function buildLiquidationMap(
   };
   for (const [lp, ww] of longs) place(lp, (ww / longMass) * oiUsd, "long");
   for (const [sp, ww] of shorts) place(sp, (ww / shortMass) * oiUsd, "short");
+
+  const shareByLev = (rows: Array<[number, number, number]>, mass: number): LeverageWeight[] => {
+    const by = new Map<number, number>();
+    for (const [, ww, lev] of rows) by.set(lev, (by.get(lev) ?? 0) + ww);
+    return mix.map((m) => ({ leverage: m.leverage, weight: mass > 0 ? (by.get(m.leverage) ?? 0) / mass : 0 }));
+  };
 
   const buckets: LiquidationBucket[] = [];
   for (let i = nBuckets - 1; i >= 0; i--) {
@@ -260,7 +348,10 @@ export function buildLiquidationMap(
     buckets,
     beyondRange: { longUsd: longBeyond, shortUsd: shortBeyond },
     mix,
+    effectiveMix: { long: shareByLev(longs, longMass), short: shareByLev(shorts, shortMass) },
     maintenanceMarginRate: mmr,
+    tierMode,
+    fundingOverLookback: n ? fundingByCandle[0] : 0,
     lookback: { from: n ? candles[0].t : 0, to: n ? candles[n - 1].t : 0, candles: n },
   };
 }
@@ -337,4 +428,121 @@ export function describeCluster(c: LiquidationCluster, step: number): string {
     c.lo,
     step,
   )} and ${formatPrice(c.hi, step)}`;
+}
+
+// ── Sensitivity ───────────────────────────────────────────────────────────
+//
+// The leverage mix and the margin tier are guesses. Rather than one point
+// estimate, the map is rebuilt under alternatives and the spread is shown.
+// This is SENSITIVITY, not a confidence interval: it says how much the
+// output depends on these two guesses, not whether any of them is right,
+// and entry prices (which decide where clusters sit) are held fixed.
+
+/** Low and high leverage alternatives to LEVERAGE_MIX. Clamped per asset like the central mix. */
+export const LEVERAGE_MIXES = {
+  low: [
+    { leverage: 3, weight: 0.35 },
+    { leverage: 5, weight: 0.3 },
+    { leverage: 10, weight: 0.25 },
+    { leverage: 20, weight: 0.1 },
+  ],
+  central: LEVERAGE_MIX,
+  high: [
+    { leverage: 10, weight: 0.2 },
+    { leverage: 20, weight: 0.25 },
+    { leverage: 25, weight: 0.2 },
+    { leverage: 50, weight: 0.2 },
+    { leverage: 100, weight: 0.15 },
+  ],
+} as const satisfies Record<string, readonly LeverageWeight[]>;
+
+export type VariantKey = "mixLow" | "mixHigh" | "tierLargest";
+
+export const VARIANT_LABEL: Record<VariantKey, string> = {
+  mixLow: "lower-leverage mix",
+  mixHigh: "higher-leverage mix",
+  tierLargest: "largest-position margin tiers",
+};
+
+export interface ScenarioSet {
+  central: LiquidationMap;
+  variants: Record<VariantKey, LiquidationMap>;
+}
+
+export function buildScenarios(input: LiquidationInput, opts: LiquidationOptions = {}): ScenarioSet {
+  return {
+    central: buildLiquidationMap(input, { ...opts, mix: LEVERAGE_MIXES.central, tierMode: "base" }),
+    variants: {
+      mixLow: buildLiquidationMap(input, { ...opts, mix: LEVERAGE_MIXES.low, tierMode: "base" }),
+      mixHigh: buildLiquidationMap(input, { ...opts, mix: LEVERAGE_MIXES.high, tierMode: "base" }),
+      tierLargest: buildLiquidationMap(input, { ...opts, mix: LEVERAGE_MIXES.central, tierMode: "largest-allowed" }),
+    },
+  };
+}
+
+function allMaps(set: ScenarioSet): LiquidationMap[] {
+  return [set.central, ...Object.values(set.variants)];
+}
+
+/** Per bucket (same order as central.buckets): min and max across all scenarios. */
+export function bucketRanges(
+  set: ScenarioSet,
+): Array<{ longMin: number; longMax: number; shortMin: number; shortMax: number }> {
+  const maps = allMaps(set);
+  return set.central.buckets.map((_, i) => {
+    const longs = maps.map((m) => m.buckets[i]?.longUsd ?? 0);
+    const shorts = maps.map((m) => m.buckets[i]?.shortUsd ?? 0);
+    return {
+      longMin: Math.min(...longs),
+      longMax: Math.max(...longs),
+      shortMin: Math.min(...shorts),
+      shortMax: Math.max(...shorts),
+    };
+  });
+}
+
+export interface ClusterSensitivity {
+  side: "long" | "short";
+  /** The central map's biggest cluster on this side. */
+  central: LiquidationCluster;
+  /** That same price window's total in each scenario: [min, max]. */
+  usdRange: [number, number];
+  /** Where each variant's own biggest cluster sits. */
+  topByVariant: Record<VariantKey, { lo: number; hi: number; usd: number } | null>;
+  /** Every variant puts its biggest cluster in the same window as central. */
+  sameLocation: boolean;
+  /** sameLocation and the size varies by no more than 25%. */
+  narrow: boolean;
+}
+
+export function clusterSensitivity(set: ScenarioSet, width = 2): ClusterSensitivity[] {
+  const out: ClusterSensitivity[] = [];
+  const centralClusters = findClusters(set.central, { width, count: 1 });
+  for (const side of ["short", "long"] as const) {
+    const central = centralClusters.find((c) => c.side === side);
+    if (!central) continue;
+    const key = side === "long" ? "longUsd" : "shortUsd";
+    const windowTotal = (m: LiquidationMap) =>
+      m.buckets.filter((b) => b.lo >= central.lo && b.hi <= central.hi).reduce((s, b) => s + b[key], 0);
+    const totals = allMaps(set).map(windowTotal);
+    const topByVariant = {} as ClusterSensitivity["topByVariant"];
+    for (const k of Object.keys(set.variants) as VariantKey[]) {
+      const top = findClusters(set.variants[k], { width, count: 1 }).find((c) => c.side === side);
+      topByVariant[k] = top ? { lo: top.lo, hi: top.hi, usd: top.usd } : null;
+    }
+    const sameLocation = Object.values(topByVariant).every(
+      (t) => t !== null && t.lo === central.lo && t.hi === central.hi,
+    );
+    const min = Math.min(...totals);
+    const max = Math.max(...totals);
+    out.push({
+      side,
+      central,
+      usdRange: [min, max],
+      topByVariant,
+      sameLocation,
+      narrow: sameLocation && min > 0 && max / min <= 1.25,
+    });
+  }
+  return out;
 }

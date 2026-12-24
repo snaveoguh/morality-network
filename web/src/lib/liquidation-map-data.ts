@@ -2,18 +2,26 @@ import "server-only";
 
 import { fetchWithRetry } from "@/lib/fetch-utils";
 import {
-  buildLiquidationMap,
+  bucketRanges,
+  buildScenarios,
+  clusterSensitivity,
   findClusters,
   type Candle,
+  type ClusterSensitivity,
+  type FundingPoint,
+  type LeverageWeight,
   type LiquidationCluster,
   type LiquidationMap,
+  type MarginTier,
+  type VariantKey,
 } from "@/lib/liquidation-map";
 import { findPriceLevels, type PriceLevel } from "@/lib/price-levels";
 
 /**
  * Live inputs for the liquidation map, from Hyperliquid's public info API
- * (no key): `metaAndAssetCtxs` for mark price, open interest, funding and
- * max leverage; `candleSnapshot` for 1h candles. Stocks and indices are
+ * (no key): `metaAndAssetCtxs` for mark price, open interest, funding, max
+ * leverage and margin tables; `candleSnapshot` for 1h candles;
+ * `fundingHistory` for the hourly funding paid since each entry. Stocks and indices are
  * HIP-3 perps on the `xyz` dex (trade.xyz), read with `dex: "xyz"`.
  *
  * Binance and Bybit futures endpoints return 451/403 from US hosts
@@ -62,8 +70,16 @@ export interface LiquidationMapEntry {
   /** Hourly funding rate as a fraction (Hyperliquid pays funding hourly). */
   funding: number;
   maxLeverage: number;
+  /** Central scenario. */
   map: LiquidationMap;
   clusters: LiquidationCluster[];
+  /** Per bucket of `map.buckets`: min/max across all scenarios. */
+  ranges: Array<{ longMin: number; longMax: number; shortMin: number; shortMax: number }>;
+  /** Biggest cluster per side and how it moves across scenarios. */
+  sensitivity: ClusterSensitivity[];
+  /** Each variant's mix after clamping to this asset's max leverage. */
+  variantMixes: Record<VariantKey, LeverageWeight[]>;
+  marginTiers: MarginTier[];
   /** Support and resistance from swing highs and lows in the same candles. */
   levels: PriceLevel[];
 }
@@ -78,6 +94,7 @@ interface AssetCtx {
   openInterest: number;
   funding: number;
   maxLeverage: number;
+  marginTiers: MarginTier[];
 }
 
 async function hlInfo<T>(body: unknown): Promise<T> {
@@ -95,14 +112,25 @@ async function hlInfo<T>(body: unknown): Promise<T> {
   return (await res.json()) as T;
 }
 
+type RawMarginTable = [number, { marginTiers: Array<{ lowerBound: string; maxLeverage: number }> }];
+
 type MetaAndCtxs = [
-  { universe: Array<{ name: string; maxLeverage: number; isDelisted?: boolean }> },
+  {
+    universe: Array<{ name: string; maxLeverage: number; marginTableId?: number; isDelisted?: boolean }>;
+    marginTables?: RawMarginTable[];
+  },
   Array<{ markPx: string | null; openInterest: string; funding: string }>,
 ];
 
 async function fetchContexts(dex?: string): Promise<Map<string, AssetCtx>> {
   const [meta, ctxs] = await hlInfo<MetaAndCtxs>(
     dex ? { type: "metaAndAssetCtxs", dex } : { type: "metaAndAssetCtxs" },
+  );
+  const tables = new Map<number, MarginTier[]>(
+    (meta.marginTables ?? []).map(([id, t]) => [
+      id,
+      t.marginTiers.map((m) => ({ lowerBound: Number(m.lowerBound), maxLeverage: m.maxLeverage })),
+    ]),
   );
   const out = new Map<string, AssetCtx>();
   meta.universe.forEach((u, i) => {
@@ -111,7 +139,17 @@ async function fetchContexts(dex?: string): Promise<Map<string, AssetCtx>> {
     const price = Number(c.markPx);
     const openInterest = Number(c.openInterest);
     if (!(price > 0) || !(openInterest > 0)) return;
-    out.set(u.name, { price, openInterest, funding: Number(c.funding), maxLeverage: u.maxLeverage });
+    // Ids below 50 are untiered: a single tier at that leverage.
+    const marginTiers = (u.marginTableId !== undefined && tables.get(u.marginTableId)) || [
+      { lowerBound: 0, maxLeverage: u.maxLeverage },
+    ];
+    out.set(u.name, {
+      price,
+      openInterest,
+      funding: Number(c.funding),
+      maxLeverage: u.maxLeverage,
+      marginTiers,
+    });
   });
   return out;
 }
@@ -131,6 +169,15 @@ async function fetchCandles(coin: string, now: number): Promise<Candle[]> {
   }));
 }
 
+async function fetchFunding(coin: string, now: number): Promise<FundingPoint[]> {
+  const raw = await hlInfo<Array<{ fundingRate: string; time: number }>>({
+    type: "fundingHistory",
+    coin,
+    startTime: now - LOOKBACK_MS,
+  });
+  return raw.map((f) => ({ time: Number(f.time), rate: Number(f.fundingRate) }));
+}
+
 async function load(): Promise<LiquidationMapSnapshot> {
   const now = Date.now();
   const [main, xyz] = await Promise.all([
@@ -141,15 +188,22 @@ async function load(): Promise<LiquidationMapSnapshot> {
     LIQ_MAP_ASSETS.map(async (a): Promise<LiquidationMapEntry | null> => {
       const ctx = (a.group === "stocks" ? xyz : main).get(a.coin);
       if (!ctx) return null;
-      const candles = await fetchCandles(a.coin, now);
+      const [candles, funding] = await Promise.all([
+        fetchCandles(a.coin, now),
+        // Funding is a refinement: without it the map still stands, with F = 0.
+        fetchFunding(a.coin, now).catch(() => []),
+      ]);
       if (candles.length < 24) return null;
-      const map = buildLiquidationMap({
+      const set = buildScenarios({
         coin: a.coin,
         price: ctx.price,
         openInterest: ctx.openInterest,
         maxLeverage: ctx.maxLeverage,
         candles,
+        marginTiers: ctx.marginTiers,
+        funding,
       });
+      const map = set.central;
       return {
         label: a.label,
         group: a.group,
@@ -157,6 +211,14 @@ async function load(): Promise<LiquidationMapSnapshot> {
         maxLeverage: ctx.maxLeverage,
         map,
         clusters: findClusters(map),
+        ranges: bucketRanges(set),
+        sensitivity: clusterSensitivity(set),
+        variantMixes: {
+          mixLow: set.variants.mixLow.mix,
+          mixHigh: set.variants.mixHigh.mix,
+          tierLargest: set.variants.tierLargest.mix,
+        },
+        marginTiers: ctx.marginTiers,
         levels: findPriceLevels(candles, ctx.price),
       };
     }),
