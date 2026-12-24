@@ -9,6 +9,19 @@ Each node carries: **when · what · why · where · rollback**.
 
 ---
 
+## ▲ node 120 · finds-first front page, feed moved to /news, pw wordmark
+
+**when** — 2026-12-24
+**what** — PR 40 into `dev`.
+- `/` is a new page: lead find, sign-up form, finds grid, live Claim Ledger figures, a "send a lead" form (`#dig`) and a dated trader panel linking to `/markets`. The previous front page moved to `/news`.
+- Finds live in `web/src/data/finds.ts` (5 so far; a `leadOn` date picks the day's lead).
+- New routes: `POST /api/finds/subscribe` and `POST /api/leads` (`GET` is operator only). Both save to Upstash (`finds:subscribers`, `finds:leads`) and need `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`.
+- Masthead is a plain blackletter "pw"; nav is Today / Finds / Ledger / Send a lead. The header stays at the top (`overflow-x: clip`), and section links clear it.
+- No email sender yet: sign-ups are only stored.
+**why** — uncovering forgotten stories is the product and the Claim Ledger is the evidence behind it. Hugo approved the mockup on 2026-12-22.
+**where** — branch `feat/uncovered-front`; `web/` and this file. No migrations, no new dependencies, no trader changes. Not on prod.
+**rollback** — `git revert -m 1` the PR 40 merge commit. Saved sign-ups and leads stay in Upstash.
+
 ## ▲ node 119 · Railway bill cut: dead services stopped, dev sleeps when idle, prod restored
 
 **when** — 2026-12-18
