@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A megaphone tips over, mouth down, and becomes the snuffer that puts out a candle">
+<style>
+.cone { transform-origin: 280px 225px; transform: translate(-30px, -98px) rotate(-50deg); animation: tip 8s ease-in-out infinite }
+.flame { transform-origin: 280px 372px; animation: out 8s ease-in-out infinite }
+@keyframes tip { 0%, 14% { transform: translate(-40px, -92px) rotate(-100deg) } 38% { transform: translate(0, -70px) rotate(0) } 52%, 72% { transform: translate(0, 46px) rotate(0) } 84% { transform: translate(0, -70px) rotate(0) } 100% { transform: translate(-40px, -92px) rotate(-100deg) } }
+@keyframes out { 0%, 42% { transform: scale(1) } 52%, 72% { transform: scale(0) } 90%, 100% { transform: scale(1) } }
+@media (prefers-reduced-motion: reduce) { .m { animation: none !important } }
+</style>
+<rect width="560" height="520" fill="#0d0d0d"/>
+<path class="m flame" fill="#f2ede2" d="M280 288C306 322 312 336 312 346A32 28 0 0 1 248 346C248 336 254 322 280 288Z"/>
+<path fill="#f2ede2" d="M240 384H320V520H240Z"/>
+<path fill="#8a8579" d="M276 368H284V386H276Z"/>
+<g class="m cone">
+  <path fill="#8a8579" d="M232 200H140Q124 200 124 216V218Q124 234 140 234H222Z"/>
+  <path fill="#0d0d0d" d="M186 300H374V318H186Z"/>
+  <path fill="#f2ede2" d="M258 118H302L372 306H188Z"/>
+  <path fill="#8a8579" d="M250 92H310V110H250ZM180 314H380V334H180Z"/>
+</g>
+</svg>

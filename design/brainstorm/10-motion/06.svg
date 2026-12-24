@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="One floor of a tower block slides open and the building is a filing cabinet full of papers">
+<style>
+.pull { transform: translate(-120px, 72px); animation: pull 7s ease-in-out infinite }
+@keyframes pull { 0%, 14% { transform: translate(0, 0) } 46%, 76% { transform: translate(-120px, 72px) } 100% { transform: translate(0, 0) } }
+@media (prefers-reduced-motion: reduce) { .m { animation: none !important } }
+</style>
+<rect width="560" height="520" fill="#0d0d0d"/>
+<path fill="#8a8579" d="M394 76L464 34V454L394 496Z"/>
+<path fill="#f2ede2" d="M222 70H222L292 28H458L388 70Z"/>
+<path fill="#f2ede2" d="M212 76H382V140H212ZM212 148H382V212H212ZM212 220H382V284H212ZM212 292H382V356H212ZM212 364H382V428H212ZM212 436H382V496H212Z"/>
+<path fill="#0d0d0d" d="M212 148H382V212H212Z"/>
+<path fill="#0d0d0d" d="M236 94h32v32h-32zM281 94h32v32h-32zM326 94h32v32h-32zM236 238h32v32h-32zM281 238h32v32h-32zM326 238h32v32h-32zM236 310h32v32h-32zM281 310h32v32h-32zM326 310h32v32h-32zM236 382h32v32h-32zM281 382h32v32h-32zM326 382h32v32h-32zM276 452h42v44h-42z"/>
+<clipPath id="c"><path d="M0 148H382V520H0Z"/></clipPath>
+<g clip-path="url(#c)"><g class="m pull">
+  <path fill="#0d0d0d" d="M204 140H390L520 62V148L390 220H204Z"/>
+  <path fill="#8a8579" d="M382 148L502 76V140L382 212Z"/>
+  <path fill="#f2ede2" d="M232 136H384L392 131H240ZM252 124H404L412 119H260ZM272 112H424L432 107H280ZM292 100H444L452 95H300ZM312 88H464L472 83H320Z"/>
+  <path fill="#f2ede2" d="M212 148H382V212H212Z"/>
+  <path fill="#0d0d0d" d="M236 166h32v32h-32zM281 166h32v32h-32zM326 166h32v32h-32z"/>
+</g></g>
+</svg>

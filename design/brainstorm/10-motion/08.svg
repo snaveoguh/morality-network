@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A closed zip pulls open and its two rows of teeth become the jaws of a crocodile, with the zip pull as its eye">
+<style>
+.up, .lo { transform-origin: 440px 280px }
+.up { transform: rotate(20deg); animation: up 7s ease-in-out infinite }
+.lo { transform: rotate(-12deg); animation: lo 7s ease-in-out infinite }
+.pull { transform: translate(396px, -84px); animation: pull 7s ease-in-out infinite }
+@keyframes up { 0%, 24% { transform: rotate(0) } 50%, 74% { transform: rotate(20deg) } 92%, 100% { transform: rotate(0) } }
+@keyframes lo { 0%, 24% { transform: rotate(0) } 50%, 74% { transform: rotate(-12deg) } 92%, 100% { transform: rotate(0) } }
+@keyframes pull { 0%, 10% { transform: translate(0, 0) } 36% { transform: translate(360px, 0) } 50%, 74% { transform: translate(396px, -84px) } 88% { transform: translate(360px, 0) } 100% { transform: translate(0, 0) } }
+@media (prefers-reduced-motion: reduce) { .m { animation: none !important } }
+</style>
+<rect width="560" height="520" fill="#0d0d0d"/>
+<g class="m lo"><path fill="#8a8579" d="M440 312H72Q46 312 46 332Q46 352 76 356L440 392Z"/><path fill="#f2ede2" d="M96 314h19v-44l-9.500-11l-9.500 11zM136 314h19v-44l-9.500-11l-9.500 11zM176 314h19v-44l-9.500-11l-9.500 11zM216 314h19v-44l-9.500-11l-9.500 11zM256 314h19v-44l-9.500-11l-9.500 11zM296 314h19v-44l-9.500-11l-9.500 11zM336 314h19v-44l-9.500-11l-9.500 11zM376 314h19v-44l-9.500-11l-9.500 11z"/></g>
+<g class="m up"><path fill="#8a8579" d="M440 248H72Q40 248 40 218Q40 184 74 184Q98 184 112 200L440 168Z"/><path fill="#f2ede2" d="M76 246h19v44l-9.500 11l-9.500-11zM116 246h19v44l-9.500 11l-9.500-11zM156 246h19v44l-9.500 11l-9.500-11zM196 246h19v44l-9.500 11l-9.500-11zM236 246h19v44l-9.500 11l-9.500-11zM276 246h19v44l-9.500 11l-9.500-11zM316 246h19v44l-9.500 11l-9.500-11zM356 246h19v44l-9.500 11l-9.500-11zM396 246h19v44l-9.500 11l-9.500-11z"/></g>
+<path fill="#8a8579" d="M410 196A54 54 0 0 1 516 180L560 190V400L440 392Q412 380 418 312Q446 280 418 248Z"/>
+<g class="m pull"><circle cx="66" cy="280" r="37" fill="#0d0d0d"/><circle cx="66" cy="280" r="29" fill="#f2ede2"/><circle cx="66" cy="280" r="12" fill="#0d0d0d"/></g>
+</svg>

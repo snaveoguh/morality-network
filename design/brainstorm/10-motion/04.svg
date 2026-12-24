@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A seedling rises from the ground and the bulb it grew from is a light bulb, which slowly comes on">
+<style>
+.rise { transform: translateY(0); animation: rise 8s ease-in-out infinite }
+.glow { fill: #f2ede2; animation: glow 8s ease-in-out infinite }
+@keyframes rise { 0%, 14% { transform: translateY(280px) } 48%, 82% { transform: translateY(0) } 100% { transform: translateY(280px) } }
+@keyframes glow { 0%, 44% { fill: #8a8579 } 60%, 82% { fill: #f2ede2 } 100% { fill: #8a8579 } }
+@media (prefers-reduced-motion: reduce) { .m { animation: none !important } }
+</style>
+<rect width="560" height="520" fill="#0d0d0d"/>
+<g class="m rise">
+  <path fill="#f2ede2" d="M272 158V120C224 124 176 98 164 36C228 32 270 60 280 98C290 60 332 32 396 36C384 98 336 124 288 120V158Z"/>
+  <path fill="#8a8579" d="M262 146H298L306 158H254ZM244 164H316V178H244ZM244 184H316V198H244ZM244 204H316V218H244Z"/>
+  <path class="m glow" d="M244 224H316C318 250 362 268 362 326A82 82 0 0 1 198 326C198 268 242 250 244 224Z"/>
+  <path fill="none" stroke="#0d0d0d" stroke-width="9" stroke-linejoin="round" d="M266 224V288L246 334L268 318L280 342L292 318L314 334L294 288V224"/>
+</g>
+<path fill="#0d0d0d" d="M0 430H560V520H0Z"/>
+<path fill="#8a8579" d="M0 430H560V446H0Z"/>
+</svg>

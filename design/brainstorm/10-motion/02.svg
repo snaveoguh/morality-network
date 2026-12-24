@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A small pyramid on the horizon rises out of the sand and turns out to be the point of a giant pencil">
+<style>
+.rise { transform: translateY(0); animation: rise 8s ease-in-out infinite }
+@keyframes rise { 0%, 14% { transform: translateY(290px) } 52%, 80% { transform: translateY(0) } 100% { transform: translateY(290px) } }
+@media (prefers-reduced-motion: reduce) { .m { animation: none !important } }
+</style>
+<rect width="560" height="520" fill="#0d0d0d"/>
+<g class="m rise">
+  <!-- lead, then wood: the lit and shaded faces of the pyramid -->
+  <path fill="#f2ede2" d="M280 40L252 82H291Z"/><path fill="#8a8579" d="M280 40L298 82H308Z"/>
+  <path fill="#f2ede2" d="M247 90L180 190Q205 172 230 190Q280 164 326 190L293 90Z"/>
+  <path fill="#8a8579" d="M301 90L333 190Q356 172 380 190L313 90Z"/>
+  <!-- painted barrel -->
+  <path fill="#8a8579" d="M180 202Q203 184 226 202V480H180Z"/>
+  <path fill="#f2ede2" d="M234 201Q280 176 326 201V480H234Z"/>
+  <path fill="#8a8579" d="M334 202Q357 184 380 202V480H334Z"/>
+</g>
+<path fill="#0d0d0d" d="M0 452H560V520H0Z"/>
+<path fill="#f2ede2" d="M0 452H560V466H0Z"/>
+</svg>

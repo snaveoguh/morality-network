@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="A speech bubble sinks into the ground until only its rounded top is left, and it has become a headstone">
+<style>
+/* base transform = the still frame */
+.sink { transform: translateY(142px); animation: sink 8s ease-in-out infinite }
+@keyframes sink { 0%, 14% { transform: translateY(0) } 50%, 78% { transform: translateY(142px) } 100% { transform: translateY(0) } }
+@media (prefers-reduced-motion: reduce) { .m { animation: none !important } }
+</style>
+<rect width="560" height="520" fill="#0d0d0d"/>
+<g class="m sink">
+  <path fill="#f2ede2" d="M160 150A120 110 0 0 1 400 150V262Q400 300 362 300H262L196 366V300Q160 298 160 262Z"/>
+  <path fill="#0d0d0d" d="M215 126h130v16H215zM215 160h130v16H215zM240 194h80v16h-80z"/>
+</g>
+<path fill="#8a8579" d="M0 400H560V520H0Z"/>
+</svg>
