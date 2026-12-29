@@ -6,6 +6,7 @@
 import { execSync, spawn } from "node:child_process";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { readContainerLimitBytes, resolveHeapOptions } from "./heap-limit.mjs";
 
 const workerTasks = process.env.WORKER_TASKS?.trim();
 
@@ -30,36 +31,46 @@ if (workerTasks) {
 // Railway restarts a process that exits, but not one that hangs: a stuck
 // server just answers every request with "Application failed to respond".
 // So run Next as a child, ping it, and exit when it stops answering; the
-// restart policy (railway.json: ALWAYS) brings up a fresh one.
+// restart policy brings up a fresh one. The policy that applies is the one in
+// web/railway.json (the service builds from /web), not the repo root's file.
+// It must have no retry cap: ON_FAILURE with 10 retries left the site down
+// for 40 hours in December 2026 once the retries ran out.
 function startWebWithWatchdog() {
   const port = process.env.PORT || "3000";
   const GRACE_MS = 3 * 60_000; // boot and first crawl
   const INTERVAL_MS = 30_000;
   const TIMEOUT_MS = 10_000;
   const MAX_MISSES = 4; // about two minutes unresponsive
+  // With no retry cap a build that dies on boot restarts for ever. Wait before
+  // exiting after an early death, so that loop stays slow and cheap.
+  const EARLY_EXIT_MS = 60_000;
+  const EARLY_EXIT_DELAY_MS = 30_000;
+  const startedAt = Date.now();
+  let stopping = false;
 
   // Run Next's own binary (not via npx) so the watchdog kills the server
   // itself, not a wrapper that would leave it orphaned.
   const nextBin = join(process.cwd(), "node_modules", "next", "dist", "bin", "next");
+  const heap = resolveHeapOptions(process.env.NODE_OPTIONS, readContainerLimitBytes());
+  console.log(
+    `[start] heap ceiling ${heap.heapMb} MB (container limit ${heap.limitMb ?? "none"} MB, NODE_OPTIONS asked for ${heap.requestedMb ?? "nothing"})`,
+  );
   const child = spawn(process.execPath, [nextBin, "start", "-p", port], {
     stdio: "inherit",
-    env: {
-      ...process.env,
-      // Prevent OOM on Railway — default 512MB is too small for SSR with large archives.
-      // In NODE_OPTIONS the LAST --max-old-space-size wins, so only append the fallback
-      // when the platform env hasn't already set one (Railway prod sets 4096).
-      NODE_OPTIONS: process.env.NODE_OPTIONS?.includes("--max-old-space-size")
-        ? process.env.NODE_OPTIONS
-        : [process.env.NODE_OPTIONS, "--max-old-space-size=2048"].filter(Boolean).join(" "),
-    },
+    env: { ...process.env, NODE_OPTIONS: heap.nodeOptions },
   });
 
   child.on("exit", (code, signal) => {
     console.error(`[start] next exited (code ${code}, signal ${signal})`);
-    process.exit(code ?? 1);
+    const early = !stopping && Date.now() - startedAt < EARLY_EXIT_MS;
+    setTimeout(() => process.exit(code ?? 1), early ? EARLY_EXIT_DELAY_MS : 0);
   });
   for (const sig of ["SIGTERM", "SIGINT"]) {
-    process.on(sig, () => child.kill(sig));
+    process.on(sig, () => {
+      stopping = true;
+      // False when Next is already gone and only the early-exit wait is left.
+      if (!child.kill(sig)) process.exit(1);
+    });
   }
 
   if (process.env.WATCHDOG === "false") return;

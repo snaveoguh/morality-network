@@ -2,6 +2,7 @@ import "server-only";
 
 import path from "node:path";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { processFileCache } from "./memory";
 import { reportWarn } from "./report-error";
 
 // ============================================================================
@@ -35,8 +36,6 @@ const EMPTY_STORE: IllustrationStoreFile = {
   items: {},
 };
 
-let cache: IllustrationStoreFile | null = null;
-let cacheLoadedAtMs = 0;
 const CACHE_TTL_MS = 60_000; // 1 minute — illustrations don't change often
 
 /* ── Upstash Redis for illustration persistence (survives cold starts) ── */
@@ -95,31 +94,25 @@ async function redisSetIllustration(hash: string, data: IllustrationRecord): Pro
   }
 }
 
-async function loadStore(): Promise<IllustrationStoreFile> {
-  const now = Date.now();
-  if (cache && now - cacheLoadedAtMs < CACHE_TTL_MS) {
-    return cache;
-  }
-
+async function readStore(): Promise<IllustrationStoreFile> {
   try {
     const raw = await readFile(STORE_FILE_PATH, "utf8");
     const parsed = JSON.parse(raw) as Partial<IllustrationStoreFile>;
     if (!parsed || typeof parsed !== "object" || !parsed.items) {
-      cache = { ...EMPTY_STORE };
-    } else {
-      cache = {
-        version: 1,
-        updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : "",
-        items: parsed.items as Record<string, IllustrationRecord>,
-      };
+      return { ...EMPTY_STORE };
     }
+    return {
+      version: 1,
+      updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : "",
+      items: parsed.items as Record<string, IllustrationRecord>,
+    };
   } catch {
-    cache = { ...EMPTY_STORE };
+    return { ...EMPTY_STORE };
   }
-
-  cacheLoadedAtMs = now;
-  return cache;
 }
+
+const cache = processFileCache("illustrations", CACHE_TTL_MS, readStore);
+const loadStore = () => cache.get();
 
 let saveInFlight = false;
 
@@ -171,8 +164,7 @@ export async function saveIllustration(
   };
   store.items[hash] = record;
   store.updatedAt = now;
-  cache = store;
-  cacheLoadedAtMs = Date.now();
+  cache.set(store);
 
   let persisted = false;
 

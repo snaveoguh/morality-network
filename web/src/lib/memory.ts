@@ -32,3 +32,54 @@ export function processGlobal<T>(key: string, init: () => T): T {
   }
   return value;
 }
+
+/**
+ * Holds the parsed contents of one large JSON file for a short time.
+ *
+ * - One copy per process (via processGlobal), not one per route chunk.
+ * - Callers that arrive while the file is loading share that load instead of
+ *   each parsing their own copy.
+ * - The copy is released when its TTL ends. It would be re-read at that point
+ *   anyway, so an idle server holds nothing.
+ */
+export interface FileCache<T> {
+  get(): Promise<T>;
+  set(value: T): void;
+}
+
+export function processFileCache<T>(
+  key: string,
+  ttlMs: number,
+  load: () => Promise<T>,
+): FileCache<T> {
+  return processGlobal(`fileCache.${key}`, () => {
+    let value: T | undefined;
+    let inFlight: Promise<T> | null = null;
+    let expiry: ReturnType<typeof setTimeout> | undefined;
+
+    const set = (next: T) => {
+      value = next;
+      clearTimeout(expiry);
+      expiry = setTimeout(() => {
+        value = undefined;
+      }, ttlMs);
+      expiry.unref?.();
+    };
+
+    const get = async () => {
+      if (value !== undefined) return value;
+      inFlight ??= load()
+        .then((loaded) => {
+          // A save that landed during the read is newer than the file.
+          if (value === undefined) set(loaded);
+          return value as T;
+        })
+        .finally(() => {
+          inFlight = null;
+        });
+      return inFlight;
+    };
+
+    return { get, set };
+  });
+}

@@ -7,6 +7,7 @@ import { computeEntityHash } from "./entity";
 import { extractCanonicalClaim } from "./claim-extract";
 import { normalizeUrl, verifyEvidence } from "./evidence-verify";
 import { fetchIndexerJson, getIndexerBackendUrl } from "./server/indexer-backend";
+import { processFileCache } from "./memory";
 import { reportWarn } from "./report-error";
 
 export interface ArchivedFeedItem {
@@ -53,8 +54,6 @@ const EMPTY_ARCHIVE: ArticleArchiveFile = {
   items: {},
 };
 
-let cache: ArticleArchiveFile | null = null;
-let cacheLoadedAtMs = 0;
 const CACHE_TTL_MS = 30_000;
 // Capped to keep the indexer response under the Node heap budget on Railway.
 // History: 100_000 hit ~34 MB and OOM-crashed; 25_000 was *thought* to be
@@ -187,32 +186,26 @@ async function upsertRemoteArchivedItems(items: FeedItem[]): Promise<void> {
   );
 }
 
-async function loadArchive(): Promise<ArticleArchiveFile> {
-  const now = Date.now();
-  if (cache && now - cacheLoadedAtMs < CACHE_TTL_MS) {
-    return cache;
-  }
-
+async function readArchive(): Promise<ArticleArchiveFile> {
   try {
     const raw = await readFile(ARCHIVE_FILE_PATH, "utf8");
     const parsed = JSON.parse(raw) as Partial<ArticleArchiveFile>;
     if (!parsed || typeof parsed !== "object" || !parsed.items) {
-      cache = EMPTY_ARCHIVE;
-    } else {
-      cache = {
-        version: 1,
-        updatedAt:
-          typeof parsed.updatedAt === "string" ? parsed.updatedAt : "",
-        items: pruneArchiveItems(parsed.items as Record<string, ArchivedFeedItem>),
-      };
+      return EMPTY_ARCHIVE;
     }
+    return {
+      version: 1,
+      updatedAt:
+        typeof parsed.updatedAt === "string" ? parsed.updatedAt : "",
+      items: pruneArchiveItems(parsed.items as Record<string, ArchivedFeedItem>),
+    };
   } catch {
-    cache = EMPTY_ARCHIVE;
+    return EMPTY_ARCHIVE;
   }
-
-  cacheLoadedAtMs = now;
-  return cache;
 }
+
+const cache = processFileCache("article-archive", CACHE_TTL_MS, readArchive);
+const loadArchive = () => cache.get();
 
 function toFeedItem(record: ArchivedFeedItem): FeedItem {
   const canonicalClaim =
@@ -491,8 +484,7 @@ export async function autoArchiveBatch(items: FeedItem[]): Promise<void> {
       }
 
       archive.updatedAt = now;
-      cache = archive;
-      cacheLoadedAtMs = Date.now();
+      cache.set(archive);
 
       // Persist to Redis (survives Vercel cold starts + read-only FS)
       if (newCount > 0 || updatedCount > 0) {
