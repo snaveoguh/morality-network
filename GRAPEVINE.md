@@ -9,6 +9,17 @@ Each node carries: **when · what · why · where · rollback**.
 
 ---
 
+## ▲ node 123 · paper test of the five trading rules: no evidence they help
+
+**when** — 2026-12-29
+**what** — replayed the bot's real entries (Jun–Dec 2026) and its technical signal (up to 2.2 years) on past Hyperliquid prices, under the live settings and under the PR 36 rules. Report: `docs/trading-review/RULES_PAPER_TEST.md`.
+- Real entries, $300 account, after costs: current settings +5.6%, all five rules −1.8%. The difference is well inside the noise (−48 to +30 points).
+- Taking half off at 1R was worse per trade in every test. The rest are neutral or contradictory. Only the exchange-side stop is worth a no-money trial, for safety and not for profit.
+- Found on the way: the live trailing stop is checked only while price is still 2.5% in profit (`engine.ts:897`), so in practice it starts at about +4.6%, not +2.5%. The 1h minimum hold also delays the stop. Neither was changed.
+**why** — Hugo asked for evidence before any rule goes near the live trader.
+**where** — branch `test/trading-rules-paper`, draft PR into `dev`. `web/scripts/rules-paper/`, one test file, and `indicators.ts` from `feat/agent-arena`. No trader code, config, env, worker, Railway or database change. No new dependencies. Nodes 121 and 122 are in PRs 41 and 42.
+**rollback** — `git revert -m 1` the merge commit. Nothing live depends on it.
+
 ## ▲ node 120 · finds-first front page, feed moved to /news, pw wordmark
 
 **when** — 2026-12-24
