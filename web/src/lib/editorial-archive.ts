@@ -5,6 +5,7 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { keccak256, toBytes } from "viem";
 import type { ArticleContent } from "./article";
 import { fetchIndexerJson, getIndexerBackendUrl } from "./server/indexer-backend";
+import { processFileCache } from "./memory";
 import { reportWarn } from "./report-error";
 import { stripMd } from "./strip-md";
 import { normalizeEngineSymbol } from "./trading/engine-symbol";
@@ -55,8 +56,6 @@ const EMPTY_ARCHIVE: EditorialArchiveFile = {
   items: {},
 };
 
-let cache: EditorialArchiveFile | null = null;
-let cacheLoadedAtMs = 0;
 const CACHE_TTL_MS = 30_000;
 
 /* ── Upstash Redis REST helpers (mirrors position-store.ts pattern) ── */
@@ -176,32 +175,26 @@ async function fetchRemoteMarketImpactRecords(
   return Array.isArray(payload.records) ? payload.records : [];
 }
 
-async function loadArchive(): Promise<EditorialArchiveFile> {
-  const now = Date.now();
-  if (cache && now - cacheLoadedAtMs < CACHE_TTL_MS) {
-    return cache;
-  }
-
+async function readArchive(): Promise<EditorialArchiveFile> {
   try {
     const raw = await readFile(ARCHIVE_FILE_PATH, "utf8");
     const parsed = JSON.parse(raw) as Partial<EditorialArchiveFile>;
     if (!parsed || typeof parsed !== "object" || !parsed.items) {
-      cache = { ...EMPTY_ARCHIVE };
-    } else {
-      cache = {
-        version: 1,
-        updatedAt:
-          typeof parsed.updatedAt === "string" ? parsed.updatedAt : "",
-        items: parsed.items as Record<string, ArchivedEditorial>,
-      };
+      return { ...EMPTY_ARCHIVE };
     }
+    return {
+      version: 1,
+      updatedAt:
+        typeof parsed.updatedAt === "string" ? parsed.updatedAt : "",
+      items: parsed.items as Record<string, ArchivedEditorial>,
+    };
   } catch {
-    cache = { ...EMPTY_ARCHIVE };
+    return { ...EMPTY_ARCHIVE };
   }
-
-  cacheLoadedAtMs = now;
-  return cache;
 }
+
+const cache = processFileCache("editorial-archive", CACHE_TTL_MS, readArchive);
+const loadArchive = () => cache.get();
 
 let saveInFlight = false;
 
@@ -289,8 +282,7 @@ export async function getArchivedEditorial(
         if (!archive.items[hash]) {
           archive.items[hash] = remote;
           archive.updatedAt = new Date().toISOString();
-          cache = archive;
-          cacheLoadedAtMs = Date.now();
+          cache.set(archive);
           persistArchive(archive).catch(() => {});
         }
         return remote;
@@ -356,8 +348,7 @@ export async function saveEditorial(
 
   archive.items[hash] = record;
   archive.updatedAt = now;
-  cache = archive;
-  cacheLoadedAtMs = Date.now();
+  cache.set(archive);
 
   // Redis first — survives serverless cold starts
   redisSetEditorial(hash, record).catch(() => {});
@@ -486,8 +477,7 @@ export async function markOnchain(
   record.onchainTxHash = txHash;
   record.onchainTimestamp = new Date().toISOString();
   archive.updatedAt = new Date().toISOString();
-  cache = archive;
-  cacheLoadedAtMs = Date.now();
+  cache.set(archive);
 
   await persistArchive(archive);
   console.log(
