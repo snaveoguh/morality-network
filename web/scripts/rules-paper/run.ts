@@ -434,7 +434,24 @@ async function checks() {
   out.makerFill = { markets: fill, first: mean(Object.values(fill).map((x) => x.first)), requoted: mean(Object.values(fill).map((x) => x.requoted)) };
   console.log("\n## Post-only fill rate in a true 2-minute window (1m bars)", JSON.stringify({ first: (out.makerFill as { first: number }).first, requoted: (out.makerFill as { requoted: number }).requoted, BTC: fill.BTC, ZEC: fill.ZEC }));
 
-  // E. leverage on a fixed position size
+  // E. not one of the five rules: the live trail as coded against as described
+  const hourly = await techSetup("1h");
+  const hourWorld = buildWorld(hourly.feeds, hourly.from, hourly.to);
+  const hourList = [...hourly.candidates.values()].map((c) => c[0]).filter((_, i) => i % 6 === 0);
+  out.trail = ([["real entries", world, entries], ["technical signal, 1h bars, every sixth bar", hourWorld, hourList]] as Array<[string, World, Entry[]]>).map(([label, w, es]) => {
+    const both = es.map((e) => [replayAlone(w, e, LIVE, cfg), replayAlone(w, e, LIVE, { ...cfg, latchedTrail: true })]);
+    const rows = both.map(([a, b], i) => ({ t: es[i].t, a, b })).filter((x): x is { t: number; a: Position; b: Position } => typeof x.a === "object" && x.a != null && typeof x.b === "object" && x.b != null);
+    return {
+      label, n: rows.length, coded: mean(rows.map((x) => netBpsOf(x.a))), described: mean(rows.map((x) => netBpsOf(x.b))),
+      diffCi: bootMeanByWeek(rows.map((x) => ({ t: x.t, x: netBpsOf(x.b) - netBpsOf(x.a) }))),
+      // in profit by the activation level, then not protected by the trail
+      reachedActivation: rows.filter((x) => x.a.best >= cfg.trailActivatePct).length,
+      reachedThenStopped: rows.filter((x) => x.a.best >= cfg.trailActivatePct && x.a.exit === "stop").length,
+    };
+  });
+  console.log("\n## Live trail, as coded against as described", JSON.stringify(out.trail));
+
+  // F. leverage on a fixed position size
   out.leverage = [3, 5, 10, 20, 40].map((lev) => {
     const rows = entries.map((e) => {
       const p = replayAlone(world, e, LIVE, { ...LIVE_SETTINGS, marginMode: "isolated", forceLeverage: lev });
