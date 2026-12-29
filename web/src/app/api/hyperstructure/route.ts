@@ -1,5 +1,5 @@
 /**
- * /api/hyperstructure — the self-funding flywheel, measured in public.
+ * /api/hyperstructure — the self-funding flywheel.
  *
  * Joins the two halves of the loop:
  *   - inference burn: AI usage telemetry (indexer /api/v1/ai/usage/summary)
@@ -10,12 +10,16 @@
  * agent profit". This endpoint is the referee: window PnL vs window burn,
  * with no editorializing — if the ratio is under 1, it says so.
  *
- * Public, no auth: spectator-mode parity with /markets.
+ * The inference cost is public. The trading half (PnL, trade counts, open
+ * positions) and the verdict built on it are operator only (Hugo,
+ * 2026-12-29): "self-funding" alone would reveal whether the bot made money.
  */
 
 import { NextResponse } from "next/server";
 import { fetchAIUsageSummary } from "@/lib/server/ai-telemetry";
 import { sql, dbReachable } from "@/lib/db";
+import { getOperatorAuthState } from "@/lib/operator-auth";
+import { OPERATOR_VARYING_HEADERS } from "@/lib/trading/account-visibility";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -61,6 +65,7 @@ async function fetchRealizedPnl(windowHours: number | null): Promise<{
 }
 
 export async function GET(request: Request) {
+  const { authorized } = await getOperatorAuthState(request);
   const url = new URL(request.url);
   const requestedHours = Number(url.searchParams.get("hours") ?? DEFAULT_WINDOW_HOURS);
   const windowHours = Number.isFinite(requestedHours)
@@ -91,7 +96,7 @@ export async function GET(request: Request) {
   let bookPnl: Awaited<ReturnType<typeof fetchRealizedPnl>> = null;
   let openPositions: number | null = null;
   try {
-    if (await dbReachable()) {
+    if (authorized && (await dbReachable())) {
       [windowPnl, bookPnl] = await Promise.all([
         fetchRealizedPnl(windowHours),
         fetchRealizedPnl(null),
@@ -126,6 +131,7 @@ export async function GET(request: Request) {
     {
       generatedAt: Date.now(),
       windowHours,
+      access: { operator: authorized },
       inference,
       trading:
         windowPnl || bookPnl
@@ -133,6 +139,6 @@ export async function GET(request: Request) {
           : null,
       flywheel,
     },
-    { headers: { "cache-control": "public, max-age=30, stale-while-revalidate=60" } },
+    { headers: OPERATOR_VARYING_HEADERS },
   );
 }

@@ -12,19 +12,31 @@ import { useAccount, useChainId, useSignMessage } from "wagmi";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { SiweMessage } from "siwe";
 
+/** Replaces the Claim Ledger wording when another operator page reuses this. */
+export interface SignInCopy {
+  eyebrow: string;
+  title: string;
+  forbiddenTitle: string;
+  body: string;
+  /** Shown in the wallet when signing. */
+  statement: string;
+  fallbackName: string;
+}
+
 interface Props {
   /** Address of the current session, if any (may be signed in but not a reviewer). */
   sessionAddress?: string | null;
   /** "signin" = no session; "forbidden" = session exists but not on the reviewer list. */
   reason: "signin" | "forbidden";
   onSignedIn: () => Promise<void> | void;
+  copy?: SignInCopy;
 }
 
 function shortHex(value: string): string {
   return `${value.slice(0, 6)}…${value.slice(-4)}`;
 }
 
-export function ReviewerSignIn({ sessionAddress, reason, onSignedIn }: Props) {
+export function ReviewerSignIn({ sessionAddress, reason, onSignedIn, copy }: Props) {
   const { address, isConnected } = useAccount();
   const chainId = useChainId();
   const { signMessageAsync } = useSignMessage();
@@ -48,7 +60,7 @@ export function ReviewerSignIn({ sessionAddress, reason, onSignedIn }: Props) {
       const message = new SiweMessage({
         domain: window.location.host,
         address,
-        statement: "Sign in to the pooter world Claim Ledger as a reviewer.",
+        statement: copy?.statement ?? "Sign in to the pooter world Claim Ledger as a reviewer.",
         uri: window.location.origin,
         version: "1",
         chainId: chainId || 1,
@@ -71,7 +83,7 @@ export function ReviewerSignIn({ sessionAddress, reason, onSignedIn }: Props) {
     } finally {
       setBusy(false);
     }
-  }, [address, chainId, onSignedIn, openConnectModal, signMessageAsync]);
+  }, [address, chainId, copy?.statement, onSignedIn, openConnectModal, signMessageAsync]);
 
   const signOut = useCallback(async () => {
     setBusy(true);
@@ -86,13 +98,25 @@ export function ReviewerSignIn({ sessionAddress, reason, onSignedIn }: Props) {
   return (
     <div className="card card-pad">
       <p className="text-[12px] text-[var(--ink-faint)]">
-        Reviewer access
+        {copy?.eyebrow ?? "Reviewer access"}
       </p>
       <h2 className="news-label mt-1 text-[22px] leading-snug text-[var(--ink)]">
-        {reason === "forbidden" ? "This wallet is not on the reviewer list." : "Verdicts are approved by named reviewers."}
+        {reason === "forbidden"
+          ? (copy?.forbiddenTitle ?? "This wallet is not on the reviewer list.")
+          : (copy?.title ?? "Verdicts are approved by named reviewers.")}
       </h2>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--ink-light)]">
-        {reason === "forbidden" ? (
+        {copy ? (
+          <>
+            {reason === "forbidden" && (
+              <>
+                You are signed in as{" "}
+                <span className="font-mono text-xs text-[var(--ink)]">{sessionAddress ? shortHex(sessionAddress) : "an unlisted address"}</span>.{" "}
+              </>
+            )}
+            {copy.body}
+          </>
+        ) : reason === "forbidden" ? (
           <>
             You are signed in as{" "}
             <span className="font-mono text-xs text-[var(--ink)]">{sessionAddress ? shortHex(sessionAddress) : "an unlisted address"}</span>.
@@ -115,7 +139,7 @@ export function ReviewerSignIn({ sessionAddress, reason, onSignedIn }: Props) {
           disabled={busy}
           className="rounded-full bg-[var(--ink)] px-5 py-2 text-sm font-medium text-[var(--paper)] transition-shadow hover:shadow-[var(--shadow-2)] disabled:opacity-50"
         >
-          {busy ? "Signing…" : isConnected ? `Sign in as ${address ? shortHex(address) : "reviewer"}` : "Connect wallet to sign in"}
+          {busy ? "Signing…" : isConnected ? `Sign in as ${address ? shortHex(address) : (copy?.fallbackName ?? "reviewer")}` : "Connect wallet to sign in"}
         </button>
         {reason === "forbidden" && (
           <button

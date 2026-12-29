@@ -13,7 +13,7 @@ import { pickFinds } from "@/lib/finds";
 //
 // One find leads each day, with its receipts. Then: the daily email, more
 // finds, the Claim Ledger (the evidence behind it), a box for leads, and the
-// trader "under glass". The news feed that used to be here is at /news.
+// plan for the trading bot. Its account figures are operator only. The news feed that used to be here is at /news.
 // ============================================================================
 
 export const revalidate = 900; // also rolls the lead over within 15 min of midnight
@@ -39,7 +39,7 @@ const BODY = "text-pretty text-base leading-[1.55] text-[var(--ink-light)]";
 const TEXT_LINK = "flex min-h-11 items-center self-start text-base font-semibold underline underline-offset-4";
 
 /** What we will publish for each long-term bet. */
-const BET_CARD = ["The bet", "Why we made it", "How long we’ll hold", "Cost so far", "What would prove us wrong"];
+const BET_CARD = ["The bet", "Why we made it", "How long we’ll hold", "What would prove us wrong"];
 
 export default function FrontPage() {
   const now = new Date();
@@ -110,17 +110,17 @@ export default function FrontPage() {
       <section aria-labelledby="glass-title" className="flex flex-wrap gap-x-16 gap-y-7">
         <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-3.5">
           <h2 id="glass-title" className={H2}>
-            Under glass: a small pot of money, in full view
+            A small pot of money, and longer bets
           </h2>
           <p className={BODY}>
-            Our software trades with a small pot of our own money. In the 30 days to 22 December 2026 it made $6.87,
-            then paid $8.07 in fees. So we plan to make fewer, longer bets, and show the thinking behind each one.
+            Our software trades with a small pot of our own money. We plan to make fewer, longer bets, and show the
+            thinking behind each one.
           </p>
           <p className="text-pretty text-sm leading-normal text-[var(--ink-faint)]">
-            Watch only. You can’t put money in. Not financial advice.
+            You can’t put money in. Not financial advice.
           </p>
           <Link href="/markets" className={TEXT_LINK}>
-            Watch it work
+            See the markets page
           </Link>
         </div>
         <div className="min-w-0 flex-[1.2_1_320px] rounded-2xl bg-[var(--surface)] p-[clamp(24px,2.6vw,36px)]">

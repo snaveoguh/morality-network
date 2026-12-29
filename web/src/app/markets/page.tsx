@@ -1,4 +1,4 @@
-import { AgentMarketDashboard } from "@/components/markets/AgentMarketDashboard";
+import { PriceChartCard, SpreadsCard } from "@/components/markets/MarketCharts";
 import { LiquidationMap } from "@/components/markets/LiquidationMap";
 import { HyperstructurePanel } from "@/components/markets/HyperstructurePanel";
 import { NarrativeGrid } from "@/components/markets/NarrativeGrid";
@@ -8,9 +8,9 @@ import { getLiquidationMaps } from "@/lib/liquidation-map-data";
 
 export const revalidate = 300; // 5 min — live narratives from swarm
 export const metadata = {
-  title: withBrand("Agent Markets"),
+  title: withBrand("Markets"),
   description:
-    "Macro narratives, estimated liquidation levels, market sentiment, and live agent trading telemetry.",
+    "Price charts with technical indicators, price gaps between venues, macro narratives and estimated liquidation levels. Read only.",
 };
 
 export default async function MarketsPage() {
@@ -24,19 +24,20 @@ export default async function MarketsPage() {
       <header className="mb-1">
         <h1 className="news-label text-[28px] leading-tight text-[var(--ink)] sm:text-[34px]">Markets</h1>
         <p className="mt-1 text-sm text-[var(--ink-light)]">
-          The pooter agent&apos;s live account, trades and signals. Open to everyone. Not financial advice.
+          Prices, indicators, narratives and estimated liquidation levels. For information only: you can&apos;t trade or
+          deposit here. Not financial advice.
         </p>
       </header>
 
-      {/* The agent's account leads: balance first */}
-      <AgentMarketDashboard />
+      {/* Public and read only. The bot's own account is at /operator/trading. */}
+      <PriceChartCard />
 
       {/* Macro narratives: only when the swarm has live clusters */}
       {narratives.length > 0 && (
         <section className="card card-pad">
           <h2 className="news-label text-[20px] text-[var(--ink)]">Macro narratives</h2>
           <p className="mt-1 text-sm text-[var(--ink-light)]">
-            The themes moving markets. Rate them, challenge them, discuss them onchain.
+            The themes moving markets.
           </p>
           <div className="mt-4">
             <NarrativeGrid narratives={narratives} />
@@ -49,8 +50,10 @@ export default async function MarketsPage() {
         <LiquidationMap snapshot={liquidationMaps} />
       </div>
 
-      {/* Hyperstructure flywheel: agent profit vs inference burn */}
-      <section className="card card-pad">
+      <SpreadsCard />
+
+      {/* What the AI costs to run. The bot's profit half is operator only. */}
+      <section className="card card-pad empty:hidden">
         <HyperstructurePanel />
       </section>
     </main>

@@ -205,8 +205,15 @@ Returns current open positions.
 ### `POST /api/trading/close-position`
 Close a specific position. Auth required.
 
-### `GET /api/trading/metrics`
-Returns trading performance metrics.
+### `GET /api/trading/metrics` and `GET /api/trading/metrics-v2`
+Returns the trading bot's balance, positions and results. Operator only. Everyone else gets `200` with
+`restricted: true`, `performance: null` and no figures. Never cached.
+
+### `GET /api/hyperstructure`
+Returns the inference cost. `trading` and `flywheel` are `null` unless the caller is the operator.
+
+### `GET /api/operator/session`
+Returns whether the current session is the operator. No figures.
 
 ### `GET /api/trading/performance`
 Returns detailed performance analytics.

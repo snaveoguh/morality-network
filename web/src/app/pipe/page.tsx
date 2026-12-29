@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useRef, useMemo, type ReactNode } from "react";
+import { useEffect, useState, useCallback, useMemo, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { createReconnectingEventSource } from "@/lib/sse";
 
@@ -46,13 +46,16 @@ interface TradingSignal {
 }
 
 interface ClosedPosition {
+  realizedPnlUsd?: number | null;
+  pnlUsd?: number;
   position: {
     id: string;
-    symbol: string;
+    symbol?: string;
+    marketSymbol?: string;
     direction: "long" | "short";
     entryPrice: number;
     exitPrice: number;
-    pnlUsd: number;
+    pnlUsd?: number;
     closedAt: number;
     leverage: number;
   };
@@ -159,7 +162,7 @@ export default function PipePage() {
   const [deliberations, setDeliberations] = useState<DeliberationData[]>([]);
   const [perf, setPerf] = useState<PerfData | null>(null);
   const [metrics, setMetrics] = useState<MetricsData["performance"] | null>(null);
-  const [lastUpdate, setLastUpdate] = useState(Date.now());
+  const [lastUpdate, setLastUpdate] = useState(() => Date.now());
 
   // Equity curve data points — accumulate over time
   const [equityHistory, setEquityHistory] = useState<{ time: number; value: number }[]>([]);
@@ -172,7 +175,7 @@ export default function PipePage() {
         fetch("/api/agents/swarm").then((r) => r.json()),
         fetch("/api/trading/signals").then((r) => r.json()),
         // metrics-v2: Postgres rows reconciled against Hyperliquid close fills —
-        // the same source /markets uses, so both pages show the same numbers.
+        // the same source /operator/trading uses. Figures for the operator only.
         fetch("/api/trading/metrics-v2").then((r) => r.json()),
         fetch("/api/trading/deliberation/latest").then((r) => r.json()),
       ]);
@@ -182,7 +185,15 @@ export default function PipePage() {
     if (swarmRes.status === "fulfilled") setClusters(swarmRes.value.clusters?.slice(0, 15) ?? []);
     if (signalRes.status === "fulfilled") setSignals(signalRes.value.signals?.slice(0, 15) ?? []);
     if (deliberationRes.status === "fulfilled") setDeliberations(deliberationRes.value.data ?? []);
-    if (metricsRes.status === "fulfilled") {
+    if (metricsRes.status === "fulfilled" && metricsRes.value.restricted) {
+      // The bot's account is operator only; everyone else gets the feed,
+      // signals and agents without it.
+      setMetrics(null);
+      setPerf(null);
+      setOpenPositions([]);
+      setClosedPositions([]);
+      setEquityHistory([]);
+    } else if (metricsRes.status === "fulfilled") {
       const payload = metricsRes.value;
       // Guard against error payloads ({error: "..."} mid-deploy / backend down):
       // only accept an object that actually looks like a performance report.
@@ -207,9 +218,9 @@ export default function PipePage() {
         if (m.closed?.length > 0 && equityHistory.length === 0) {
           let cumPnl = 0;
           const history = m.closed
-            .filter((c: any) => (c.position?.closedAt ?? 0) > 0)
-            .sort((a: any, b: any) => (a.position?.closedAt ?? 0) - (b.position?.closedAt ?? 0))
-            .map((c: any) => {
+            .filter((c: ClosedPosition) => (c.position?.closedAt ?? 0) > 0)
+            .sort((a: ClosedPosition, b: ClosedPosition) => (a.position?.closedAt ?? 0) - (b.position?.closedAt ?? 0))
+            .map((c: ClosedPosition) => {
               cumPnl += c.realizedPnlUsd ?? c.pnlUsd ?? c.position?.pnlUsd ?? 0;
               return { time: c.position?.closedAt ?? 0, value: cumPnl };
             });
@@ -239,18 +250,21 @@ export default function PipePage() {
 
   // Poll every 15s
   useEffect(() => {
-    refresh();
+    const first = setTimeout(refresh, 0);
     const interval = setInterval(refresh, 15_000);
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(first);
+      clearInterval(interval);
+    };
   }, [refresh]);
 
   // Derived metrics
   const totalPnl = metrics?.totals?.realizedPnlUsd ?? 0;
   const totalTrades = metrics?.totals?.closedPositions ?? 0;
   // metrics-v2 totals carry no winRate — derive it from the closed rows we have.
-  const closedWithPnl = closedPositions.filter((c: any) => typeof c.realizedPnlUsd === "number");
+  const closedWithPnl = closedPositions.filter((c) => typeof c.realizedPnlUsd === "number");
   const derivedWinRate = closedWithPnl.length > 0
-    ? closedWithPnl.filter((c: any) => c.realizedPnlUsd > 0).length / closedWithPnl.length
+    ? closedWithPnl.filter((c) => (c.realizedPnlUsd ?? 0) > 0).length / closedWithPnl.length
     : 0;
   const winRate = metrics?.totals?.winRate ?? derivedWinRate;
   const openCount = openPositions.length;
@@ -273,7 +287,7 @@ export default function PipePage() {
             <div className="flex items-center gap-2">
               <PulseIndicator />
               <h1 className="news-label text-[28px] leading-tight text-[var(--ink)] sm:text-[34px]">Pipe</h1>
-              <span className="text-[12px] text-[var(--ink-faint)]">{isLive ? "Live" : "Dry Run"}</span>
+              {metrics && <span className="text-[12px] text-[var(--ink-faint)]">{isLive ? "Live" : "Dry Run"}</span>}
             </div>
             <p className="mt-1 text-sm leading-normal text-[var(--ink-light)]">
               Updated {new Date(lastUpdate).toLocaleTimeString()}
@@ -289,19 +303,23 @@ export default function PipePage() {
         </header>
 
         {/* ─── Metric tiles ─── */}
-        <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-7">
-          <MetricPill label="P&L" value={`${totalPnl >= 0 ? "+" : ""}$${totalPnl.toFixed(2)}`} />
-          <MetricPill label="Trades" value={String(totalTrades)} />
-          <MetricPill label="Win" value={`${(winRate * 100).toFixed(0)}%`} />
-          <MetricPill label="Open" value={String(openCount)} />
+        <div className={metrics ? "grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-7" : "grid grid-cols-3 gap-3"}>
+          {metrics && (
+            <>
+              <MetricPill label="P&L" value={`${totalPnl >= 0 ? "+" : ""}$${totalPnl.toFixed(2)}`} />
+              <MetricPill label="Trades" value={String(totalTrades)} />
+              <MetricPill label="Win" value={`${(winRate * 100).toFixed(0)}%`} />
+              <MetricPill label="Open" value={String(openCount)} />
+            </>
+          )}
           <MetricPill label="Agents" value={String(agents.length)} />
           <MetricPill label="Signals" value={String(signals.length)} />
           <MetricPill label="Feeds" value={String(feed.length)} />
         </div>
 
         {/* ─── Equity Curve + Globe ─── */}
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-          <section className="card card-pad lg:col-span-2">
+        <div className={metrics ? "grid grid-cols-1 gap-3 lg:grid-cols-3" : ""}>
+          {metrics && <section className="card card-pad lg:col-span-2">
             <div className="text-[12px] text-[var(--ink-faint)]">
               Net Equity · {isLive ? "Live Session" : "Paper"}
             </div>
@@ -314,7 +332,7 @@ export default function PipePage() {
             <div className="mt-3 h-[180px]">
               <EquityCurve data={equityHistory} />
             </div>
-          </section>
+          </section>}
 
           <section className="card card-pad hidden lg:block">
             <h2 className="news-label text-[17px] text-[var(--ink)]">Source Activity</h2>
@@ -374,14 +392,18 @@ export default function PipePage() {
             </div>
           </section>
 
-          {/* Column 3: Active Positions + Agents */}
+          {/* Column 3: Agents, plus the bot's positions for the operator */}
           <section className="card">
-            <PanelHeader title="Active Positions" subtitle={`${openCount} open / $${unrealizedPnl.toFixed(2)} P&L`} />
+            {metrics ? (
+              <PanelHeader title="Active Positions" subtitle={`${openCount} open / $${unrealizedPnl.toFixed(2)} P&L`} />
+            ) : (
+              <PanelHeader title="Agents" subtitle={`${agents.length} listed`} />
+            )}
             <div className="h-[calc(100vh-380px)] min-h-[320px] space-y-1 overflow-y-auto px-3 pb-3">
               {openPositions.map((pos, i) => (
                 <PositionEntry key={`open-${i}`} position={pos} />
               ))}
-              {openPositions.length === 0 && (
+              {metrics && openPositions.length === 0 && (
                 <div className="rounded-xl bg-[var(--paper-tint)] p-3 text-center text-[12px] text-[var(--ink-faint)]">
                   Flat — Awaiting Signal Consensus
                 </div>
@@ -400,7 +422,7 @@ export default function PipePage() {
               {/* Agents strip */}
               {agents.length > 0 && (
                 <>
-                  <SubHead>Agents ({agents.length})</SubHead>
+                  {metrics && <SubHead>Agents ({agents.length})</SubHead>}
                   {agents.map((agent) => (
                     <AgentEntry key={agent.id} agent={agent} />
                   ))}
@@ -649,7 +671,7 @@ function PositionEntry({ position }: { position: OpenPosition }) {
   );
 }
 
-function ClosedTradeEntry({ trade }: { trade: any }) {
+function ClosedTradeEntry({ trade }: { trade: ClosedPosition }) {
   const p = trade.position ?? {};
   const pnl = trade.realizedPnlUsd ?? trade.pnlUsd ?? p.pnlUsd ?? 0;
   const isWin = pnl >= 0;

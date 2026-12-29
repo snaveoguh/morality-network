@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { verifyOperatorAuth } from "@/lib/operator-auth";
+import { OPERATOR_VARYING_HEADERS } from "@/lib/trading/account-visibility";
 import { getTraderConfig } from "@/lib/trading/config";
 import { PositionStore } from "@/lib/trading/position-store";
 import { positionsToJournal } from "@/lib/trading/trade-journal";
@@ -29,7 +30,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json(
       { count: journal.length, trades: journal },
-      { headers: { "Cache-Control": "public, max-age=30, s-maxage=30" } },
+      { headers: OPERATOR_VARYING_HEADERS },
     );
   } catch (error) {
     return NextResponse.json(

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { verifyOperatorAuth } from "@/lib/operator-auth";
+import { OPERATOR_VARYING_HEADERS } from "@/lib/trading/account-visibility";
 import { getTraderConfig } from "@/lib/trading/config";
 import { PositionStore } from "@/lib/trading/position-store";
 import { positionsToJournal, computePerformanceMetrics } from "@/lib/trading/trade-journal";
@@ -36,7 +37,7 @@ export async function GET(request: Request) {
         watchMarkets: config.hyperliquid.watchMarkets,
         metrics,
       },
-      { headers: { "Cache-Control": "public, max-age=60, s-maxage=60" } },
+      { headers: OPERATOR_VARYING_HEADERS },
     );
   } catch (error) {
     return NextResponse.json(

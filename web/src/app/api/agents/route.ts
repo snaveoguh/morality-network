@@ -3,6 +3,12 @@
 import { NextResponse } from "next/server";
 import { reportWarn } from "@/lib/report-error";
 import { agentRegistry, getAgentSoulSummary } from "@/lib/agents/core";
+import { getOperatorAuthState } from "@/lib/operator-auth";
+import {
+  OPERATOR_VARYING_HEADERS,
+  publicAgentSnapshot,
+} from "@/lib/trading/account-visibility";
+import type { AgentSnapshot } from "@/lib/agents/core/types";
 import { buildNounIrlAgentSnapshot } from "@/lib/agents/nounirl";
 import { isWorkerAgentRuntime } from "@/lib/runtime-mode";
 import { getIndexerBackendUrl } from "@/lib/server/indexer-backend";
@@ -18,14 +24,22 @@ import "@/lib/agents/governance";
 
 export const dynamic = "force-dynamic";
 
+/** An agent in this process, or a stand-in for one running in the worker. */
+type LocalAgent = Omit<AgentSnapshot, "status"> & {
+  status: AgentSnapshot["status"] | "degraded";
+  remote?: boolean;
+  source?: string;
+};
+
 export async function GET(request: Request) {
   try {
     // Public — returns aggregated agent metadata (names, statuses, counts).
-    // No private keys, wallets, or pre-trade intent. /pipe page consumes this for
+    // No private keys, wallets, or pre-trade intent, and no trading account
+    // figures unless the caller is the operator. /pipe page consumes this for
     // the "Agents" column visible to co-op funders and visitors.
     const workerMode = isWorkerAgentRuntime();
     const backendUrl = getIndexerBackendUrl();
-    let localAgents: unknown[] = [];
+    let localAgents: LocalAgent[] = [];
 
     if (workerMode) {
       if (!backendUrl) {
@@ -171,11 +185,18 @@ export async function GET(request: Request) {
       }
     }
 
-    return NextResponse.json({
-      agents: [...localAgents, ...remoteAgents],
-      soul: getAgentSoulSummary(),
-      timestamp: Date.now(),
-    });
+    const { authorized } = await getOperatorAuthState(request);
+    return NextResponse.json(
+      {
+        agents: [
+          ...(authorized ? localAgents : localAgents.map((agent) => publicAgentSnapshot(agent))),
+          ...remoteAgents,
+        ],
+        soul: getAgentSoulSummary(),
+        timestamp: Date.now(),
+      },
+      { headers: OPERATOR_VARYING_HEADERS },
+    );
   } catch (err) {
     console.error("[API /agents] Error:", err);
     return NextResponse.json(

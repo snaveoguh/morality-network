@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 
 /**
- * The flywheel, measured in public: 24h inference burn vs 24h realized
- * agent PnL. No spin — the verdict line reads NOT SELF-FUNDING until the
+ * What the AI costs to run. With `showTrading` (operator page only) it adds
+ * the other half of the flywheel: 24h inference burn vs 24h realized agent
+ * PnL. The API withholds that half from everyone else. No spin — the verdict line reads NOT SELF-FUNDING until the
  * ratio actually crosses 1.
  */
 
@@ -35,7 +36,7 @@ function usd(value: number): string {
   return `${sign}$${Math.abs(value).toFixed(2)}`;
 }
 
-export function HyperstructurePanel() {
+export function HyperstructurePanel({ showTrading = false }: { showTrading?: boolean }) {
   const [data, setData] = useState<HyperstructureData | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -63,6 +64,7 @@ export function HyperstructurePanel() {
   }, []);
 
   const burn = data?.inference?.estimatedCostUsd ?? null;
+  if (!showTrading && burn === null) return null; // nothing to show the public yet
   const pnl = data?.trading?.window?.realizedPnlUsd ?? null;
   const ratio = data?.flywheel?.selfFundingRatio ?? null;
   const selfFunding = data?.flywheel?.selfFunding ?? false;
@@ -85,18 +87,18 @@ export function HyperstructurePanel() {
     <section className="mb-8 border-2 border-[var(--ink)] bg-[var(--paper-dark)]">
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--rule-light)] px-4 py-2">
         <h3 className="font-headline text-lg text-[var(--ink)]">
-          Hyperstructure
+          {showTrading ? "Hyperstructure" : "What the AI costs to run"}
         </h3>
         <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
-          agent profit vs inference burn · {data?.windowHours ?? 24}h window ·
-          live
+          {showTrading ? "agent profit vs inference burn · " : ""}
+          {data?.windowHours ?? 24}h window · live
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-px bg-[var(--skel)] sm:grid-cols-4">
+      <div className={showTrading ? "grid grid-cols-2 gap-px bg-[var(--skel)] sm:grid-cols-4" : ""}>
         <div className="bg-[var(--paper-dark)] p-4">
           <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--ink-faint)]">
-            Inference burn
+            {showTrading ? "Inference burn" : "Inference cost"}
           </p>
           <p className="numeral mt-1 text-2xl text-[var(--ink)]">
             {burn === null ? "—" : usd(burn)}
@@ -108,6 +110,7 @@ export function HyperstructurePanel() {
           </p>
         </div>
 
+        {showTrading && (<>
         <div className="bg-[var(--paper-dark)] p-4">
           <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--ink-faint)]">
             Realized PnL
@@ -157,6 +160,7 @@ export function HyperstructurePanel() {
             {data?.trading?.book?.closedTrades ?? "—"} trades
           </p>
         </div>
+        </>)}
       </div>
     </section>
   );

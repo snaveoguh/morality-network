@@ -9,6 +9,18 @@ Each node carries: **when · what · why · where · rollback**.
 
 ---
 
+## ▲ node 121 · /markets is read only; the bot's account is operator only
+
+**when** — 2026-12-29
+**what** — draft PR into `dev` from `feat/markets-read-only-operator-trading`.
+- Public `/markets` keeps the chart, indicators, narratives, liquidation map, spreads and AI running cost. Deposits, withdrawals, wallet actions, the terminal and "rate and discuss" are gone from it.
+- New `/operator/trading` (noindex, unlinked, view only) shows the balance, PnL, positions, trades, vault and hyperstructure profit. Open positions gain Opened (UTC) and Held, read from Hyperliquid fills; a dash when the fills cannot prove it.
+- Enforced on the server with `operator-auth.ts`: `/api/trading/metrics`, `/api/trading/metrics-v2`, `/api/hyperstructure` and `/api/agents` give everyone else a reduced body. `journal`, `performance` and `learning` were already gated but sent public cache headers; now `no-store`. New `GET /api/operator/session`.
+- Account figures also removed from `/pipe`, `/bots`, the front page and the daily email.
+**why** — Hugo, 2026-12-29: the account is for him only, and `/markets` should be read only for now. Reverses "viewing is public" (2026-12-04).
+**where** — `web/`, `APPENDIX.md`, `docs/API_REFERENCE.md`, the pooter-brand skill. No migrations, dependencies, trader or Railway changes. Another branch (memory fix) may also claim node 121; renumber whichever merges second.
+**rollback** — `git revert -m 1` the merge commit. That makes the account figures public again.
+
 ## ▲ node 120 · finds-first front page, feed moved to /news, pw wordmark
 
 **when** — 2026-12-24
