@@ -9,6 +9,19 @@ Each node carries: **when · what · why · where · rollback**.
 
 ---
 
+## ▲ node 122 · prod memory crash: shared archive caches, container-sized heap, no restart cap
+
+**when** — 2026-12-29
+**what** — draft PR into `dev`, four fixes (one commit each).
+- `web/railway.json`: `restartPolicyType` `ALWAYS`, no retry cap. `start.mjs` waits 30 s before exiting when Next dies within a minute of starting, so an endless boot loop stays slow.
+- `lib/memory.ts` `processFileCache`: one parsed copy per process of `article-archive.json`, `editorial-archive.json` and `illustrations.json`, one load at a time, freed after its TTL. Before, each route bundle kept its own copy for ever (up to 11 bundles for editorials, 8 for cover images) and simultaneous requests each parsed the file.
+- `/archive` lists the newest 40 stories per section instead of all 5,000 (23 MB page → 1.5 MB).
+- `scripts/heap-limit.mjs`: `--max-old-space-size` is half the container's memory limit; a larger platform `NODE_OPTIONS` value is lowered to it. 2 GB → 1024 MB. No limit found → 2048 as before.
+**why** — prod (2 GB) was SIGKILLed 11 times from 19 to 26 December, then stayed down about 40 hours when the 10 retries ran out. Reproduced in Docker at 2 GB with 4096 set and 14 synthetic days of covers: the old code was OOM-killed under load; the new code served the same load with a 494 MB container peak. The ceiling alone is not enough: the old code at 1024 dies with a V8 out-of-memory abort instead.
+**checked, not the cause** — AgentBus queue (stops at 500 messages) and Next's in-memory cache (bounded). **left alone** — share images: one very large article photo leaves about 170 MB of WebAssembly memory allocated until restart.
+**where** — branch `fix/prod-memory`; `web/` and this file. No migrations, no new dependencies, no trader changes, Railway not touched. Not on prod.
+**rollback** — `git revert` the commit concerned. Revert the heap commit together with (or before) the cache commit, never the cache commit alone.
+
 ## ▲ node 120 · finds-first front page, feed moved to /news, pw wordmark
 
 **when** — 2026-12-24
