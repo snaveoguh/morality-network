@@ -6,6 +6,7 @@
 import { execSync, spawn } from "node:child_process";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { readContainerLimitBytes, resolveHeapOptions } from "./heap-limit.mjs";
 
 const workerTasks = process.env.WORKER_TASKS?.trim();
 
@@ -50,17 +51,13 @@ function startWebWithWatchdog() {
   // Run Next's own binary (not via npx) so the watchdog kills the server
   // itself, not a wrapper that would leave it orphaned.
   const nextBin = join(process.cwd(), "node_modules", "next", "dist", "bin", "next");
+  const heap = resolveHeapOptions(process.env.NODE_OPTIONS, readContainerLimitBytes());
+  console.log(
+    `[start] heap ceiling ${heap.heapMb} MB (container limit ${heap.limitMb ?? "none"} MB, NODE_OPTIONS asked for ${heap.requestedMb ?? "nothing"})`,
+  );
   const child = spawn(process.execPath, [nextBin, "start", "-p", port], {
     stdio: "inherit",
-    env: {
-      ...process.env,
-      // Prevent OOM on Railway — default 512MB is too small for SSR with large archives.
-      // In NODE_OPTIONS the LAST --max-old-space-size wins, so only append the fallback
-      // when the platform env hasn't already set one (Railway prod sets 4096).
-      NODE_OPTIONS: process.env.NODE_OPTIONS?.includes("--max-old-space-size")
-        ? process.env.NODE_OPTIONS
-        : [process.env.NODE_OPTIONS, "--max-old-space-size=2048"].filter(Boolean).join(" "),
-    },
+    env: { ...process.env, NODE_OPTIONS: heap.nodeOptions },
   });
 
   child.on("exit", (code, signal) => {
