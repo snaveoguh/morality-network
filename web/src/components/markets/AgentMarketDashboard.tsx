@@ -1,72 +1,8 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import dynamic from "next/dynamic";
-import { formatEther, parseEther, type Address } from "viem";
-import { SiweMessage } from "siwe";
-import {
-  useAccount,
-  useChainId,
-  useSendTransaction,
-  useSignMessage,
-  useSwitchChain,
-  useWaitForTransactionReceipt,
-  useWriteContract,
-} from "wagmi";
-import { AGENT_VAULT_ABI } from "@/lib/contracts";
-import type { TerminalTradingContext } from "@/lib/terminal-types";
-
-const TradingChart = dynamic(
-  () => import("@/components/markets/TradingChart"),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="flex h-[340px] items-center justify-center border border-[var(--rule-light)] bg-[var(--paper-dark)] font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--ink-faint)]">
-        Loading chart...
-      </div>
-    ),
-  },
-);
-
-const CrossVenueSpreads = dynamic(
-  () => import("@/components/markets/CrossVenueSpreads"),
-  { ssr: false },
-);
-
-const AgentBotTerminal = dynamic(
-  () =>
-    import("@/components/markets/AgentBotTerminal").then((m) => ({
-      default: m.AgentBotTerminal,
-    })),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="min-h-[420px] border border-[var(--rule-light)] bg-[var(--paper-dark)] p-4 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--ink-faint)]">
-        Loading terminal...
-      </div>
-    ),
-  },
-);
-
-const BASE_CAPITAL_VAULT_ABI = [
-  {
-    type: "function",
-    name: "depositETH",
-    stateMutability: "payable",
-    inputs: [{ name: "receiver", type: "address" }],
-    outputs: [{ type: "uint256" }],
-  },
-  {
-    type: "function",
-    name: "requestWithdraw",
-    stateMutability: "nonpayable",
-    inputs: [
-      { name: "shares", type: "uint256" },
-      { name: "receiver", type: "address" },
-    ],
-    outputs: [{ type: "uint256" }],
-  },
-] as const;
+import { formatEther } from "viem";
+import { formatHeld, formatOpenedUtc } from "@/lib/trading/hold-time";
 
 interface EntryRationale {
   signalSymbol?: string;
@@ -124,6 +60,8 @@ interface Position {
 
 interface OpenPositionMetric {
   position: Position;
+  /** Proved from exchange fills; null or absent when unknown. */
+  verifiedOpenedAt?: number | null;
   currentPriceUsd: number | null;
   marketValueUsd: number | null;
   unrealizedPnlUsd: number | null;
@@ -277,54 +215,8 @@ interface MetricsResponse {
     via?: string | null;
     accountMatched?: boolean;
   };
+  restricted?: boolean;
   error?: string;
-}
-
-interface SubscriptionSplit {
-  key: "vault" | "lp";
-  recipient: Address;
-  requiredWei: string;
-  requiredMo: string;
-  paidWei: string;
-  paidMo: string;
-  remainingWei: string;
-  remainingMo: string;
-}
-
-interface SubscriptionStatus {
-  enabled: boolean;
-  accessMode?: "holder-balance";
-  chainId: number;
-  monthKey: string;
-  requiredMoBalance?: string;
-  requiredWeiBalance?: string;
-  monthlyFeeMo: string;
-  monthlyFeeWei: string;
-  splits: SubscriptionSplit[];
-  account?: {
-    address: Address;
-    unlocked: boolean;
-    balanceWei?: string;
-    balanceMo?: string;
-    paidWeiTotal: string;
-    paidMoTotal: string;
-    txHashes: string[];
-  };
-  freeAccess?: {
-    monthKey: string;
-    limit: number;
-    used: number;
-    remaining: number;
-  };
-  fullAccess?: boolean;
-  holderVerified?: boolean;
-  operator?: boolean;
-  session?: {
-    authenticated: boolean;
-    address: Address | null;
-    matchesAccount: boolean;
-  };
-  reason?: string;
 }
 
 function formatUsd(value: number | null | undefined): string {
@@ -369,30 +261,11 @@ function formatSignedPctBps(value: string): string {
   }
 }
 
-function formatUnsignedPctBps(value: string | number): string {
-  const numeric = typeof value === "string" ? Number(value) : value;
-  if (!Number.isFinite(numeric)) return "--";
-  return `${(numeric / 100).toFixed(2)}%`;
-}
-
 function trimDecimal(raw: string, maxFractionDigits = 4): string {
   if (!raw.includes(".")) return raw;
   const [whole, frac] = raw.split(".");
   const trimmed = frac.slice(0, maxFractionDigits).replace(/0+$/, "");
   return trimmed.length > 0 ? `${whole}.${trimmed}` : whole;
-}
-
-function quoteVaultRailSharesForAssets(
-  assetsWei: bigint,
-  totalAssetsWei: bigint,
-  totalShares: bigint
-): bigint {
-  const virtualShares = BigInt(1000);
-  const virtualAssets = BigInt(1000);
-  const numerator = assetsWei * (totalShares + virtualShares);
-  const denominator = totalAssetsWei + virtualAssets;
-  if (denominator === BigInt(0)) return BigInt(0);
-  return (numerator + denominator - BigInt(1)) / denominator;
 }
 
 function formatEthFromWei(value: string | null | undefined): string {
@@ -420,25 +293,6 @@ function parseWeiOrZero(value: string | null | undefined): bigint {
 function shortHex(value: string): string {
   if (!value || value.length < 12) return value;
   return `${value.slice(0, 6)}...${value.slice(-4)}`;
-}
-
-function fundingChainIdForVenue(
-  venue: "base-spot" | "ethereum-spot" | "hyperliquid-perp"
-): number {
-  return venue === "ethereum-spot" ? 1 : 8453;
-}
-
-function chainLabel(chainId: number): string {
-  switch (chainId) {
-    case 1:
-      return "Ethereum mainnet";
-    case 8453:
-      return "Base mainnet";
-    case 84532:
-      return "Base Sepolia";
-    default:
-      return `chain ${chainId}`;
-  }
 }
 
 /** Well-known token addresses → human-readable symbols (lowercased keys). */
@@ -618,21 +472,6 @@ function RationalePanel({ position }: { position: Position }) {
 }
 
 
-const CHAIN_EXPLORERS: Record<number, string> = {
-  1: "https://etherscan.io",
-  11155111: "https://sepolia.etherscan.io",
-  8453: "https://basescan.org",
-  84532: "https://sepolia.basescan.org",
-  42161: "https://arbiscan.io",
-  421614: "https://sepolia.arbiscan.io",
-  10: "https://optimistic.etherscan.io",
-};
-
-function txExplorerUrl(chainId: number, txHash: string): string {
-  const base = CHAIN_EXPLORERS[chainId] ?? "https://basescan.org";
-  return `${base}/tx/${txHash}`;
-}
-
 function sortFundersByEquity(
   funders: VaultFunderSnapshot[]
 ): VaultFunderSnapshot[] {
@@ -648,71 +487,35 @@ function sortFundersByEquity(
   });
 }
 
-function normalizeAmountInput(value: string): string {
-  const trimmed = value.trim().replace(/^\$/, "");
-  if (!/^\d+(\.\d+)?$/.test(trimmed)) {
-    throw new Error("Amount must be a numeric value");
-  }
-  if (Number(trimmed) <= 0) {
-    throw new Error("Amount must be greater than 0");
-  }
-  return trimmed;
-}
-
-export function AgentMarketDashboard() {
-  const { address: connectedAddress } = useAccount();
-  const connectedChainId = useChainId();
-
+/**
+ * The trading bot's own account. Operator only and view only: it is rendered
+ * by /operator/trading, and the API behind it refuses everyone else.
+ */
+export function AgentMarketDashboard({ onAccessLost }: { onAccessLost: () => void }) {
   const [data, setData] = useState<TraderPerformanceReport | null>(null);
   const [parallelRunners, setParallelRunners] = useState<ParallelRunnerEntry[]>([]);
   const [vault, setVault] = useState<VaultOverview | null>(null);
   const [vaultRails, setVaultRails] = useState<VaultRailOverview[]>([]);
-  const [metricsAccess, setMetricsAccess] = useState<MetricsResponse["access"] | null>(null);
-  const [ethPriceUsd, setEthPriceUsd] = useState<number>(0);
-  const [subscription, setSubscription] = useState<SubscriptionStatus | null>(
-    null
-  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [closedPage, setClosedPage] = useState(0);
   const [pnlTimeFilter, setPnlTimeFilter] = useState<"5m" | "15m" | "1h" | "4h" | "1d" | "7d" | "all">("all");
   const [expandedPositionId, setExpandedPositionId] = useState<string | null>(null);
-  const [depositAmount, setDepositAmount] = useState("0.01");
-  const [withdrawAmount, setWithdrawAmount] = useState("0.01");
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [lastTxHash, setLastTxHash] = useState<`0x${string}` | undefined>();
-  const [lastTxChainId, setLastTxChainId] = useState<number>(8453);
-
-  const {
-    sendTransactionAsync,
-    isPending: isDirectFundingPending,
-    error: directFundingError,
-  } = useSendTransaction();
-  const {
-    writeContractAsync,
-    isPending: isVaultWritePending,
-    error: vaultWriteError,
-  } = useWriteContract();
-  const { signMessageAsync } = useSignMessage();
-  const { switchChainAsync } = useSwitchChain();
-  const { isLoading: isTxConfirming, isSuccess: txSuccess } =
-    useWaitForTransactionReceipt({
-      hash: lastTxHash,
-    });
-
   const refresh = useCallback(async () => {
     try {
-      const query = connectedAddress ? `?account=${connectedAddress}` : "";
       // v2 is the default (HL+Postgres direct). Use ?v1=1 to fall back to v1 (Redis-backed).
       const useV1 = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("v1") === "1";
       const metricsPath = useV1 ? "metrics" : "metrics-v2";
-      const [metricsRes, marketsRes] = await Promise.all([
-        fetch(`/api/trading/${metricsPath}${query}`, { cache: "no-store" }),
-        fetch("/api/markets", { cache: "no-store" }),
-      ]);
+      const metricsRes = await fetch(`/api/trading/${metricsPath}`, { cache: "no-store" });
       const payload = (await metricsRes.json()) as MetricsResponse;
       if (!metricsRes.ok || payload.error) {
         throw new Error(payload.error || `HTTP ${metricsRes.status}`);
+      }
+      if (payload.restricted) {
+        // Session expired or the wallet changed: drop the figures at once.
+        setData(null);
+        onAccessLost();
+        return;
       }
       if (!payload.performance) {
         throw new Error("Missing performance payload");
@@ -722,17 +525,6 @@ export function AgentMarketDashboard() {
       setParallelRunners(payload.parallel ?? []);
       setVault(payload.vault ?? null);
       setVaultRails(payload.vaultRails ?? []);
-      setMetricsAccess(payload.access ?? { operator: false, holder: false, fullAccess: false });
-
-      // Extract ETH/USD price for vault conversion
-      try {
-        const markets = await marketsRes.json();
-        const ethUsd = markets?.coingecko?.ethereum?.usd;
-        if (typeof ethUsd === "number" && ethUsd > 0) {
-          setEthPriceUsd(ethUsd);
-        }
-      } catch { /* markets price fetch failed — keep previous value */ }
-
       setError(null);
     } catch (err) {
       setError(
@@ -741,37 +533,13 @@ export function AgentMarketDashboard() {
     } finally {
       setLoading(false);
     }
-  }, [connectedAddress]);
-
-  const refreshSubscription = useCallback(async () => {
-    try {
-      const query = connectedAddress ? `?address=${connectedAddress}` : "";
-      const response = await fetch(`/api/terminal/subscription/status${query}`, {
-        cache: "no-store",
-      });
-      const payload = (await response.json()) as SubscriptionStatus & {
-        error?: string;
-      };
-      if (!response.ok || payload.error) {
-        throw new Error(payload.error || `HTTP ${response.status}`);
-      }
-      setSubscription(payload);
-    } catch {
-      // non-blocking for the rest of dashboard
-    }
-  }, [connectedAddress]);
+  }, [onAccessLost]);
 
   useEffect(() => {
     refresh();
     const interval = setInterval(refresh, 15_000);
     return () => clearInterval(interval);
   }, [refresh]);
-
-  useEffect(() => {
-    refreshSubscription();
-    const interval = setInterval(refreshSubscription, 30_000);
-    return () => clearInterval(interval);
-  }, [refreshSubscription]);
 
   const activeVaultRail = useMemo(() => vaultRails[0] ?? null, [vaultRails]);
   const feePct = useMemo(() => {
@@ -785,7 +553,6 @@ export function AgentMarketDashboard() {
     () => (vault?.funders ? sortFundersByEquity(vault.funders) : []),
     [vault]
   );
-  const isOperatorView = metricsAccess?.operator === true;
 
   // ── Merge parallel runner positions into unified views ──────────────
   // All positions from all runners (primary + parallel) in one table.
@@ -839,7 +606,7 @@ export function AgentMarketDashboard() {
   }, [pnlTimeFilter]);
 
   const filteredOpen = useMemo(
-    () => (pnlCutoff === 0 ? allOpen : allOpen.filter((r) => r.position.openedAt >= pnlCutoff)),
+    () => (pnlCutoff === 0 ? allOpen : allOpen.filter((r) => r.verifiedOpenedAt == null || r.verifiedOpenedAt >= pnlCutoff)),
     [allOpen, pnlCutoff],
   );
 
@@ -900,360 +667,6 @@ export function AgentMarketDashboard() {
   const isVaultEnabled = vault?.enabled === true;
   const safeVault = isVaultEnabled ? vault : null;
   const isVaultRailEnabled = activeVaultRail?.enabled === true;
-  const isActionPending =
-    isDirectFundingPending || isVaultWritePending || isTxConfirming;
-
-  const submitVaultDeposit = useCallback(
-    async (amountRaw: string): Promise<string> => {
-      try {
-        setActionError(null);
-        if (!vault || !isVaultEnabled) {
-          throw new Error("Vault mode is not enabled");
-        }
-        if (!connectedAddress) {
-          throw new Error("Connect wallet to deposit");
-        }
-        const amount = normalizeAmountInput(amountRaw);
-        setDepositAmount(amount);
-
-        // Auto-switch chain if wallet is on the wrong network
-        if (connectedChainId !== vault.chainId) {
-          await switchChainAsync({ chainId: vault.chainId });
-        }
-
-        const txHash = await writeContractAsync({
-          address: vault.address,
-          abi: AGENT_VAULT_ABI,
-          functionName: "deposit",
-          value: parseEther(amount),
-          chainId: vault.chainId,
-        });
-
-        setLastTxHash(txHash);
-        setLastTxChainId(vault.chainId);
-        setTimeout(() => {
-          refresh().catch(() => {
-            // ignored, polling fallback covers this
-          });
-        }, 2_000);
-
-        return `Deposit submitted: ${shortHex(txHash)}`;
-      } catch (err) {
-        const message = err instanceof Error ? err.message : "Deposit failed";
-        setActionError(message);
-        throw new Error(message);
-      }
-    },
-    [connectedAddress, connectedChainId, isVaultEnabled, refresh, switchChainAsync, vault, writeContractAsync]
-  );
-
-  const submitVaultRailDeposit = useCallback(
-    async (amountRaw: string): Promise<string> => {
-      try {
-        setActionError(null);
-        if (!activeVaultRail) {
-          throw new Error("Vault rail is not enabled");
-        }
-        if (!connectedAddress) {
-          throw new Error("Connect wallet to deposit");
-        }
-        const amount = normalizeAmountInput(amountRaw);
-        setDepositAmount(amount);
-
-        if (connectedChainId !== activeVaultRail.baseChainId) {
-          await switchChainAsync({ chainId: activeVaultRail.baseChainId });
-        }
-
-        const txHash = await writeContractAsync({
-          address: activeVaultRail.baseVaultAddress,
-          abi: BASE_CAPITAL_VAULT_ABI,
-          functionName: "depositETH",
-          args: [connectedAddress],
-          value: parseEther(amount),
-          chainId: activeVaultRail.baseChainId,
-        });
-
-        setLastTxHash(txHash);
-        setLastTxChainId(activeVaultRail.baseChainId);
-        setTimeout(() => {
-          refresh().catch(() => {
-            // ignored, polling fallback covers this
-          });
-        }, 2_000);
-
-        return `Vault rail deposit submitted: ${shortHex(txHash)}`;
-      } catch (err) {
-        const message = err instanceof Error ? err.message : "Deposit failed";
-        setActionError(message);
-        throw new Error(message);
-      }
-    },
-    [activeVaultRail, connectedAddress, connectedChainId, refresh, switchChainAsync, writeContractAsync]
-  );
-
-  const submitVaultWithdraw = useCallback(
-    async (amountRaw: string): Promise<string> => {
-      try {
-        setActionError(null);
-        if (!vault || !isVaultEnabled) {
-          throw new Error("Vault mode is not enabled");
-        }
-        if (!connectedAddress) {
-          throw new Error("Connect wallet to withdraw");
-        }
-        const amount = normalizeAmountInput(amountRaw);
-        setWithdrawAmount(amount);
-
-        // Auto-switch chain if wallet is on the wrong network
-        if (connectedChainId !== vault.chainId) {
-          await switchChainAsync({ chainId: vault.chainId });
-        }
-
-        const txHash = await writeContractAsync({
-          address: vault.address,
-          abi: AGENT_VAULT_ABI,
-          functionName: "withdraw",
-          args: [parseEther(amount)],
-          chainId: vault.chainId,
-        });
-
-        setLastTxHash(txHash);
-        setLastTxChainId(vault.chainId);
-        setTimeout(() => {
-          refresh().catch(() => {
-            // ignored, polling fallback covers this
-          });
-        }, 2_000);
-
-        return `Withdrawal submitted: ${shortHex(txHash)}`;
-      } catch (err) {
-        const message = err instanceof Error ? err.message : "Withdraw failed";
-        setActionError(message);
-        throw new Error(message);
-      }
-    },
-    [connectedAddress, connectedChainId, isVaultEnabled, refresh, switchChainAsync, vault, writeContractAsync]
-  );
-
-  const submitVaultRailWithdraw = useCallback(
-    async (amountRaw: string): Promise<string> => {
-      try {
-        setActionError(null);
-        if (!activeVaultRail) {
-          throw new Error("Vault rail is not enabled");
-        }
-        if (!connectedAddress) {
-          throw new Error("Connect wallet to request a withdrawal");
-        }
-        const amount = normalizeAmountInput(amountRaw);
-        setWithdrawAmount(amount);
-
-        const totalAssetsWei = parseWeiOrZero(activeVaultRail.totalAssetsEthWei);
-        const totalShares = parseWeiOrZero(activeVaultRail.totalShares);
-        const assetsWei = parseEther(amount);
-        const shares = quoteVaultRailSharesForAssets(assetsWei, totalAssetsWei, totalShares);
-        if (shares <= BigInt(0)) {
-          throw new Error("Requested withdrawal is too small");
-        }
-        if (
-          activeVaultRail.account &&
-          parseWeiOrZero(activeVaultRail.account.shares) > BigInt(0) &&
-          shares > parseWeiOrZero(activeVaultRail.account.shares)
-        ) {
-          throw new Error("Requested withdrawal exceeds your current vault rail shares");
-        }
-
-        if (connectedChainId !== activeVaultRail.baseChainId) {
-          await switchChainAsync({ chainId: activeVaultRail.baseChainId });
-        }
-
-        const txHash = await writeContractAsync({
-          address: activeVaultRail.baseVaultAddress,
-          abi: BASE_CAPITAL_VAULT_ABI,
-          functionName: "requestWithdraw",
-          args: [shares, connectedAddress],
-          chainId: activeVaultRail.baseChainId,
-        });
-
-        setLastTxHash(txHash);
-        setLastTxChainId(activeVaultRail.baseChainId);
-        setTimeout(() => {
-          refresh().catch(() => {
-            // ignored, polling fallback covers this
-          });
-        }, 2_000);
-
-        return `Vault rail withdrawal request submitted: ${shortHex(txHash)}`;
-      } catch (err) {
-        const message = err instanceof Error ? err.message : "Withdrawal failed";
-        setActionError(message);
-        throw new Error(message);
-      }
-    },
-    [activeVaultRail, connectedAddress, connectedChainId, refresh, switchChainAsync, writeContractAsync]
-  );
-
-  const submitDirectFund = useCallback(
-    async (amountRaw: string): Promise<string> => {
-      try {
-        setActionError(null);
-        if (!data) {
-          throw new Error("Funding destination unavailable");
-        }
-        if (!data.fundingAddress) {
-          throw new Error("Direct funding is restricted to verified 100k MO holders");
-        }
-        const expectedChainId = fundingChainIdForVenue(data.executionVenue);
-        if (connectedChainId !== expectedChainId) {
-          throw new Error(
-            `Switch wallet network to ${chainLabel(expectedChainId)} before sending funds`
-          );
-        }
-        const amount = normalizeAmountInput(amountRaw);
-        setDepositAmount(amount);
-
-        const txHash = await sendTransactionAsync({
-          to: data.fundingAddress,
-          value: parseEther(amount),
-          chainId: expectedChainId,
-        });
-
-        setLastTxHash(txHash);
-        setLastTxChainId(expectedChainId);
-        setTimeout(() => {
-          refresh().catch(() => {
-            // ignored, polling fallback covers this
-          });
-        }, 2_000);
-
-        return `Funding transaction submitted: ${shortHex(txHash)}`;
-      } catch (err) {
-        const message =
-          err instanceof Error ? err.message : "Funding transaction failed";
-        setActionError(message);
-        throw new Error(message);
-      }
-    },
-    [connectedChainId, data, refresh, sendTransactionAsync]
-  );
-
-  const handleDeposit = useCallback(async () => {
-    try {
-      if (isVaultRailEnabled) {
-        await submitVaultRailDeposit(depositAmount);
-        return;
-      }
-      if (isVaultEnabled) {
-        await submitVaultDeposit(depositAmount);
-        return;
-      }
-      await submitDirectFund(depositAmount);
-    } catch {
-      // errors are already pushed into actionError by submit helpers
-    }
-  }, [depositAmount, isVaultEnabled, isVaultRailEnabled, submitDirectFund, submitVaultDeposit, submitVaultRailDeposit]);
-
-  const handleWithdraw = useCallback(async () => {
-    try {
-      if (isVaultRailEnabled) {
-        await submitVaultRailWithdraw(withdrawAmount);
-        return;
-      }
-      await submitVaultWithdraw(withdrawAmount);
-    } catch {
-      // errors are already pushed into actionError by submit helpers
-    }
-  }, [isVaultRailEnabled, submitVaultRailWithdraw, submitVaultWithdraw, withdrawAmount]);
-
-  const handleUnlockPlan = useCallback(async (): Promise<string> => {
-    if (!connectedAddress) {
-      throw new Error("Connect a wallet holding 100,000 MO for full terminal access");
-    }
-
-    const query = new URLSearchParams({
-      address: connectedAddress,
-      refresh: "1",
-    });
-    const statusRes = await fetch(`/api/terminal/subscription/status?${query.toString()}`, {
-      cache: "no-store",
-    });
-    const liveSubscription = (await statusRes.json().catch(() => null)) as SubscriptionStatus | null;
-    if (statusRes.ok && liveSubscription) {
-      setSubscription(liveSubscription);
-    }
-    const effectiveSubscription = statusRes.ok && liveSubscription ? liveSubscription : subscription;
-
-    const requiredBalance = effectiveSubscription?.requiredMoBalance || "100000";
-    const currentBalance = effectiveSubscription?.account?.balanceMo;
-    const walletQualifies = effectiveSubscription?.account?.unlocked === true;
-    const sessionMatchesWallet = effectiveSubscription?.session?.matchesAccount === true;
-
-    if (!walletQualifies) {
-      return currentBalance
-        ? `Current wallet balance: ${currentBalance} MO. Hold ${requiredBalance} MO for full terminal access.`
-        : `Hold ${requiredBalance} MO in the connected wallet for full terminal access.`;
-    }
-
-    if (effectiveSubscription?.fullAccess && sessionMatchesWallet) {
-      return `${currentBalance || requiredBalance} MO holder verified. Full terminal access is already unlocked.`;
-    }
-
-    const nonceRes = await fetch("/api/auth/nonce", {
-      method: "GET",
-      cache: "no-store",
-    });
-    const noncePayload = (await nonceRes.json().catch(() => ({}))) as {
-      nonce?: string;
-      error?: string;
-    };
-    if (!nonceRes.ok || !noncePayload.nonce) {
-      throw new Error(noncePayload.error || "Failed to prepare wallet verification");
-    }
-
-    const chainId = connectedChainId || 1;
-    const message = new SiweMessage({
-      domain: window.location.host,
-      address: connectedAddress,
-      statement: "Verify wallet ownership to unlock pooter world holder access.",
-      uri: window.location.origin,
-      version: "1",
-      chainId,
-      nonce: noncePayload.nonce,
-    }).prepareMessage();
-
-    const signature = await signMessageAsync({ message });
-    const verifyRes = await fetch("/api/auth/verify", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message, signature }),
-    });
-    const verifyPayload = (await verifyRes.json().catch(() => ({}))) as {
-      error?: string;
-      debug?: { domainMatch?: boolean; nonceMatch?: boolean; expectedDomain?: string; messageDomain?: string };
-    };
-    if (!verifyRes.ok) {
-      const dbg = verifyPayload.debug;
-      const detail = dbg
-        ? ` [domain=${dbg.expectedDomain}→${dbg.messageDomain} match=${dbg.domainMatch}, nonce=${dbg.nonceMatch}]`
-        : "";
-      throw new Error((verifyPayload.error || "Wallet verification failed") + detail);
-    }
-
-    await Promise.all([refreshSubscription(), refresh()]);
-    return `${requiredBalance} MO holder verified. Full terminal access unlocked for ${shortHex(connectedAddress)}.`;
-  }, [
-    connectedAddress,
-    connectedChainId,
-    refresh,
-    refreshSubscription,
-    signMessageAsync,
-    subscription?.account?.balanceMo,
-    subscription?.account?.unlocked,
-    subscription?.fullAccess,
-    subscription?.requiredMoBalance,
-    subscription?.session?.matchesAccount,
-  ]);
-
   if (loading && !data) {
     return <MarketsHeroSkeleton />;
   }
@@ -1269,10 +682,6 @@ export function AgentMarketDashboard() {
 
   const balances = data.readiness.balances.slice(0, 6);
   const CLOSED_PAGE_SIZE = 15;
-  const subscriptionUnlocked = subscription?.fullAccess === true;
-  const holderWalletQualified = subscription?.account?.unlocked === true;
-  const railFundingChainId = activeVaultRail?.baseChainId ?? null;
-  const expectedFundingChainId = railFundingChainId ?? fundingChainIdForVenue(data.executionVenue);
   const vaultAumLabel = safeVault ? formatEthFromWei(safeVault.totalManagedAssetsWei) : "--";
   const vaultDeployedLabel = safeVault ? formatEthFromWei(safeVault.deployedCapitalWei) : "--";
   const railReserveWei = activeVaultRail ? parseWeiOrZero(activeVaultRail.reserveEthWei) : BigInt(0);
@@ -1280,46 +689,6 @@ export function AgentMarketDashboard() {
   const railStrategyWei = activeVaultRail ? parseWeiOrZero(activeVaultRail.hlStrategyEthWei) : BigInt(0);
   const railDeployedWei = railReserveWei + railPendingWei + railStrategyWei;
   const railDeployedLabel = activeVaultRail ? formatEthFromWei(railDeployedWei.toString()) : "--";
-  const fundingFacts = isVaultRailEnabled
-    ? [
-        "Deposit mints BaseCapitalVault shares to your wallet on Base, so your ownership stays onchain by address.",
-        "Capital is bucketed across liquid ETH, reserve yield, pending bridge, and the Hyperliquid strategy sleeve.",
-        "BridgeRouter handles the Base -> Arbitrum transit leg before the HL strategy manager deploys capital into the trading account.",
-        "Withdrawals come out of liquid ETH immediately when possible; otherwise they queue until bridge / strategy capital settles back.",
-      ]
-    : isVaultEnabled
-    ? [
-        "Deposit mints vault shares to your wallet, so your position is tracked by address.",
-        "The ETH stays in the vault until the manager allocates capital out to a strategy wallet.",
-        data.executionVenue === "hyperliquid-perp"
-          ? "Vault deposits do not automatically become Hyperliquid margin. Hyperliquid only sees funds after a separate allocation and transfer flow."
-          : `Vault deposits fund the pooled strategy on ${chainLabel(expectedFundingChainId)}, not a personal trading account.`,
-        data.executionVenue === "hyperliquid-perp"
-          ? "Today the Hyperliquid bot trades separate margin. Vault shares and Hyperliquid bankroll are still different systems."
-          : "If the Base runner is enabled, deployed vault capital is what funds those spot positions.",
-      ]
-      : [
-        `This sends native ETH directly to the agent funding wallet on ${chainLabel(expectedFundingChainId)}.`,
-        "Direct-fund mode does not create shares, a per-user balance, or an onchain refund ledger for you.",
-        data.executionVenue === "hyperliquid-perp"
-          ? "Sending ETH here does not automatically top up Hyperliquid collateral. It only funds the bot wallet."
-          : "This is a strategy wallet top-up, not a deposit into a personal account.",
-        data.executionVenue === "hyperliquid-perp"
-          ? "That means direct Hyperliquid funding is operator-controlled bankroll, not a vault share position."
-          : "This does not buy you into a pooled vault share class.",
-      ];
-  const unlockSummary = subscription
-    ? subscriptionUnlocked
-      ? `${subscription.account?.balanceMo || subscription.requiredMoBalance || "100000"} MO holder verified`
-      : holderWalletQualified
-        ? subscription.session?.authenticated
-          ? `Connected wallet qualifies — sign with this wallet to refresh full access`
-          : `Wallet holds enough MO — verify this wallet to unlock full access`
-      : subscription.account?.balanceMo
-        ? `${subscription.account.balanceMo} MO held • ${subscription.requiredMoBalance || "100000"} MO required`
-        : `Hold ${subscription.requiredMoBalance || "100000"} MO in the connected wallet for full access`
-    : null;
-
   const isFlat = allOpen.length === 0;
   const lastTradeAge = allClosed.length > 0 && allClosed[0].position.closedAt
     ? Date.now() - allClosed[0].position.closedAt
@@ -1333,7 +702,7 @@ export function AgentMarketDashboard() {
   const winRate = filteredClosed.length > 0 ? wins / filteredClosed.length : null;
   const isLive = !data.dryRun && data.readiness.liveReady;
   const statusWord = data.dryRun ? "Paper trading" : data.readiness.liveReady ? "Live" : "Paused";
-  const showFunding = isVaultRailEnabled || isVaultEnabled || Boolean(data.fundingAddress);
+  const showVault = isVaultRailEnabled || isVaultEnabled;
   const pagedClosed = filteredClosed.slice(closedPage * CLOSED_PAGE_SIZE, (closedPage + 1) * CLOSED_PAGE_SIZE);
   const closedPages = Math.ceil(filteredClosed.length / CLOSED_PAGE_SIZE);
 
@@ -1409,11 +778,6 @@ export function AgentMarketDashboard() {
         </div>
       </section>
 
-      {/* ── Chart ─────────────────────────────────────────────────────── */}
-      <section className="card overflow-hidden">
-        <TradingChart height={360} watchMarkets={["BTC","ETH","SOL","HYPE","XRP","SUI","DOGE","LINK","AVAX","BNB","PAXG","TAO","ZEC","FET","TRUMP","BCH","WLD","AAVE","OP","ARB"]} />
-      </section>
-
       {/* ── Open positions (only when there are some) ─────────────────── */}
       {filteredOpen.length > 0 ? (
         <section className="card">
@@ -1421,11 +785,13 @@ export function AgentMarketDashboard() {
             Open positions <span className="font-mono text-[14px] font-normal text-[var(--ink-faint)]">{filteredOpen.length}</span>
           </h2>
           <div className="mt-2 overflow-x-auto pb-2">
-            <table className="w-full min-w-[520px] border-collapse text-left text-[14px]">
+            <table className="w-full min-w-[720px] border-collapse text-left text-[14px]">
               <thead className="text-[12px] text-[var(--ink-faint)]">
                 <tr>
                   <th className="px-5 py-2 font-medium">Market</th>
                   <th className="px-2 py-2 font-medium">Side</th>
+                  <th className="px-2 py-2 font-medium">Opened (UTC)</th>
+                  <th className="px-2 py-2 font-medium">Held</th>
                   <th className="px-2 py-2 text-right font-medium">Size</th>
                   <th className="hidden px-2 py-2 text-right font-medium @2xl:table-cell">Entry</th>
                   <th className="hidden px-2 py-2 text-right font-medium @2xl:table-cell">Now</th>
@@ -1448,13 +814,15 @@ export function AgentMarketDashboard() {
                           </span>
                         </td>
                         <td className="px-2 py-3"><Side direction={row.position.direction} /></td>
+                        <td className="whitespace-nowrap px-2 py-3 font-mono text-[13px] text-[var(--ink-light)]">{formatOpenedUtc(row.verifiedOpenedAt)}</td>
+                        <td className="whitespace-nowrap px-2 py-3 font-mono text-[13px] text-[var(--ink-light)]">{formatHeld(row.verifiedOpenedAt, data.timestamp)}</td>
                         <td className="px-2 py-3 text-right font-mono text-[13px] text-[var(--ink-light)]">{formatUsd(row.position.entryNotionalUsd)}</td>
                         <td className="hidden px-2 py-3 text-right font-mono text-[13px] text-[var(--ink-light)] @2xl:table-cell">{formatUsd(row.position.entryPriceUsd)}</td>
                         <td className="hidden px-2 py-3 text-right font-mono text-[13px] text-[var(--ink-light)] @2xl:table-cell">{formatUsd(row.currentPriceUsd)}</td>
                         <td className="px-5 py-3 text-right font-mono text-[13px]"><Signed value={row.unrealizedPnlUsd} pct={row.unrealizedPnlPct} /></td>
                       </tr>
                       {isExpanded && (
-                        <tr className="bg-[var(--paper-tint)]"><td colSpan={6} className="p-0"><RationalePanel position={row.position} /></td></tr>
+                        <tr className="bg-[var(--paper-tint)]"><td colSpan={8} className="p-0"><RationalePanel position={row.position} /></td></tr>
                       )}
                     </Fragment>
                   );
@@ -1530,81 +898,9 @@ export function AgentMarketDashboard() {
         </section>
       ) : null}
 
-      {/* ── Spreads across venues ─────────────────────────────────────── */}
-      <section className="card overflow-hidden">
-        <CrossVenueSpreads />
-      </section>
-
-      {/* ── Funding + vault (only when a funding route exists) ────────── */}
-      {showFunding ? (
-        <section className="grid gap-4 @container lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <div className="card card-pad">
-            <h2 className="news-label text-[20px] text-[var(--ink)]">
-              {isVaultRailEnabled || isVaultEnabled ? "Fund the vault" : "Fund the agent"}
-            </h2>
-            <p className="mt-1 break-all font-mono text-[12px] text-[var(--ink-faint)]">
-              {isVaultRailEnabled ? activeVaultRail.baseVaultAddress : isVaultEnabled ? vault!.address : data.fundingAddress}
-              {" · "}{chainLabel(expectedFundingChainId)}
-            </p>
-
-            <div className="mt-4 flex gap-2">
-              <input
-                value={depositAmount}
-                onChange={(event) => setDepositAmount(event.target.value)}
-                placeholder="0.01"
-                inputMode="decimal"
-                aria-label="Amount in ETH"
-                className="h-11 min-w-0 flex-1 rounded-full bg-[var(--paper-dark)] px-4 font-mono text-[14px] text-[var(--ink)] outline-none focus:bg-[var(--surface)] focus:shadow-[var(--shadow-2)]"
-              />
-              <button
-                type="button"
-                onClick={handleDeposit}
-                disabled={isActionPending}
-                className="h-11 rounded-full bg-[var(--ink)] px-5 text-[14px] font-semibold text-[var(--paper)] transition-transform active:scale-[.97] disabled:opacity-50"
-              >
-                {isActionPending ? "Pending…" : isVaultRailEnabled || isVaultEnabled ? "Deposit" : "Fund"}
-              </button>
-            </div>
-            {isVaultRailEnabled || isVaultEnabled ? (
-              <div className="mt-2 flex gap-2">
-                <input
-                  value={withdrawAmount}
-                  onChange={(event) => setWithdrawAmount(event.target.value)}
-                  placeholder="0.01"
-                  inputMode="decimal"
-                  aria-label="Amount to withdraw in ETH"
-                  className="h-11 min-w-0 flex-1 rounded-full bg-[var(--paper-dark)] px-4 font-mono text-[14px] text-[var(--ink)] outline-none focus:bg-[var(--surface)] focus:shadow-[var(--shadow-2)]"
-                />
-                <button type="button" onClick={handleWithdraw} disabled={isActionPending} className="ctl h-11 px-5 text-[14px] font-semibold disabled:opacity-50">
-                  {isActionPending ? "Pending…" : isVaultRailEnabled ? "Request withdraw" : "Withdraw"}
-                </button>
-              </div>
-            ) : null}
-
-            {lastTxHash ? (
-              <a href={txExplorerUrl(lastTxChainId, lastTxHash)} target="_blank" rel="noreferrer" className="mt-3 block text-[13px] text-[var(--ink-light)] underline underline-offset-2">
-                {txSuccess ? "Confirmed · view transaction ↗" : isTxConfirming ? "Confirming · view transaction ↗" : "View transaction ↗"}
-              </a>
-            ) : null}
-            {directFundingError || vaultWriteError || actionError ? (
-              <p role="alert" className="mt-3 text-[13px] font-medium text-[var(--ink)]">
-                {directFundingError?.message ?? vaultWriteError?.message ?? actionError}
-              </p>
-            ) : null}
-
-            <details className="group mt-4">
-              <summary className="cursor-pointer list-none text-[13px] font-medium text-[var(--ink-light)] hover:text-[var(--ink)]">
-                <span className="mr-1 inline-block transition-transform group-open:rotate-90">›</span> How funding works
-              </summary>
-              <ul className="mt-2 space-y-1.5 text-[13px] leading-snug text-[var(--ink-light)]">
-                {fundingFacts.map((fact) => (
-                  <li key={fact}>{fact}</li>
-                ))}
-                <li>Performance fee: {feePct.toFixed(1)}% of realised profit.</li>
-              </ul>
-            </details>
-          </div>
-
+      {/* ── Vault figures (view only) ─────────────────────────────────── */}
+      {showVault ? (
+        <section>
           {isVaultRailEnabled ? (
             <div className="card card-pad">
               <h2 className="news-label text-[20px] text-[var(--ink)]">Vault</h2>
@@ -1614,12 +910,6 @@ export function AgentMarketDashboard() {
                 <Figure label="Liquid on Base" value={formatEthFromWei(activeVaultRail.liquidEthWei)} />
                 <Figure label="Deployed" value={railDeployedLabel} />
               </div>
-              {connectedAddress && activeVaultRail.account ? (
-                <p className="mt-4 text-[14px] text-[var(--ink-light)]">
-                  Your position: <span className="font-mono text-[var(--ink)]">{formatEthFromWei(activeVaultRail.account.assetsEthWei)}</span>
-                  {" "}({formatUnsignedPctBps(activeVaultRail.account.shareOfSupplyBps)} of the vault)
-                </p>
-              ) : null}
               {activeVaultRail.paused ? <p className="mt-2 text-[13px] text-[var(--ink-light)]">Deposits are paused.</p> : null}
             </div>
           ) : isVaultEnabled ? (
@@ -1631,19 +921,13 @@ export function AgentMarketDashboard() {
                 <Figure label="Liquid" value={formatEthFromWei(vault!.liquidAssetsWei)} />
                 <Figure label="Fees paid" value={formatEthFromWei(vault!.totalFeesPaidWei)} />
               </div>
-              {connectedAddress && vault!.account ? (
-                <p className="mt-4 text-[14px] text-[var(--ink-light)]">
-                  Your position: <span className="font-mono text-[var(--ink)]">{formatEthFromWei(vault!.account.equityWei)}</span>
-                  {" "}({formatSignedPctBps(vault!.account.pnlBps)})
-                </p>
-              ) : null}
             </div>
           ) : null}
         </section>
       ) : null}
 
-      {/* Funder list: operator view only; hidden otherwise */}
-      {isOperatorView && vault?.enabled && funderRows.length > 0 ? (
+      {/* Funder list */}
+      {vault?.enabled && funderRows.length > 0 ? (
         <section className="card">
           <h2 className="news-label px-5 pt-5 text-[20px] text-[var(--ink)]">Funders <span className="font-mono text-[14px] font-normal text-[var(--ink-faint)]">{vault.funderCount}</span></h2>
           <div className="mt-2 overflow-x-auto pb-2">
@@ -1664,67 +948,6 @@ export function AgentMarketDashboard() {
           </div>
         </section>
       ) : null}
-
-      {/* ── Terminal ──────────────────────────────────────────────────── */}
-      <section className="card overflow-hidden">
-        <AgentBotTerminal
-          feePct={feePct}
-          executionVenue={activeVenues}
-          dryRun={data.dryRun}
-          openPositions={combinedTotals?.openPositions ?? 0}
-          grossPnlUsd={combinedTotals?.grossPnlUsd ?? 0}
-          netPnlUsd={combinedTotals?.netPnlAfterFeeUsd ?? 0}
-          fundingAddress={activeVaultRail ? activeVaultRail.baseVaultAddress : safeVault ? safeVault.address : data.fundingAddress ?? "operator-only"}
-          isUnlocked={subscriptionUnlocked}
-          unlockSummary={unlockSummary}
-          canWithdraw={isVaultRailEnabled || isVaultEnabled}
-          freeAccess={subscription?.freeAccess ?? null}
-          onFundAmount={async (amount) =>
-            isVaultRailEnabled
-              ? submitVaultRailDeposit(amount)
-              : isVaultEnabled
-              ? submitVaultDeposit(amount)
-              : submitDirectFund(amount)
-          }
-          onWithdrawAmount={isVaultRailEnabled ? submitVaultRailWithdraw : isVaultEnabled ? submitVaultWithdraw : undefined}
-          onUnlockPlan={handleUnlockPlan}
-          tradingContext={{
-            executionVenue: activeVenues,
-            dryRun: data.dryRun,
-            feePct,
-            fundingAddress: activeVaultRail ? activeVaultRail.baseVaultAddress : safeVault ? safeVault.address : data.fundingAddress ?? "holder-only",
-            canWithdraw: isVaultRailEnabled || isVaultEnabled,
-            openPositions: combinedTotals?.openPositions ?? 0,
-            closedPositions: combinedTotals?.closedPositions ?? 0,
-            grossPnlUsd: combinedTotals?.grossPnlUsd ?? 0,
-            netPnlUsd: combinedTotals?.netPnlAfterFeeUsd ?? 0,
-            unrealizedPnlUsd: combinedTotals?.unrealizedPnlUsd ?? 0,
-            realizedPnlUsd: combinedTotals?.realizedPnlUsd ?? 0,
-            deployedUsd: combinedTotals?.deployedUsd ?? 0,
-            positions: allOpen.map((o) => ({
-              symbol: symbolForPosition(o.position),
-              entryPrice: o.position.entryPriceUsd,
-              currentPrice: o.currentPriceUsd,
-              unrealizedPnl: o.unrealizedPnlUsd,
-              size: o.position.entryNotionalUsd,
-              venue: o.position.venue,
-            })),
-            vault: activeVaultRail ? {
-              aumUsd: Number(formatEther(BigInt(activeVaultRail.totalAssetsEthWei))) * ethPriceUsd,
-              liquidUsd: Number(formatEther(BigInt(activeVaultRail.liquidEthWei))) * ethPriceUsd,
-              deployedUsd: Number(formatEther(railDeployedWei)) * ethPriceUsd,
-              totalFunders: safeVault?.funderCount ?? 0,
-              feePct: activeVaultRail.performanceFeeBps / 100,
-            } : safeVault ? {
-              aumUsd: Number(formatEther(BigInt(safeVault.totalManagedAssetsWei))) * ethPriceUsd,
-              liquidUsd: Number(formatEther(BigInt(safeVault.liquidAssetsWei))) * ethPriceUsd,
-              deployedUsd: Number(formatEther(BigInt(safeVault.deployedCapitalWei))) * ethPriceUsd,
-              totalFunders: safeVault.funderCount,
-              feePct: safeVault.performanceFeeBps / 100,
-            } : undefined,
-          } satisfies TerminalTradingContext}
-        />
-      </section>
     </div>
   );
 }
@@ -1748,7 +971,6 @@ export function MarketsHeroSkeleton() {
           ))}
         </div>
       </div>
-      <div className="card"><span className="skel block h-[360px] w-full rounded-none" /></div>
     </div>
   );
 }

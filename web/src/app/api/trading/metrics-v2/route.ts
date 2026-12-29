@@ -8,6 +8,9 @@
  *
  * Response shape is identical to the existing /api/trading/metrics so the
  * dashboard can switch seamlessly.
+ *
+ * Operator only (Hugo, 2026-12-29). Everyone else gets restrictedMetricsBody:
+ * no figures, no wallet, and no exchange or database read.
  */
 
 import { NextResponse } from "next/server";
@@ -19,15 +22,15 @@ import {
   fetchHyperliquidLivePositions,
   fetchHyperliquidAccountValueUsd,
   resolveHyperliquidAccountAddress,
-  fetchOpenFillTimes,
   fetchCloseFills,
 } from "@/lib/trading/hyperliquid";
 import {
   getOpenForWallet,
   getRecentClosedForWallets,
-  findOpenByWalletSymbol,
 } from "@/lib/db/trade-decisions";
 import { dbReachable } from "@/lib/db";
+import { OPERATOR_VARYING_HEADERS, restrictedMetricsBody } from "@/lib/trading/account-visibility";
+import { fetchPositionOpenTimes, pickDecisionForPosition } from "@/lib/trading/position-open-time";
 import { fetchVaultOverview } from "@/lib/vault";
 import type { TradeDecisionRow } from "@/lib/db";
 import type { Position, TraderPerformanceReport, TraderPerformanceTotals } from "@/lib/trading/types";
@@ -45,15 +48,6 @@ export const revalidate = 0;
 const HL_ROUND_TRIP_FEE_RATE = 0.0009;
 
 // ── Helpers ────────────────────────────────────────────────────────────
-
-function parseNumber(value: unknown): number | null {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string" && value.trim().length > 0) {
-    const parsed = Number(value);
-    if (Number.isFinite(parsed)) return parsed;
-  }
-  return null;
-}
 
 /**
  * Convert a TradeDecisionRow to a Position-shaped object the dashboard can read.
@@ -101,89 +95,28 @@ function decisionToPosition(row: TradeDecisionRow, extra?: Partial<Position>): P
   };
 }
 
-function publicConfigSummary(config: unknown) {
-  const root = config && typeof config === "object"
-    ? (config as Record<string, unknown>)
-    : {};
-  const risk =
-    root.risk && typeof root.risk === "object"
-      ? (root.risk as Record<string, unknown>)
-      : {};
-  const hyperliquid =
-    root.hyperliquid && typeof root.hyperliquid === "object"
-      ? (root.hyperliquid as Record<string, unknown>)
-      : {};
-
-  return {
-    executionVenue:
-      typeof root.executionVenue === "string" ? root.executionVenue : null,
-    dryRun: typeof root.dryRun === "boolean" ? root.dryRun : null,
-    performanceFeeBps: parseNumber(root.performanceFeeBps),
-    risk: {
-      maxOpenPositions: parseNumber(risk.maxOpenPositions),
-      maxNewEntriesPerCycle: parseNumber(risk.maxNewEntriesPerCycle),
-      maxPositionUsd: parseNumber(risk.maxPositionUsd),
-      maxPortfolioUsd: parseNumber(risk.maxPortfolioUsd),
-      stopLossPct: parseNumber(risk.stopLossPct),
-      takeProfitPct: parseNumber(risk.takeProfitPct),
-      trailingStopPct: parseNumber(risk.trailingStopPct),
-      maxHoldMs: parseNumber(risk.maxHoldMs),
-    },
-    hyperliquid: {
-      isTestnet:
-        typeof hyperliquid.isTestnet === "boolean"
-          ? hyperliquid.isTestnet
-          : null,
-      defaultLeverage: parseNumber(hyperliquid.defaultLeverage),
-      entryNotionalUsd: parseNumber(hyperliquid.entryNotionalUsd),
-      minAccountValueUsd: parseNumber(hyperliquid.minAccountValueUsd),
-    },
-  };
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function sanitizePerformance(report: any) {
-  // Spectator view: the terminal is public. Full open/closed position
-  // telemetry (rows carry no account identifiers — tokenAddress here is a
-  // zero-address placeholder), but strip wallet addresses and balances.
-  return {
-    ...report,
-    account: undefined,
-    fundingAddress: undefined,
-    readiness: {
-      ...report.readiness,
-      account: undefined,
-      balances: [],
-      reasons: report.readiness?.liveReady
-        ? []
-        : ["Detailed readiness data requires operator access."],
-    },
-  };
-}
-
 // ── Main handler ───────────────────────────────────────────────────────
 
 export async function GET(request: Request) {
   try {
+    const authState = await getOperatorAuthState(request);
+    if (!authState.authorized) {
+      return NextResponse.json(restrictedMetricsBody(authState), {
+        headers: OPERATOR_VARYING_HEADERS,
+      });
+    }
+
     const { searchParams } = new URL(request.url);
     const accountParam = searchParams.get("account");
     const account =
       accountParam && isAddress(accountParam)
         ? (accountParam as Address)
         : null;
-    const authState = await getOperatorAuthState(request);
     const holderAccess = await getMoHolderAccessState(request);
     const accountMatched =
       Boolean(account) &&
       Boolean(holderAccess.sessionAddress) &&
       account!.toLowerCase() === holderAccess.sessionAddress!.toLowerCase();
-    const includeAccount = authState.authorized || accountMatched;
-    const fullAccess = holderAccess.fullAccess;
-    // Viewing is public (Hugo, 2026-12-04): balances, readiness and the full
-    // position record are shown to everyone. Funding, trading and the funder
-    // list stay gated; `access.fullAccess` still reports holder status.
-    const fullView = true;
-    const includeFunders = authState.authorized;
 
     const config = getTraderConfig();
     // Resolve wallet: prefer env var (web service usually has no private key),
@@ -196,7 +129,7 @@ export async function GET(request: Request) {
         : "0x0000000000000000000000000000000000000000" as Address;
     const hlWallet = resolveHyperliquidAccountAddress(config, walletAddress);
     // Retired trading accounts (key rotations). Their closed trades and fills
-    // stay in the public record; live positions and balance come from hlWallet.
+    // stay in the record; live positions and balance come from hlWallet.
     const archivedWallets = (process.env.TRADER_ARCHIVED_WALLETS ?? "")
       .split(",")
       .map((w) => w.trim())
@@ -211,21 +144,20 @@ export async function GET(request: Request) {
       pgAvailable ? getRecentClosedForWallets([hlWallet, ...archivedWallets], 2000) : Promise.resolve([]),
       fetchVaultOverview({
         limit: 50,
-        account: includeAccount ? account : null,
-        includeFunders,
-        includeAccount,
+        account,
+        includeFunders: true,
+        includeAccount: true,
       }).catch(() => null),
     ]);
 
-    // For positions without a PG row, fall back to HL fill history for openedAt.
-    // Also fetch closing fills to fill in realizedPnl on backfilled rows whose
+    // Open times come from the exchange's fills, not from Postgres: a row left
+    // open after its trade closed would hand its time to the next position in
+    // that market. Closing fills supply realizedPnl for rows whose
     // exit_rationale doesn't carry pnlUsd.
-    const [openFillTimes, closeFills] = await Promise.all([
-      fetchOpenFillTimes(
-        config,
-        hlWallet as Address,
-        livePositions.map((p) => ({ symbol: p.symbol, isShort: p.isShort })),
-      ).catch(() => new Map<string, number>()),
+    const [openTimes, closeFills] = await Promise.all([
+      fetchPositionOpenTimes(config, hlWallet as Address, livePositions).catch(
+        () => new Map<string, number>(),
+      ),
       Promise.all(
         [hlWallet as Address, ...archivedWallets].map((w) => fetchCloseFills(config, w).catch(() => [])),
       ).then((lists) => lists.flat()),
@@ -248,11 +180,6 @@ export async function GET(request: Request) {
 
     // ─── Build open position metrics from HL live data ───
     // Join HL positions with Postgres decisions for metadata
-    const pgOpenBySymbol = new Map<string, TradeDecisionRow>();
-    for (const d of pgOpenDecisions) {
-      pgOpenBySymbol.set(d.market_symbol.toUpperCase(), d);
-    }
-
     const open: TraderPerformanceReport["open"] = [];
     let deployedUsd = 0;
     let openMarketValueUsd = 0;
@@ -260,7 +187,8 @@ export async function GET(request: Request) {
     let estimatedTradingFeesUsd = 0;
 
     for (const hlPos of livePositions) {
-      const pgDecision = pgOpenBySymbol.get(hlPos.symbol.toUpperCase());
+      const verifiedOpenedAt = openTimes.get(hlPos.symbol.toUpperCase()) ?? null;
+      const pgDecision = pickDecisionForPosition(pgOpenDecisions, hlPos, verifiedOpenedAt);
       const direction: "long" | "short" = hlPos.isShort ? "short" : "long";
       const notionalUsd = hlPos.positionValueUsd;
       const estFees = notionalUsd * HL_ROUND_TRIP_FEE_RATE;
@@ -302,9 +230,7 @@ export async function GET(request: Request) {
             entryNotionalUsd: notionalUsd,
             stopLossPct: config.risk.stopLossPct,
             takeProfitPct: config.risk.takeProfitPct,
-            openedAt:
-              openFillTimes.get(`${hlPos.symbol.toUpperCase()}:${direction}`) ??
-              Date.now(),
+            openedAt: verifiedOpenedAt ?? 0,
             status: "open" as const,
             hlUnrealizedPnlUsd: hlPos.unrealizedPnlUsd,
           };
@@ -322,6 +248,7 @@ export async function GET(request: Request) {
 
       open.push({
         position,
+        verifiedOpenedAt,
         currentPriceUsd,
         marketValueUsd,
         unrealizedPnlUsd: hlPos.unrealizedPnlUsd,
@@ -519,23 +446,15 @@ export async function GET(request: Request) {
 
     return NextResponse.json(
       {
-        performance: fullView ? performance : sanitizePerformance(performance),
+        performance,
         parallel: [],
         vaultRails: [],
-        vault: vault
-          ? {
-              ...vault,
-              manager: includeFunders ? vault.manager : undefined,
-              feeRecipient: includeFunders ? vault.feeRecipient : undefined,
-              funders: includeFunders ? vault.funders : [],
-              account: includeAccount ? vault.account : null,
-            }
-          : null,
-        config: authState.authorized ? redactedConfig : publicConfigSummary(redactedConfig),
+        vault,
+        config: redactedConfig,
         access: {
           operator: authState.authorized,
           holder: holderAccess.holder,
-          fullAccess,
+          fullAccess: holderAccess.fullAccess,
           via: authState.via,
           accountMatched,
         },
@@ -543,9 +462,7 @@ export async function GET(request: Request) {
         pgAvailable,
       },
       {
-        headers: {
-          "cache-control": "no-store, max-age=0",
-        },
+        headers: OPERATOR_VARYING_HEADERS,
       },
     );
   } catch (error) {

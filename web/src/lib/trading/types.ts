@@ -377,6 +377,8 @@ export interface TraderReadinessReport {
 
 export interface TraderOpenPositionMetric {
   position: Position;
+  /** Open time proved from exchange fills (epoch ms); null when it cannot be. */
+  verifiedOpenedAt?: number | null;
   currentPriceUsd: number | null;
   marketValueUsd: number | null;
   unrealizedPnlUsd: number | null;

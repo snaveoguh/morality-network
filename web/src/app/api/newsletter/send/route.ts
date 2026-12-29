@@ -50,18 +50,13 @@ export async function POST(request: NextRequest) {
 
   try {
     // ── Gather data from our own APIs ──────────────────────────────
-    const [feedRes, signalsRes, tradingRes] = await Promise.allSettled([
+    const [feedRes, signalsRes] = await Promise.allSettled([
       fetch(`${SITE_URL}/api/feed?limit=20`, { next: { revalidate: 0 } }).then((r) => r.json()),
       fetch(`${SITE_URL}/api/signals/latest`, { next: { revalidate: 0 } }).then((r) => r.json()).catch(() => null),
-      fetch(`${SITE_URL}/api/trading/performance`, {
-        headers: CRON_SECRET ? { Authorization: `Bearer ${CRON_SECRET}` } : {},
-        next: { revalidate: 0 },
-      }).then((r) => r.json()).catch(() => null),
     ]);
 
     const feed = feedRes.status === "fulfilled" ? feedRes.value : { items: [] };
     const signals = signalsRes.status === "fulfilled" ? signalsRes.value : null;
-    const trading = tradingRes.status === "fulfilled" ? tradingRes.value : null;
 
     const items = Array.isArray(feed) ? feed : feed?.items || [];
     const topStories = items.slice(0, 8);
@@ -78,7 +73,6 @@ export async function POST(request: NextRequest) {
       date: today,
       topStories,
       signals,
-      trading,
     });
 
     // ── Send via Resend ───────────────────────────────────────────
@@ -108,25 +102,41 @@ export async function POST(request: NextRequest) {
       recipients: NEWSLETTER_TO.length,
       emailId: result.id,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("[newsletter] Error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Newsletter failed" }, { status: 500 });
   }
 }
 
 // ── Email template ──────────────────────────────────────────────────
 
-interface EmailData {
-  date: string;
-  topStories: any[];
-  signals: any;
-  trading: any;
+interface EmailStory {
+  title?: string;
+  link?: string;
+  source?: string;
+  category?: string;
+  description?: string;
+  tags?: string[];
 }
 
-function buildEmailHtml({ date, topStories, signals, trading }: EmailData): string {
+interface EmailSignal {
+  market?: string;
+  symbol?: string;
+  direction?: string;
+  score?: number;
+  confidence?: number;
+}
+
+interface EmailData {
+  date: string;
+  topStories: EmailStory[];
+  signals: { signals?: EmailSignal[] } | null;
+}
+
+function buildEmailHtml({ date, topStories, signals }: EmailData): string {
   const storyRows = topStories
     .map(
-      (item: any) => `
+      (item) => `
       <tr>
         <td style="padding: 12px 0; border-bottom: 1px solid #DDD6CA;">
           <a href="${item.link || "#"}" style="color: #1A1A1A; text-decoration: none;">
@@ -144,44 +154,13 @@ function buildEmailHtml({ date, topStories, signals, trading }: EmailData): stri
     )
     .join("");
 
-  // Market pulse
-  let marketSection = "";
-  if (trading) {
-    const pnl = trading.totalPnlUsd ?? trading.pnl ?? "N/A";
-    const openPos = trading.openPositions ?? trading.positions?.length ?? 0;
-    const winRate = trading.winRate ?? "N/A";
-    marketSection = `
-    <tr><td style="padding: 20px 0 8px;">
-      <span style="font-family: 'Courier New', monospace; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: #1A1A1A; border-bottom: 2px solid #1A1A1A; padding-bottom: 4px;">
-        Market Pulse
-      </span>
-    </td></tr>
-    <tr><td style="padding: 8px 0; border-bottom: 1px solid #DDD6CA;">
-      <table width="100%" cellpadding="0" cellspacing="0">
-        <tr>
-          <td style="font-family: 'Courier New', monospace; font-size: 12px; color: #1A1A1A; padding: 4px 0;">
-            Open Positions: <strong>${openPos}</strong>
-          </td>
-          <td style="font-family: 'Courier New', monospace; font-size: 12px; color: #1A1A1A; padding: 4px 0; text-align: right;">
-            P&L: <strong>${typeof pnl === "number" ? (pnl >= 0 ? "+" : "") + pnl.toFixed(2) + " USD" : pnl}</strong>
-          </td>
-        </tr>
-        <tr>
-          <td colspan="2" style="font-family: 'Courier New', monospace; font-size: 12px; color: #8A8A8A; padding: 4px 0;">
-            Win Rate: ${typeof winRate === "number" ? (winRate * 100).toFixed(0) + "%" : winRate}
-          </td>
-        </tr>
-      </table>
-    </td></tr>`;
-  }
-
   // Signals
   let signalSection = "";
   if (signals && Array.isArray(signals.signals) && signals.signals.length > 0) {
     const rows = signals.signals
       .slice(0, 5)
       .map(
-        (s: any) => `
+        (s) => `
         <tr>
           <td style="font-family: 'Courier New', monospace; font-size: 12px; padding: 6px 0; border-bottom: 1px solid #EDE7DA;">
             <strong>${escHtml(s.market || s.symbol || "?")}</strong>
@@ -206,7 +185,7 @@ function buildEmailHtml({ date, topStories, signals, trading }: EmailData): stri
   }
 
   // Predictions section
-  const predictions = generatePredictions(topStories, signals, trading);
+  const predictions = generatePredictions(topStories, signals);
 
   return `
 <!DOCTYPE html>
@@ -251,9 +230,6 @@ function buildEmailHtml({ date, topStories, signals, trading }: EmailData): stri
   </td></tr>
   ${storyRows}
 
-  <!-- Market Pulse -->
-  ${marketSection}
-
   <!-- Signals -->
   ${signalSection}
 
@@ -297,13 +273,14 @@ function buildEmailHtml({ date, topStories, signals, trading }: EmailData): stri
 </html>`;
 }
 
-function generatePredictions(stories: any[], signals: any, trading: any): string {
+function generatePredictions(stories: EmailStory[], signals: EmailData["signals"]): string {
   const lines: string[] = [];
 
   // Market direction prediction based on signals
-  if (signals?.signals?.length > 0) {
-    const longs = signals.signals.filter((s: any) => s.direction === "long").length;
-    const shorts = signals.signals.filter((s: any) => s.direction === "short").length;
+  const signalList = signals?.signals ?? [];
+  if (signalList.length > 0) {
+    const longs = signalList.filter((s) => s.direction === "long").length;
+    const shorts = signalList.filter((s) => s.direction === "short").length;
     if (longs > shorts) {
       lines.push(`• Market signals lean <strong style="color: #2E5A2E;">bullish</strong> (${longs} long vs ${shorts} short signals). Watch for confirmation above key resistance levels.`);
     } else if (shorts > longs) {
@@ -314,7 +291,7 @@ function generatePredictions(stories: any[], signals: any, trading: any): string
   }
 
   // News-based predictions
-  const cryptoStories = stories.filter((s: any) =>
+  const cryptoStories = stories.filter((s) =>
     (s.category || "").toLowerCase().includes("crypto") ||
     (s.tags || []).some((t: string) => ["crypto", "bitcoin", "ethereum", "defi"].includes(t.toLowerCase())),
   );
@@ -322,16 +299,12 @@ function generatePredictions(stories: any[], signals: any, trading: any): string
     lines.push("• Elevated crypto news volume today — historically correlates with increased volatility. Position sizing matters.");
   }
 
-  const govStories = stories.filter((s: any) =>
+  const govStories = stories.filter((s) =>
     (s.category || "").toLowerCase().includes("governance") ||
     (s.category || "").toLowerCase().includes("politics"),
   );
   if (govStories.length >= 2) {
     lines.push("• Policy/governance headlines prominent — watch for regulatory impact on risk assets over the next 48 hours.");
-  }
-
-  if (trading?.openPositions > 3) {
-    lines.push(`• Currently running ${trading.openPositions} open positions. Concentrated exposure — monitor for correlated moves.`);
   }
 
   if (lines.length === 0) {

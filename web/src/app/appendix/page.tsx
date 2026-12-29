@@ -68,7 +68,7 @@ interface ApiEntry {
   method: string;
   path: string;
   description: string;
-  auth: "PUBLIC" | "AUTH" | "HOLDER" | "PUBLIC / HOLDER-FULL";
+  auth: "PUBLIC" | "AUTH" | "HOLDER" | "OPERATOR" | "PUBLIC / OPERATOR";
 }
 
 const API_ENDPOINTS: { category: string; endpoints: ApiEntry[] }[] = [
@@ -131,7 +131,10 @@ const API_ENDPOINTS: { category: string; endpoints: ApiEntry[] }[] = [
       { method: "GET", path: "/api/trading/signals", description: "Trading signals", auth: "PUBLIC" },
       { method: "GET", path: "/api/trading/signals/live", description: "Live composite signals", auth: "HOLDER" },
       { method: "POST", path: "/api/trading/execute", description: "Execute trades", auth: "AUTH" },
-      { method: "GET", path: "/api/trading/metrics", description: "Trading metrics", auth: "PUBLIC / HOLDER-FULL" },
+      { method: "GET", path: "/api/trading/metrics", description: "Trading metrics (figures for the operator only)", auth: "OPERATOR" },
+      { method: "GET", path: "/api/trading/metrics-v2", description: "Trading metrics from Hyperliquid and Postgres (figures for the operator only)", auth: "OPERATOR" },
+      { method: "GET", path: "/api/hyperstructure", description: "Inference cost; trading profit for the operator only", auth: "PUBLIC / OPERATOR" },
+      { method: "GET", path: "/api/operator/session", description: "Whether the current session is the operator", auth: "PUBLIC" },
       { method: "GET", path: "/api/trading/positions", description: "Trading positions", auth: "AUTH" },
       { method: "GET", path: "/api/trading/readiness", description: "Trading readiness", auth: "AUTH" },
       { method: "GET", path: "/api/trading/candles", description: "OHLCV candlestick data", auth: "PUBLIC" },

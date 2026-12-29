@@ -181,7 +181,10 @@ Auth levels: PUBLIC = no auth, AUTH = SIWE session, HOLDER = MO token holder gat
 | GET | /api/trading/signals | Trading signals | PUBLIC |
 | GET | /api/trading/signals/live | Live composite signals | HOLDER |
 | POST | /api/trading/execute | Execute trades | AUTH |
-| GET | /api/trading/metrics | Trading metrics | PUBLIC / HOLDER-FULL |
+| GET | /api/trading/metrics | Trading metrics (figures for the operator only) | OPERATOR |
+| GET | /api/trading/metrics-v2 | Trading metrics from Hyperliquid and Postgres (figures for the operator only) | OPERATOR |
+| GET | /api/hyperstructure | Inference cost; trading profit for the operator only | PUBLIC / OPERATOR |
+| GET | /api/operator/session | Whether the current session is the operator | PUBLIC |
 | GET | /api/trading/positions | Trading positions | AUTH |
 | GET | /api/trading/readiness | Trading readiness | AUTH |
 | GET | /api/trading/candles | OHLCV candlestick data | PUBLIC |

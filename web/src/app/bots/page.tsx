@@ -196,6 +196,7 @@ interface OpenPositionRow {
     leverage?: number;
     signalSource?: string;
   };
+  verifiedOpenedAt?: number | null;
   currentPriceUsd: number;
   unrealizedPnlUsd: number;
   unrealizedPnlPct: number;
@@ -277,7 +278,8 @@ export default function BotsPage() {
         setConsoleState(consoleRes.value as SwarmConsoleState);
       }
       if (metricsRes.status === "fulfilled" && metricsRes.value && !metricsRes.value.error) {
-        setMetricsV2(metricsRes.value as MetricsV2Response);
+        // The trading account is operator only: no figures, no trader panels.
+        setMetricsV2(metricsRes.value.restricted ? null : (metricsRes.value as MetricsV2Response));
       }
       setLastRefresh(Date.now());
       lastConsoleRefreshRef.current = Date.now();
@@ -556,8 +558,13 @@ function deriveHealthDots({
     { label: "Worker", status: workerStatus, detail: workerRunning ? `${agents.filter(a => a.status === "running").length} running` : "no agents running" },
     { label: "Swarm", status: swarmStatus, detail: swarmActive ? `active ${timeSince(latestEvent!)} ago` : "no recent events" },
     { label: "Signals", status: signalsStatus, detail: recentDecision ? `last ${timeSince(recentDecision.timestamp)} ago` : "no decisions" },
-    { label: "Postgres", status: pgStatus, detail: metricsV2 ? (metricsV2.pgAvailable ? "reachable" : "unreachable") : "unknown" },
-    { label: "HL API", status: hlStatus, detail: hlPositions !== null ? `${hlPositions} open` : "no data" },
+    // Read from the operator-only metrics response.
+    ...(metricsV2
+      ? [
+          { label: "Postgres", status: pgStatus, detail: metricsV2.pgAvailable ? "reachable" : "unreachable" },
+          { label: "HL API", status: hlStatus, detail: hlPositions !== null ? `${hlPositions} open` : "no data" },
+        ]
+      : []),
   ];
 }
 
@@ -584,7 +591,7 @@ function deriveStatusSentence({
     (t) => t.topic?.toLowerCase().includes("trade-candidate"),
   ).length;
 
-  let mode = "UNKNOWN";
+  let mode = workerRunning ? "RUNNING" : "UNKNOWN";
   if (metricsV2?.performance) {
     mode = openCount && openCount > 0 ? "HOLDING" : "FLAT";
     if (!workerRunning) mode = "OFFLINE";
@@ -592,7 +599,7 @@ function deriveStatusSentence({
 
   const parts: string[] = [mode];
   if (openCount !== null) parts.push(`${openCount} position${openCount !== 1 ? "s" : ""}`);
-  if (entriesToday !== undefined) parts.push(`${entriesToday} entries today`);
+  if (consoleState) parts.push(`${entriesToday} entries today`);
   if (realizedPnl !== null) parts.push(`realized P&L: ${realizedPnl >= 0 ? "+" : ""}$${Math.abs(realizedPnl).toFixed(2)}`);
   parts.push(`signals: ${mappedMarkets} markets mapped`);
 
@@ -634,8 +641,10 @@ function OverviewPanel({
 }) {
   return (
     <div className="space-y-4">
-      {/* Trader card */}
-      <TraderCard metricsV2={metricsV2} consoleState={consoleState} agents={agents} nowMs={nowMs} />
+      {/* Trader card: operator only */}
+      {metricsV2 && (
+        <TraderCard metricsV2={metricsV2} consoleState={consoleState} agents={agents} nowMs={nowMs} />
+      )}
 
       {/* Open positions table */}
       <OpenPositionsTable metricsV2={metricsV2} />
@@ -844,7 +853,7 @@ function OpenPositionsTable({ metricsV2 }: { metricsV2: MetricsV2Response | null
                   : pnl < 0
                     ? "text-[var(--ink-light)]"
                     : "text-[var(--ink-faint)]";
-                const age = timeSince(row.position.openedAt);
+                const age = row.verifiedOpenedAt ? timeSince(row.verifiedOpenedAt) : "—";
                 return (
                   <tr
                     key={row.position.id}

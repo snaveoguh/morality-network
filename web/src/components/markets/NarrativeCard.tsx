@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import type {
   MacroNarrative,
   NarrativeCategory,
@@ -51,10 +50,7 @@ export function NarrativeCard({ narrative }: NarrativeCardProps) {
   const categoryColor = CATEGORY_COLORS[narrative.category];
 
   return (
-    <Link
-      href={`/entity/${narrative.entityHash}?title=${encodeURIComponent(narrative.title)}&type=narrative&description=${encodeURIComponent(narrative.description)}`}
-      className="block border border-[var(--rule)] p-4 transition-colors hover:bg-[var(--paper-dark,#f8f5f0)]"
-    >
+    <article className="border border-[var(--rule)] p-4">
       {/* Header: category + sentiment */}
       <div className="mb-2 flex items-center justify-between gap-2">
         <span
@@ -79,17 +75,9 @@ export function NarrativeCard({ narrative }: NarrativeCardProps) {
         {narrative.description}
       </p>
 
-      {/* Footer */}
-      <div className="mt-3 flex items-center justify-between">
-        <span className="font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
-          Rate &amp; discuss &rarr;
-        </span>
-        {narrative.source === "editorial-ai" && (
-          <span className="font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">
-            AI-surfaced
-          </span>
-        )}
-      </div>
-    </Link>
+      {narrative.source === "editorial-ai" && (
+        <p className="mt-3 font-mono text-[8px] uppercase tracking-wider text-[var(--ink-faint)]">AI-surfaced</p>
+      )}
+    </article>
   );
 }

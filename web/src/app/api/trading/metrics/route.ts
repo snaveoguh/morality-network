@@ -10,93 +10,11 @@ import { fetchPersistedTraderState } from "@/lib/server/runtime-backend";
 import { getParallelBaseConfig, getTraderConfig } from "@/lib/trading/config";
 import { fetchVaultRailOverview } from "@/lib/trading/vault-rail";
 import { fetchVaultOverview } from "@/lib/vault";
+import { OPERATOR_VARYING_HEADERS, restrictedMetricsBody } from "@/lib/trading/account-visibility";
 import { isAddress, type Address } from "viem";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
-
-function parseNumber(value: unknown): number | null {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string" && value.trim().length > 0) {
-    const parsed = Number(value);
-    if (Number.isFinite(parsed)) return parsed;
-  }
-  return null;
-}
-
-function publicConfigSummary(config: unknown) {
-  const root = config && typeof config === "object"
-    ? (config as Record<string, unknown>)
-    : {};
-  const risk =
-    root.risk && typeof root.risk === "object"
-      ? (root.risk as Record<string, unknown>)
-      : {};
-  const hyperliquid =
-    root.hyperliquid && typeof root.hyperliquid === "object"
-      ? (root.hyperliquid as Record<string, unknown>)
-      : {};
-
-  return {
-    executionVenue:
-      typeof root.executionVenue === "string" ? root.executionVenue : null,
-    dryRun: typeof root.dryRun === "boolean" ? root.dryRun : null,
-    performanceFeeBps: parseNumber(root.performanceFeeBps),
-    risk: {
-      maxOpenPositions: parseNumber(risk.maxOpenPositions),
-      maxNewEntriesPerCycle: parseNumber(risk.maxNewEntriesPerCycle),
-      maxPositionUsd: parseNumber(risk.maxPositionUsd),
-      maxPortfolioUsd: parseNumber(risk.maxPortfolioUsd),
-      stopLossPct: parseNumber(risk.stopLossPct),
-      takeProfitPct: parseNumber(risk.takeProfitPct),
-      trailingStopPct: parseNumber(risk.trailingStopPct),
-      maxHoldMs: parseNumber(risk.maxHoldMs),
-    },
-    hyperliquid: {
-      isTestnet:
-        typeof hyperliquid.isTestnet === "boolean"
-          ? hyperliquid.isTestnet
-          : null,
-      defaultLeverage: parseNumber(hyperliquid.defaultLeverage),
-      entryNotionalUsd: parseNumber(hyperliquid.entryNotionalUsd),
-      minAccountValueUsd: parseNumber(hyperliquid.minAccountValueUsd),
-    },
-  };
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function sanitizePerformance(report: any) {
-  // Spectator view: the terminal is public. Full open/closed position
-  // telemetry (rows contain no account identifiers — tx hashes are onchain
-  // anyway), but strip wallet addresses and balance details.
-  return {
-    ...report,
-    account: undefined,
-    fundingAddress: undefined,
-    readiness: {
-      ...report.readiness,
-      account: undefined,
-      balances: [],
-      reasons: report.readiness?.liveReady
-        ? []
-        : ["Detailed readiness data requires operator access."],
-    },
-  };
-}
-
-function sanitizeVault(
-  vault: Awaited<ReturnType<typeof fetchVaultOverview>>,
-  options: { includeAccount: boolean; includeFunders: boolean },
-) {
-  if (!vault) return null;
-  return {
-    ...vault,
-    manager: options.includeFunders ? vault.manager : undefined,
-    feeRecipient: options.includeFunders ? vault.feeRecipient : undefined,
-    funders: options.includeFunders ? vault.funders : [],
-    account: options.includeAccount ? vault.account : null,
-  };
-}
 
 async function fetchVaultRails(options: {
   account?: Address | null;
@@ -130,27 +48,27 @@ async function fetchVaultRails(options: {
   }
 }
 
+/** Operator only (Hugo, 2026-12-29); see restrictedMetricsBody for everyone else. */
 export async function GET(request: Request) {
   try {
+    const authState = await getOperatorAuthState(request);
+    if (!authState.authorized) {
+      return NextResponse.json(restrictedMetricsBody(authState), {
+        headers: OPERATOR_VARYING_HEADERS,
+      });
+    }
+
     const { searchParams } = new URL(request.url);
     const accountParam = searchParams.get("account");
     const account =
       accountParam && isAddress(accountParam)
         ? (accountParam as Address)
         : null;
-    const authState = await getOperatorAuthState(request);
     const holderAccess = await getMoHolderAccessState(request);
     const accountMatched =
       Boolean(account) &&
       Boolean(holderAccess.sessionAddress) &&
       account!.toLowerCase() === holderAccess.sessionAddress!.toLowerCase();
-    const includeAccount = authState.authorized || accountMatched;
-    const includeFunders = authState.authorized;
-    const fullAccess = holderAccess.fullAccess;
-    // Viewing is public (Hugo, 2026-12-04): balances, readiness and the full
-    // position record are shown to everyone. Funding, trading and the funder
-    // list stay gated; `access.fullAccess` still reports holder status.
-    const fullView = true;
 
     if (isWorkerTraderRuntime()) {
       const backendUrl = getIndexerBackendUrl();
@@ -165,47 +83,35 @@ export async function GET(request: Request) {
         fetchPersistedTraderState(),
         fetchVaultOverview({
           limit: 50,
-          account: includeAccount ? account : null,
-          includeFunders,
-          includeAccount,
+          account,
+          includeFunders: true,
+          includeAccount: true,
         }),
         fetchVaultRails({
           account,
-          includeAccount,
+          includeAccount: true,
         }),
       ]);
 
       return NextResponse.json(
         {
-          performance:
-            state.performance && !fullView
-              ? sanitizePerformance(state.performance)
-              : state.performance,
-          parallel: fullView
-            ? state.parallelPerformance
-            : state.parallelPerformance.map((runner) => ({
-                ...runner,
-                performance: sanitizePerformance(runner.performance),
-              })),
+          performance: state.performance,
+          parallel: state.parallelPerformance,
           vaultRails,
-          vault: sanitizeVault(vault, { includeAccount, includeFunders }),
-          config: authState.authorized
-            ? state.config
-            : publicConfigSummary(state.config),
+          vault,
+          config: state.config,
           updatedAt: state.updatedAt,
           backend: "indexer",
           access: {
             operator: authState.authorized,
             holder: holderAccess.holder,
-            fullAccess,
+            fullAccess: holderAccess.fullAccess,
             via: authState.via,
             accountMatched,
           },
         },
         {
-          headers: {
-            "cache-control": "no-store, max-age=0",
-          },
+          headers: OPERATOR_VARYING_HEADERS,
         }
       );
     }
@@ -214,44 +120,33 @@ export async function GET(request: Request) {
       getTraderPerformanceByRunner(),
       fetchVaultOverview({
         limit: 50,
-        account: includeAccount ? account : null,
-        includeFunders,
-        includeAccount,
+        account,
+        includeFunders: true,
+        includeAccount: true,
       }),
       fetchVaultRails({
         account,
-        includeAccount,
+        includeAccount: true,
       }),
     ]);
 
     return NextResponse.json(
       {
-        performance: fullView
-          ? performanceByRunner.primary
-          : sanitizePerformance(performanceByRunner.primary),
-        parallel: fullView
-          ? performanceByRunner.parallel
-          : performanceByRunner.parallel.map((runner) => ({
-              ...runner,
-              performance: sanitizePerformance(runner.performance),
-            })),
+        performance: performanceByRunner.primary,
+        parallel: performanceByRunner.parallel,
         vaultRails,
-        vault: sanitizeVault(vault, { includeAccount, includeFunders }),
-        config: authState.authorized
-          ? redactedConfigSummary()
-          : publicConfigSummary(redactedConfigSummary()),
+        vault,
+        config: redactedConfigSummary(),
         access: {
           operator: authState.authorized,
           holder: holderAccess.holder,
-          fullAccess,
+          fullAccess: holderAccess.fullAccess,
           via: authState.via,
           accountMatched,
         },
       },
       {
-        headers: {
-          "cache-control": "no-store, max-age=0",
-        },
+        headers: OPERATOR_VARYING_HEADERS,
       }
     );
   } catch (error) {
