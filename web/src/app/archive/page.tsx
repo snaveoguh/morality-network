@@ -14,6 +14,11 @@ function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T
   ]);
 }
 
+// Rendering every row made a 23 MB page that Next could not keep in its memory
+// cache; a few simultaneous views added about 500 MB. Older stories stay
+// reachable through /search and their own /article/<hash> pages.
+const MAX_PER_CATEGORY = 40;
+
 export const metadata = {
   title: withBrand("Archive"),
   description:
@@ -58,7 +63,12 @@ export default async function ArchivePage() {
         </h1>
         <p className="mt-2 article-dek">
           {sorted.length} stories preserved from the feed. Every entity hash
-          persists onchain &mdash; the source snapshots live here.
+          persists onchain &mdash; the source snapshots live here. This page
+          lists the newest {MAX_PER_CATEGORY} in each section;{" "}
+          <Link href="/search" className="underline underline-offset-4">
+            search
+          </Link>{" "}
+          finds older ones.
         </p>
       </div>
 
@@ -74,7 +84,7 @@ export default async function ArchivePage() {
             </span>
           </div>
           <div className="space-y-3">
-            {catItems.map((item) => {
+            {catItems.slice(0, MAX_PER_CATEGORY).map((item) => {
               const dateStr = new Date(item.pubDate).toLocaleDateString(
                 "en-US",
                 { month: "short", day: "numeric", year: "numeric" },
